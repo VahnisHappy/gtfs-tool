@@ -41,7 +41,7 @@ export default function RoutePlannerForm({
             {/* Optional Station Count */}
             <div className="mt-3 mb-2">
                 <label className="block text-xs font-medium text-gray-500 mb-1">
-                    Number of stations <span className="text-gray-400 font-normal">(optional)</span>
+                    number of stations <span className="text-gray-400 font-normal">(optional)</span>
                 </label>
                 <div className="flex items-center gap-2">
                     <input
@@ -49,7 +49,7 @@ export default function RoutePlannerForm({
                         min={1}
                         max={30}
                         value={customStationCount ?? ''}
-                        placeholder="Auto"
+                        placeholder="auto"
                         onChange={(e) => {
                             const val = e.target.value;
                             if (val === '') {
