@@ -70,6 +70,8 @@ function computeSIC(
     selectedIndices: Set<number>,
     pois: ExternalPOI[],
     pullRadius: number,
+    priorityCategories?: string[],
+    allCategories?: string[],
 ): number {
     let totalZ = 0;
 
@@ -91,7 +93,7 @@ function computeSIC(
         // Denominator: Σk∈Ni wk^α * dik^-β
         // Here wk (stop attractiveness) = sum of POI weights near that candidate
         const denominator = reachable.reduce((sum, { idx, dist }) => {
-            const wk = getStationAttractiveness(candidates[idx], pois, pullRadius);
+            const wk = getStationAttractiveness(candidates[idx], pois, pullRadius, priorityCategories, allCategories);
             return sum + Math.pow(wk, SIC_ALPHA) * Math.pow(dist, -SIC_BETA);
         }, 0);
 
@@ -99,7 +101,7 @@ function computeSIC(
 
         // Sij for each selected station within reach
         for (const { idx, dist } of reachable) {
-            const wj = getStationAttractiveness(candidates[idx], pois, pullRadius);
+            const wj = getStationAttractiveness(candidates[idx], pois, pullRadius, priorityCategories, allCategories);
             const numerator = Math.pow(wj, SIC_ALPHA) * Math.pow(dist, -SIC_BETA);
             const sij = (numerator / denominator) * demand;
             totalZ += sij;
@@ -135,6 +137,8 @@ function getStationAttractiveness(
     station: Point,
     pois: ExternalPOI[],
     pullRadius: number,
+    priorityCategories?: string[],
+    allCategories?: string[],
 ): number {
     let attractiveness = 0;
     for (const poi of pois) {
@@ -142,7 +146,12 @@ function getStationAttractiveness(
         const dist = haversine(station, poiPoint);
         if (dist <= pullRadius) {
             const categoryMultiplier = CATEGORY_MULTIPLIERS[poi.categoryLabel] ?? 1.0;
-            attractiveness += poi.weight * categoryMultiplier * (1 - dist / pullRadius);
+            // Boost priority categories by 1.5x if distinction is provided
+            const priorityBoost = (priorityCategories && allCategories
+                && priorityCategories.length < allCategories.length
+                && priorityCategories.includes(poi.categoryLabel))
+                ? 1.5 : 1.0;
+            attractiveness += poi.weight * categoryMultiplier * priorityBoost * (1 - dist / pullRadius);
         }
     }
     return Math.max(attractiveness, 0.01); // avoid zero
@@ -160,13 +169,15 @@ function simulatedAnnealingSIC(
     initialTemp = 1000,
     coolingRate = 0.95,
     minTemp = 1,
+    priorityCategories?: string[],
+    allCategories?: string[],
 ): Set<number> {
     // Random initial selection
     const allIndices = candidates.map((_, i) => i);
     let current = new Set<number>(
         allIndices.sort(() => Math.random() - 0.5).slice(0, stationCount)
     );
-    let currentScore = computeSIC(candidates, current, pois, pullRadius);
+    let currentScore = computeSIC(candidates, current, pois, pullRadius, priorityCategories, allCategories);
     let best = new Set(current);
     let bestScore = currentScore;
 
@@ -184,7 +195,7 @@ function simulatedAnnealingSIC(
         neighbor.delete(removeIdx);
         neighbor.add(addIdx);
 
-        const neighborScore = computeSIC(candidates, neighbor, pois, pullRadius);
+        const neighborScore = computeSIC(candidates, neighbor, pois, pullRadius, priorityCategories, allCategories);
         const delta = neighborScore - currentScore;
 
         // Accept if better, or probabilistically if worse
@@ -215,6 +226,8 @@ export function planStations(
     routePath?: Point[],
     pullRadius: number = 500,
     pullStrength: number = 0.3, // kept for backwards compat, unused
+    priorityCategories?: string[],
+    allCategories?: string[],
 ): PlannedStation[] {
     if (stationCount < 1) return [];
 
@@ -236,6 +249,9 @@ export function planStations(
         stationCount,
         pois,
         pullRadius,
+        1000, 0.95, 1,
+        priorityCategories,
+        allCategories,
     );
 
     // Sort by position along route
@@ -278,6 +294,8 @@ export function findOptimalStationCount(
     pullRadius: number = 500,
     maxStations: number = 15,
     gainThreshold: number = 0.10,
+    priorityCategories?: string[],
+    allCategories?: string[],
 ): number {
     if (pois.length === 0) return 1;
 
@@ -300,8 +318,9 @@ export function findOptimalStationCount(
         const bestIndices = simulatedAnnealingSIC(
             candidates, p, pois, pullRadius,
             500, 0.93, 1,
+            priorityCategories, allCategories,
         );
-        const score = computeSIC(candidates, bestIndices, pois, pullRadius);
+        const score = computeSIC(candidates, bestIndices, pois, pullRadius, priorityCategories, allCategories);
 
         if (p === 1) {
             prevScore = score;

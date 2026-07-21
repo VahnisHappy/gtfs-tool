@@ -8,6 +8,7 @@ export type CoverageEntry = {
     total: number;
     covered: number;
     coverageRate: number;
+    isPriority: boolean;
 };
 
 export type AppState = {
@@ -31,6 +32,8 @@ export type AppState = {
     stationPlanRoutePath: Point[];
     selectedPOIs: ExternalPOI[];
     coverageReport: CoverageEntry[];
+    priorityCategoryIds: string[];
+    allFoundCategories: string[];
 }
 
 export type StopState = {

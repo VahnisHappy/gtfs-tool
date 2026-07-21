@@ -27,7 +27,9 @@ const initialState: AppState = {
     plannedStations: [],
     stationPlanRoutePath: [],
     selectedPOIs: [],
-    coverageReport: []
+    coverageReport: [],
+    priorityCategoryIds: [],
+    allFoundCategories: []
 }
 
 const appSlice = createSlice({
@@ -118,6 +120,8 @@ const appSlice = createSlice({
             state.stationPlanRoutePath = [];
             state.selectedPOIs = [];
             state.coverageReport = [];
+            state.priorityCategoryIds = [];
+            state.allFoundCategories = [];
             state.mode = 'view';
         },
         openPolygonPanel: (state) => {
@@ -145,6 +149,8 @@ const appSlice = createSlice({
             state.stationPlanRoutePath = [];
             state.stationCount = 3;
             state.coverageReport = [];
+            state.priorityCategoryIds = [];
+            state.allFoundCategories = [];
         },
         setStationPlanRoutePath: (state, action: PayloadAction<Point[]>) => {
             state.stationPlanRoutePath = action.payload;
@@ -154,6 +160,12 @@ const appSlice = createSlice({
         },
         setCoverageReport: (state, action: PayloadAction<CoverageEntry[]>) => {
             state.coverageReport = action.payload;
+        },
+        setPriorityCategoryIds: (state, action: PayloadAction<string[]>) => {
+            state.priorityCategoryIds = action.payload;
+        },
+        setAllFoundCategories: (state, action: PayloadAction<string[]>) => {
+            state.allFoundCategories = action.payload;
         }
     }
 })
@@ -183,6 +195,8 @@ export const {
     clearStationPlan,
     setStationPlanRoutePath,
     setSelectedPOIs,
-    setCoverageReport
+    setCoverageReport,
+    setPriorityCategoryIds,
+    setAllFoundCategories
 } = appSlice.actions;
 export default appSlice;

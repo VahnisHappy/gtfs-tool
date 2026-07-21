@@ -1,6 +1,6 @@
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState } from '../../store';
-import { clearPolygon, setStationCount, setPlannedStations, clearStationPlan, setMode, setStationPlanRoutePath, setSelectedPOIs, setCoverageReport } from '../../store/slices/appSlice';
+import { clearPolygon, setStationCount, setPlannedStations, clearStationPlan, setMode, setStationPlanRoutePath, setSelectedPOIs, setCoverageReport, setPriorityCategoryIds, setAllFoundCategories } from '../../store/slices/appSlice';
 import { MapActions, StopActions, RouteActions } from '../../store/actions';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { searchExternalPOIs, POI_CATEGORIES } from '../../services/mapboxPOI';
@@ -33,6 +33,8 @@ export default function PolygonResultsPanel() {
     const [calculating, setCalculating] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [customStationCount, setCustomStationCount] = useState<number | null>(null);
+    const priorityCategoryIds = useSelector((state: RootState) => state.appState.priorityCategoryIds);
+    const priorityCategorySet = useMemo(() => new Set(priorityCategoryIds), [priorityCategoryIds]);
 
     // Count POIs per category
     const categoryCounts = useMemo(() => {
@@ -66,6 +68,9 @@ export default function PolygonResultsPanel() {
                 setAllPOIs(pois);
                 setSelectedCategories(new Set());
                 dispatch(setSelectedPOIs([]));
+                // Store all found categories in Redux
+                const foundCategories = Array.from(new Set(pois.map(p => p.categoryLabel)));
+                dispatch(setAllFoundCategories(foundCategories));
             } catch (err: any) {
                 console.error('Failed to fetch POIs:', err);
                 setError(err.message || 'Failed to search for POIs');
@@ -88,6 +93,13 @@ export default function PolygonResultsPanel() {
             updateSelectedPOIs(allPOIs, next);
             return next;
         });
+    };
+
+    const togglePriority = (categoryId: string) => {
+        const next = priorityCategoryIds.includes(categoryId)
+            ? priorityCategoryIds.filter(id => id !== categoryId)
+            : [...priorityCategoryIds, categoryId];
+        dispatch(setPriorityCategoryIds(next));
     };
 
     const selectAllCategories = () => {
@@ -120,6 +132,19 @@ export default function PolygonResultsPanel() {
     const handleCalculate = async () => {
         if (!pointA || !pointB || selectedPOIs.length === 0) return;
         setCalculating(true);
+
+        // Derive category arrays
+        const allCategories = Array.from(new Set(selectedPOIs.map(p => p.categoryLabel)));
+        if (allCategories.length === 0) {
+            console.warn('No POIs found in area');
+            setCalculating(false);
+            return;
+        }
+        const validPriorityCategories = priorityCategoryIds.filter(c => allCategories.includes(c));
+        const priorityCategories = validPriorityCategories.length > 0
+            ? validPriorityCategories
+            : allCategories; // fallback: treat all as equal
+
         try {
             // Fetch road route
             const path = await direction([pointA, pointB]);
@@ -128,19 +153,23 @@ export default function PolygonResultsPanel() {
             // Use custom count if specified, otherwise auto-determine via SIC
             const count = customStationCount ?? findOptimalStationCount(
                 pointA, pointB, selectedPOIs, path,
+                500, 15, 0.10,
+                priorityCategories, allCategories,
             );
             dispatch(setStationCount(count));
 
             // Plan stations using only selected POIs
             const stations = planStations(
                 pointA, pointB, count, selectedPOIs, path,
+                500, undefined,
+                priorityCategories, allCategories,
             );
             dispatch(setPlannedStations(stations));
 
             // Compute per-category coverage
             const pullRadius = 500;
-            const coverage = POI_CATEGORIES.map(cat => {
-                const catPOIs = selectedPOIs.filter(p => p.category === cat.id);
+            const coverage = allCategories.map(category => {
+                const catPOIs = selectedPOIs.filter(p => p.categoryLabel === category);
                 const covered = catPOIs.filter(poi =>
                     stations.some(s => {
                         const poiPoint = { lat: poi.coordinates[1], lng: poi.coordinates[0] };
@@ -148,10 +177,11 @@ export default function PolygonResultsPanel() {
                     })
                 );
                 return {
-                    category: cat.label,
+                    category,
                     total: catPOIs.length,
                     covered: covered.length,
-                    coverageRate: catPOIs.length > 0 ? covered.length / catPOIs.length : 0,
+                    coverageRate: catPOIs.length > 0 ? Math.round((covered.length / catPOIs.length) * 100) : 0,
+                    isPriority: priorityCategories.includes(category),
                 };
             }).filter(c => c.total > 0);
             dispatch(setCoverageReport(coverage));
@@ -207,17 +237,23 @@ export default function PolygonResultsPanel() {
             console.error('Failed to calculate stations:', err);
             const count = customStationCount ?? findOptimalStationCount(
                 pointA, pointB, selectedPOIs,
+                undefined,
+                500, 15, 0.10,
+                priorityCategories, allCategories,
             );
             dispatch(setStationCount(count));
             const stations = planStations(
                 pointA, pointB, count, selectedPOIs,
+                undefined,
+                500, undefined,
+                priorityCategories, allCategories,
             );
             dispatch(setPlannedStations(stations));
 
             // Compute per-category coverage (fallback, no road path)
             const pullRadius = 500;
-            const coverage = POI_CATEGORIES.map(cat => {
-                const catPOIs = selectedPOIs.filter(p => p.category === cat.id);
+            const coverage = allCategories.map(category => {
+                const catPOIs = selectedPOIs.filter(p => p.categoryLabel === category);
                 const covered = catPOIs.filter(poi =>
                     stations.some(s => {
                         const poiPoint = { lat: poi.coordinates[1], lng: poi.coordinates[0] };
@@ -225,10 +261,11 @@ export default function PolygonResultsPanel() {
                     })
                 );
                 return {
-                    category: cat.label,
+                    category,
                     total: catPOIs.length,
                     covered: covered.length,
-                    coverageRate: catPOIs.length > 0 ? covered.length / catPOIs.length : 0,
+                    coverageRate: catPOIs.length > 0 ? Math.round((covered.length / catPOIs.length) * 100) : 0,
+                    isPriority: priorityCategories.includes(category),
                 };
             }).filter(c => c.total > 0);
             dispatch(setCoverageReport(coverage));
@@ -425,7 +462,9 @@ export default function PolygonResultsPanel() {
                                 totalCount={allPOIs.length}
                                 availableCategories={availableCategories}
                                 selectedCategories={selectedCategories}
+                                priorityCategories={priorityCategorySet}
                                 toggleCategory={toggleCategory}
+                                togglePriority={togglePriority}
                                 categoryCounts={categoryCounts}
                             />
                         )}
@@ -511,12 +550,19 @@ export default function PolygonResultsPanel() {
                                         <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-2">POI coverage (500m radius)</p>
                                         <div className="space-y-1.5">
                                             {coverageReport.map((entry) => {
-                                                const pct = Math.round(entry.coverageRate * 100);
+                                                const pct = entry.coverageRate;
                                                 const barColor = pct >= 75 ? '#22c55e' : pct >= 50 ? '#eab308' : '#ef4444';
                                                 return (
                                                     <div key={entry.category}>
                                                         <div className="flex justify-between text-xs mb-0.5">
-                                                            <span className="text-gray-600">{entry.category}</span>
+                                                            <span className="text-gray-600 flex items-center gap-1">
+                                                                {entry.isPriority && (
+                                                                    <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="#f59e0b" stroke="#f59e0b" strokeWidth="2">
+                                                                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                                                                    </svg>
+                                                                )}
+                                                                {entry.category}
+                                                            </span>
                                                             <span className="text-gray-500 font-medium">{entry.covered}/{entry.total} ({pct}%)</span>
                                                         </div>
                                                         <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
@@ -531,7 +577,7 @@ export default function PolygonResultsPanel() {
                                         </div>
                                         {(() => {
                                             const avg = coverageReport.reduce((s, c) => s + c.coverageRate, 0) / coverageReport.length;
-                                            const avgPct = Math.round(avg * 100);
+                                            const avgPct = Math.round(avg);
                                             return (
                                                 <p className="text-xs text-gray-500 mt-2 pt-2 border-t border-gray-100">
                                                     overall coverage: <span className="font-semibold text-gray-700">{avgPct}%</span>

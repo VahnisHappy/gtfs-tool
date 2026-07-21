@@ -399,7 +399,7 @@ export const agencyApi = {
   },
 };
 
-// GTFS Export API
+// GTFS Export & Import API
 export const gtfsApi = {
   async exportZip() {
     const token = getToken();
@@ -433,5 +433,48 @@ export const gtfsApi = {
     a.click();
     document.body.removeChild(a);
     window.URL.revokeObjectURL(url);
+  },
+
+  async importZip(file: File, agencyId: string): Promise<{
+    message: string;
+    imported: {
+      stops: number;
+      routes: number;
+      calendars: number;
+      calendarDates: number;
+      trips: number;
+      stopTimes: number;
+      shapes: number;
+      skipped: string[];
+    };
+  }> {
+    const token = getToken();
+    const headers: HeadersInit = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    headers['x-agency-id'] = agencyId;
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch(`${API_BASE_URL}/gtfs/import`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+
+    if (!response.ok) {
+      let errorMessage = `HTTP ${response.status}`;
+      try {
+        const errorData = await response.json();
+        errorMessage = errorData.message || JSON.stringify(errorData);
+      } catch {
+        errorMessage = await response.text();
+      }
+      throw new ApiError(response.status, errorMessage);
+    }
+
+    return response.json();
   },
 };
