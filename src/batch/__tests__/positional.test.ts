@@ -12,7 +12,9 @@ import { haversine } from '../../factory';
 import { clearWalkingDistanceCache, setMatrixStore } from '../../services/walkingDistanceMatrix';
 import { packFeasibleStops } from '../../services/stationPlannerCore';
 import {
+    BETA_CSV_COLUMNS,
     POSITIONAL_CSV_COLUMNS,
+    runId,
     candidateSpacing,
     gapsBelow,
     nearestDistances,
@@ -437,5 +439,64 @@ describe('positional dry run', () => {
             .toMatchObject({ route: 'x', seeds: [1], sMins: [100, 250], methods: ['uniform', 'gravity-sa'] });
         expect(() => parsePositionalArgs(['--methods', 'random'], '/')).toThrow(/uniform, grid-sa, gravity-sa, real/);
         expect(parsePositionalArgs(['--rescore', '--methods', 'real'], '/')).toMatchObject({ rescore: true, methods: ['real'] });
+    });
+});
+
+describe('β-sensitivity mode', () => {
+    const betaConfig = (root: string, extra: Record<string, unknown> = {}) => writeFileSync(join(root, 'config_beta.json'), JSON.stringify({
+        seeds: [1, 2], sMins: [100], gravityRadiusM: 700, frozenDir: 'frozen_v2', betas: [1, 2, 3], resultsDir: 'results_beta', ...extra,
+    }));
+
+    it('run ids get a β suffix only in β mode', () => {
+        expect(runId('r', 'grid-sa', 150, 3)).toBe('r__grid-sa__smin150__s3');
+        expect(runId('r', 'grid-sa', 150, 3, 1.5)).toBe('r__grid-sa__smin150__s3__b1.5');
+        expect(runId('r', 'real', null, null, 2)).toBe('r__real__b2');
+        expect(BETA_CSV_COLUMNS.slice(0, POSITIONAL_CSV_COLUMNS.length)).toEqual([...POSITIONAL_CSV_COLUMNS]);
+        expect(BETA_CSV_COLUMNS.slice(POSITIONAL_CSV_COLUMNS.length)).toEqual(['beta', 'z_eval_beta2']);
+    });
+
+    it('one row set per β; β = 2 reproduces positional mode; shared s_min per (route, β); results_positional untouched', async () => {
+        const root = makeRoot();
+        roots.push(root);
+        betaConfig(root);
+        const beta = await runPositional({ root, configFile: 'config_beta.json', log: () => {} });
+        expect(beta.failedRoutes).toEqual([]);
+        expect(existsSync(join(root, 'results_positional'))).toBe(false);
+        const csv = readFileSync(join(root, 'results_beta', 'results.csv'), 'utf8').trim().split('\n');
+        expect(csv[0]).toBe(BETA_CSV_COLUMNS.join(','));
+        // per β: uniform + real + 2 methods × 1 s_min × 2 seeds
+        for (const b of [1, 2, 3]) expect(beta.rows.filter(r => r.beta === b)).toHaveLength(6);
+        beta.rows.forEach(r => expect(Number(r.z_eval)).toBeCloseTo(Number(r.objective_value), 9));
+        beta.rows.filter(r => r.beta === 2).forEach(r => expect(r.z_eval_beta2).toBe(r.z_eval));
+        beta.rows.filter(r => r.beta !== 2).forEach(r => expect(r.z_eval_beta2).not.toBe(r.z_eval));
+        for (const b of [1, 2, 3]) {
+            const effs = new Set(beta.rows.filter(r => r.beta === b && r.s_min_requested === 100).map(r => r.s_min_effective));
+            expect(effs.size).toBe(1);
+        }
+        const meta = JSON.parse(readFileSync(join(root, 'results_beta', 'run_meta.json'), 'utf8'));
+        expect(meta.betas).toEqual([1, 2, 3]);
+
+        // β = 2 control: the positional run of the same config reproduces every original column
+        writeFileSync(join(root, 'config_positional.json'), JSON.stringify({ seeds: [1, 2], sMins: [100], gravityRadiusM: 700 }));
+        await clearWalkingDistanceCache();
+        const pos = await runPositional({ root, log: () => {} });
+        const key = (r: PositionalRow) => `${r.method}|${r.s_min_requested}|${r.seed}`;
+        const strip = (r: PositionalRow) => Object.fromEntries(POSITIONAL_CSV_COLUMNS.filter(c => c !== 'runtime_ms').map(c => [c, r[c]]));
+        const b2 = new Map(beta.rows.filter(r => r.beta === 2).map(r => [key(r), strip(r)]));
+        expect(pos.rows).toHaveLength(6);
+        pos.rows.forEach(r => expect(b2.get(key(r))).toEqual(strip(r)));
+    });
+
+    it('refuses results_positional, --rescore and --betas without a β config; CLI parses the new flags', async () => {
+        const root = makeRoot();
+        roots.push(root);
+        betaConfig(root, { resultsDir: 'results_positional' });
+        await expect(runPositional({ root, configFile: 'config_beta.json', log: () => {} })).rejects.toThrow(/never write to results_positional/);
+        betaConfig(root);
+        await expect(runPositional({ root, configFile: 'config_beta.json', rescore: true, log: () => {} })).rejects.toThrow(/not supported/);
+        await expect(runPositional({ root, betas: [1], log: () => {} })).rejects.toThrow(/betas/);
+        await expect(runPositional({ root, configFile: 'config_beta.json', route: 'nope', log: () => {} })).rejects.toThrow(/unknown route/);
+        expect(parsePositionalArgs(['--config', 'config_beta.json', '--betas', '1,3', '--route', 'a,b'], '/'))
+            .toMatchObject({ configFile: 'config_beta.json', betas: [1, 3], route: 'a,b' });
     });
 });

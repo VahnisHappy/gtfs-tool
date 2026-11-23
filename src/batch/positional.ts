@@ -28,6 +28,13 @@
  * pending runs succeeded (a failed route writes nothing and is logged). With
  * `--rerun-csv <file>` only this invocation's rows go to <resultsDir>/<file>
  * (plus run_meta_rerun.json); results.csv and run_meta.json are not touched.
+ *
+ * β-sensitivity mode (config `betas`, e.g. experiments/config_beta.json): every
+ * route runs once per β in the list, each run with its own β for the Gravity-SA
+ * candidate potential, the SA objective and z_eval (real and uniform are rescored
+ * per β). Run ids get a `__b<β>` suffix, the shared s_min is computed within each
+ * (route, β), and the CSV appends `beta` and `z_eval_beta2` (the same stop set
+ * scored at β = 2). It refuses to write into results_positional.
  */
 
 import { execSync } from 'node:child_process';
@@ -90,6 +97,11 @@ export type PositionalConfig = {
     frozenDir: string,
     /** Output folder under root, e.g. 'results_positional' */
     resultsDir: string,
+    /**
+     * β-sensitivity mode: run every route once per β in this list (each run's
+     * `beta` is overridden). Absent → the single `beta` above (positional mode).
+     */
+    betas?: number[],
 }
 
 export const DEFAULT_POSITIONAL_CONFIG: PositionalConfig = {
@@ -108,7 +120,12 @@ export const DEFAULT_POSITIONAL_CONFIG: PositionalConfig = {
 
 export type PositionalOptions = {
     root: string,
+    /** Config file under root (default config_positional.json) */
+    configFile?: string,
+    /** One route name or file, or a comma-separated list */
     route?: string,
+    /** β-sensitivity mode only: override the config's β list */
+    betas?: number[],
     seeds?: number[],
     methods?: PositionalMethod[],
     sMins?: number[],
@@ -131,7 +148,17 @@ export const POSITIONAL_CSV_COLUMNS = [
     'z_eval', 'has_gap_over_2km', 'gravity_radius_m',
 ] as const;
 
-export type PositionalRow = Record<(typeof POSITIONAL_CSV_COLUMNS)[number], string | number | boolean | null>;
+/** Appended after POSITIONAL_CSV_COLUMNS in β-sensitivity mode only */
+export const BETA_EXTRA_COLUMNS = ['beta', 'z_eval_beta2'] as const;
+export const BETA_CSV_COLUMNS = [...POSITIONAL_CSV_COLUMNS, ...BETA_EXTRA_COLUMNS] as const;
+/** β at which z_eval_beta2 rescores every stop set */
+export const BETA_REFERENCE = 2;
+/** The protected positional dataset: β-sensitivity runs never write here */
+export const PROTECTED_RESULTS_DIR = 'results_positional';
+
+type CsvValue = string | number | boolean | null;
+export type PositionalRow = Record<(typeof POSITIONAL_CSV_COLUMNS)[number], CsvValue>
+    & Partial<Record<(typeof BETA_EXTRA_COLUMNS)[number], CsvValue>>;
 
 // ---------------------------------------------------------------------------
 // Pure helpers (unit-tested)
@@ -316,10 +343,11 @@ export function candidateSpacing(chainages: readonly number[]): { mean: number, 
     return { mean: (c[c.length - 1] - c[0]) / (c.length - 1), maxGap };
 }
 
-export function runId(route: string, method: PositionalMethod, sMin: number | null, seed: number | null): string {
+export function runId(route: string, method: PositionalMethod, sMin: number | null, seed: number | null, beta?: number): string {
     // Unicode letters and digits are kept (e.g. Japanese route names)
     const safe = route.replace(/[^\p{L}\p{N}._-]+/gu, '_');
-    return method === 'uniform' || method === 'real' ? `${safe}__${method}` : `${safe}__${method}__smin${sMin}__s${seed}`;
+    const base = method === 'uniform' || method === 'real' ? `${safe}__${method}` : `${safe}__${method}__smin${sMin}__s${seed}`;
+    return beta === undefined ? base : `${base}__b${beta}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -344,8 +372,8 @@ type RouteSetup = {
     timestampOsmBase: string | null,
     /** Consecutive gaps of the real visits' chainages */
     realGaps: RealGapStats,
-    /** Each method's candidate set, built once per route (deterministic, reused by every run) */
-    candidateCache: Map<CandidateMethod, MethodCandidateSet>,
+    /** Each method's candidate set per β (`<method>|b<β>`), built once per route (deterministic, reused by every run) */
+    candidateCache: Map<string, MethodCandidateSet>,
 }
 
 type MethodCandidateSet = {
@@ -394,9 +422,11 @@ function setupRoute(root: string, config: PositionalConfig, file: string): Route
     };
 }
 
-/** A method's candidate set for the route (cached): interior candidates plus the pinned terminals */
+/** A method's candidate set for the route at config.beta (cached): interior candidates plus the pinned terminals */
 function candidateSet(setup: RouteSetup, method: CandidateMethod, config: PositionalConfig): MethodCandidateSet {
-    const cached = setup.candidateCache.get(method);
+    // Keyed by β too: Gravity-SA's candidate potential depends on it
+    const key = `${method}|b${config.beta}`;
+    const cached = setup.candidateCache.get(key);
     if (cached) return cached;
     const { interior, methodUsed } = methodCandidates(setup, method, config);
     const fixedStops = config.pinTerminals ? setup.terminals : [];
@@ -408,7 +438,7 @@ function candidateSet(setup: RouteSetup, method: CandidateMethod, config: Positi
         interior, methodUsed,
         chainages: all.map(x => x.c), points: all.map(x => x.point), fixedIdx: all.flatMap((x, i) => (x.fixed ? [i] : [])),
     };
-    setup.candidateCache.set(method, set);
+    setup.candidateCache.set(key, set);
     return set;
 }
 
@@ -480,14 +510,17 @@ async function distanceRows(setup: RouteSetup, config: PositionalConfig, points:
 
 /**
  * z_eval: the stop set scored by scoreDistanceRows. Grid-SA/Gravity-SA stops are
- * candidates, so their rows come from the method's candidate matrix (the one
- * the SA used, from the cache); any other stop set gets its own matrix.
+ * candidates, so their rows come from the method's candidate matrix at the
+ * run's β (the one the SA used, from the cache); any other stop set gets its
+ * own matrix. `scoreBeta` (default the run's β) is the β the rows are scored
+ * at: z_eval_beta2 passes 2 while the candidates stay the run's.
  */
 async function zEval(
     setup: RouteSetup,
     config: PositionalConfig,
     method: PositionalMethod,
     stops: Point[],
+    scoreBeta: number = config.beta,
 ): Promise<number> {
     let rows;
     if (method === 'grid-sa' || method === 'gravity-sa') {
@@ -503,7 +536,7 @@ async function zEval(
         rows = (await distanceRows(setup, config, stops)).matrix;
     }
     return scoreDistanceRows(rows, {
-        pois: setup.pois, pullRadius: config.pullRadius, beta: config.beta,
+        pois: setup.pois, pullRadius: config.pullRadius, beta: scoreBeta,
         priorityCategories: setup.categories, allCategories: setup.categories,
     });
 }
@@ -643,6 +676,11 @@ async function executeRun(
         // Only Gravity-SA's candidates depend on it
         gravity_radius_m: method === 'gravity-sa' ? config.gravityRadiusM : null,
     };
+    if (config.betas) {
+        // β-sensitivity mode: the run's β and the same stop set scored at β = 2
+        row.beta = config.beta;
+        row.z_eval_beta2 = await zEval(setup, config, method, scoredStops, BETA_REFERENCE);
+    }
     const order = modelChainages.map((c, i) => [c, i] as const).sort((x, y) => x[0] - y[0]).map(([, i]) => i);
     return {
         row,
@@ -663,29 +701,30 @@ function csvValue(v: PositionalRow[keyof PositionalRow]): string {
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-/** CSV order: route, method (METHODS order, then real), s_min, seed */
+/** CSV order: route, β (β mode only), method (METHODS order, then real), s_min, seed */
 function sortPositionalRows(rows: PositionalRow[]): PositionalRow[] {
     const order = POSITIONAL_ORDER;
     return rows.sort((x, y) =>
         String(x.route_file).localeCompare(String(y.route_file)) ||
+        Number(x.beta ?? 0) - Number(y.beta ?? 0) ||
         order.indexOf(x.method as PositionalMethod) - order.indexOf(y.method as PositionalMethod) ||
         Number(x.s_min_requested ?? 0) - Number(y.s_min_requested ?? 0) ||
         Number(x.seed ?? 0) - Number(y.seed ?? 0));
 }
 
-function writePositionalCsv(path: string, rows: PositionalRow[]): void {
+function writePositionalCsv(path: string, rows: PositionalRow[], columns: readonly (keyof PositionalRow)[] = POSITIONAL_CSV_COLUMNS): void {
     writeFileSync(path,
-        [POSITIONAL_CSV_COLUMNS.join(','), ...rows.map(r => POSITIONAL_CSV_COLUMNS.map(c => csvValue(r[c])).join(','))].join('\n') + '\n');
+        [columns.join(','), ...rows.map(r => columns.map(c => csvValue(r[c] ?? null)).join(','))].join('\n') + '\n');
 }
 
-/** results.csv from every run file (resumed runs included) */
-export function rebuildPositionalCsv(outDir: string): PositionalRow[] {
+/** results.csv from every run file (resumed runs included); β mode passes BETA_CSV_COLUMNS */
+export function rebuildPositionalCsv(outDir: string, columns: readonly (keyof PositionalRow)[] = POSITIONAL_CSV_COLUMNS): PositionalRow[] {
     const runsDir = join(outDir, 'runs');
     const rows = sortPositionalRows(existsSync(runsDir)
         ? readdirSync(runsDir).filter(f => f.endsWith('.json')).sort()
             .map(f => readRunFile<RunFile>(join(runsDir, f)).row)
         : []);
-    writePositionalCsv(join(outDir, 'results.csv'), rows);
+    writePositionalCsv(join(outDir, 'results.csv'), rows, columns);
     return rows;
 }
 
@@ -736,11 +775,26 @@ export async function runPositional(options: PositionalOptions): Promise<Positio
     if (rerunCsv !== undefined && (rerunCsv === 'results.csv' || !/^[\w.-]+\.csv$/.test(rerunCsv))) {
         throw new Error(`--rerun-csv needs a .csv file name other than results.csv (got "${rerunCsv}")`);
     }
-    const configPath = join(root, 'config_positional.json');
+    const configFile = options.configFile ?? 'config_positional.json';
+    const configPath = join(root, configFile);
+    if (options.configFile && !existsSync(configPath)) throw new Error(`no config at ${configPath}`);
     const config: PositionalConfig = {
         ...DEFAULT_POSITIONAL_CONFIG,
         ...(existsSync(configPath) ? JSON.parse(readFileSync(configPath, 'utf8')) as Partial<PositionalConfig> : {}),
     };
+    if (options.betas) {
+        if (!config.betas) throw new Error('--betas needs a β-sensitivity config (one with a "betas" list)');
+        config.betas = options.betas;
+    }
+    const betaMode = config.betas !== undefined;
+    if (betaMode) {
+        if (config.betas!.length === 0 || config.betas!.some(b => !Number.isFinite(b) || b <= 0)) throw new Error(`betas must be positive numbers (got ${JSON.stringify(config.betas)})`);
+        if (config.resultsDir.replace(/\/+$/, '') === PROTECTED_RESULTS_DIR) throw new Error(`β-sensitivity runs never write to ${PROTECTED_RESULTS_DIR}/`);
+        if (options.rescore || rerunCsv) throw new Error('--rescore and --rerun-csv are not supported in β-sensitivity mode');
+    }
+    /** β values this invocation runs (positional mode: the config's single β, no run-id suffix) */
+    const betaList: (number | undefined)[] = betaMode ? config.betas! : [undefined];
+    const csvColumns = betaMode ? BETA_CSV_COLUMNS : POSITIONAL_CSV_COLUMNS;
     const seeds = options.seeds ?? config.seeds;
     const methods = options.methods ?? config.methods;
     const sMins = options.sMins ?? config.sMins;
@@ -758,7 +812,12 @@ export async function runPositional(options: PositionalOptions): Promise<Positio
     const all = listRouteZips(join(root, 'routes'));
     const excluded = all.filter(isCopyRoute);
     if (excluded.length > 0) log(`[positional] excluded copy routes: ${excluded.join(', ')}`);
-    const files = all.filter(f => !isCopyRoute(f)).filter(f => !options.route || routeNameOf(f) === options.route || f === options.route);
+    const wanted = options.route?.split(',').map(r => r.trim()).filter(Boolean);
+    const files = all.filter(f => !isCopyRoute(f)).filter(f => !wanted || wanted.some(r => routeNameOf(f) === r || f === r));
+    if (wanted) {
+        const missing = wanted.filter(r => !files.some(f => routeNameOf(f) === r || f === r));
+        if (missing.length > 0) throw new Error(`unknown route(s): ${missing.join(', ')}`);
+    }
 
     let computed = 0;
     let skipped = 0;
@@ -770,14 +829,19 @@ export async function runPositional(options: PositionalOptions): Promise<Positio
     for (const [r, file] of files.entries()) {
         const name = routeNameOf(file);
         const tag = `[positional] route ${r + 1}/${files.length} ${name}`;
-        const specs: { method: PositionalMethod, sMin: number | null, seed: number | null }[] = [];
-        if (methods.includes('uniform')) specs.push({ method: 'uniform', sMin: null, seed: null });
-        for (const method of CANDIDATE_METHODS) {
-            if (!methods.includes(method)) continue;
-            for (const sMin of sMins) for (const seed of seeds) specs.push({ method, sMin, seed });
+        const specs: { method: PositionalMethod, sMin: number | null, seed: number | null, beta: number | undefined }[] = [];
+        for (const beta of betaList) {
+            if (methods.includes('uniform')) specs.push({ method: 'uniform', sMin: null, seed: null, beta });
+            for (const method of CANDIDATE_METHODS) {
+                if (!methods.includes(method)) continue;
+                for (const sMin of sMins) for (const seed of seeds) specs.push({ method, sMin, seed, beta });
+            }
+            if (methods.includes('real')) specs.push({ method: 'real', sMin: null, seed: null, beta });
         }
-        if (methods.includes('real')) specs.push({ method: 'real', sMin: null, seed: null });
-        const runPath = (s: (typeof specs)[number]) => join(runsDir, `${runId(name, s.method, s.sMin, s.seed)}.json`);
+        const idOf = (s: (typeof specs)[number]) => runId(name, s.method, s.sMin, s.seed, s.beta);
+        const runPath = (s: (typeof specs)[number]) => join(runsDir, `${idOf(s)}.json`);
+        /** The config a run executes with: its own β in β mode */
+        const runConfig = (s: (typeof specs)[number]): PositionalConfig => (s.beta === undefined ? config : { ...config, beta: s.beta });
         // A finished run, possibly saved under its pre-rename file name
         const finishedRun = (s: (typeof specs)[number]) => resolveRunFile(runPath(s));
         if (options.rescore) {
@@ -787,7 +851,7 @@ export async function runPositional(options: PositionalOptions): Promise<Positio
                 let added = 0;
                 for (const spec of specs) {
                     const path = finishedRun(spec) ?? runPath(spec);
-                    const id = runId(name, spec.method, spec.sMin, spec.seed);
+                    const id = idOf(spec);
                     try {
                         if (!existsSync(path)) {
                             // Only the real reference is computed here: no SA in a rescore
@@ -834,10 +898,10 @@ export async function runPositional(options: PositionalOptions): Promise<Positio
             // All-or-nothing: the route's runs are buffered and written only once every one of them succeeded
             const finished: { id: string, result: RunFile }[] = [];
             for (const spec of pending) {
-                const id = runId(name, spec.method, spec.sMin, spec.seed);
-                log(`${tag} | ${spec.method}${spec.sMin === null ? '' : ` | s_min ${spec.sMin}`}${spec.seed === null ? '' : ` | seed ${spec.seed}`}`);
+                const id = idOf(spec);
+                log(`${tag}${spec.beta === undefined ? '' : ` | β ${spec.beta}`} | ${spec.method}${spec.sMin === null ? '' : ` | s_min ${spec.sMin}`}${spec.seed === null ? '' : ` | seed ${spec.seed}`}`);
                 try {
-                    finished.push({ id, result: await executeRun(setup, config, spec.method, spec.sMin, spec.seed) });
+                    finished.push({ id, result: await executeRun(setup, runConfig(spec), spec.method, spec.sMin, spec.seed) });
                 } catch (err) {
                     throw new Error(`${id}: ${err instanceof Error ? err.message : String(err)}`);
                 }
@@ -859,7 +923,7 @@ export async function runPositional(options: PositionalOptions): Promise<Positio
         rows = sortPositionalRows(computedRows);
         writePositionalCsv(join(outDir, rerunCsv), rows);
     } else {
-        rows = rebuildPositionalCsv(outDir);
+        rows = rebuildPositionalCsv(outDir, csvColumns);
     }
     writeFileSync(join(outDir, rerunCsv ? 'run_meta_rerun.json' : 'run_meta.json'), JSON.stringify({
         date: new Date().toISOString(),
@@ -867,6 +931,13 @@ export async function runPositional(options: PositionalOptions): Promise<Positio
         osrmBaseUrl: osrmApi.baseUrl,
         osrmRequests: getOsrmRequestStats(),
         rerunCsv: rerunCsv ?? null,
+        configFile,
+        ...(betaMode ? {
+            betas: config.betas,
+            betaReference: BETA_REFERENCE,
+            zEvalBeta2: 'z_eval_beta2: the run\'s stop set (SA methods: rows of the candidate matrix at the run\'s β) scored by scoreDistanceRows at β = 2',
+            csvColumns,
+        } : {}),
         seeds,
         methods,
         sMins,
@@ -876,7 +947,7 @@ export async function runPositional(options: PositionalOptions): Promise<Positio
         gravityRadius_m: config.gravityRadiusM,
         sMinRelaxation: 'if N stops do not fit at s_min, the largest s_min ≤ requested that fits (binary search, 1 cm); N is never reduced',
         zEval: 'z_eval: scoreDistanceRows (the evaluator evaluateStopSet uses) on the run\'s stop set — Grid-SA/Gravity-SA: rows of the method\'s cached candidate matrix; uniform: its own points; real: one point per unique stop_id at its GTFS coordinates',
-        objective: { name: 'accessibility', alpha: SIC_ALPHA, beta: config.beta, D0: SIC_D0, distanceFloor_m: MIN_SIC_DIST, pullRadius_m: config.pullRadius },
+        objective: { name: 'accessibility', alpha: SIC_ALPHA, beta: betaMode ? config.betas : config.beta, D0: SIC_D0, distanceFloor_m: MIN_SIC_DIST, pullRadius_m: config.pullRadius },
         saSchedule: { T0: 'auto: -mean|Δ| / ln 0.8 over 50 feasible moves (score normalized by total demand)', coolingRate: 0.95, movesPerTemp: 100, Tmin: 'T0 × 1e-3', prng: 'mulberry32', seedStreams: SEED_STREAM_VERSION },
         errorPairing: 'model and real chainages each sorted, paired by index; real visits projected with the sequence-aware DP (stopProjection.ts)',
         nearestNeighbour: 'nn_* columns: along-route distance from each real stop to the nearest model stop (and model → real)',

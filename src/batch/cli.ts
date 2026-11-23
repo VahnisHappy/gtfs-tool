@@ -3,12 +3,16 @@
  * `--rebuild-csv` only rewrites results.csv from the run JSONs (no runs, no network).
  * `--prefetch` only fetches and freezes every route's POIs (Overpass), no planning.
  * `--only-failed` (alias `--resume`) reruns only routes/runs that are missing or invalid.
- * Every run also appends its log to <root>/results_positional/progress.log
- * (or `--progress-log <path>`), so a long job can be followed with `tail -f`.
+ * Every run also appends its log to <root>/<resultsDir>/progress.log, resultsDir
+ * from the positional config in use (default results_positional), or to
+ * `--progress-log <path>`, so a long job can be followed with `tail -f`.
  * `--experiment positional [--route r] [--seeds 1,2] [--methods uniform,grid-sa,gravity-sa,real] [--s-min 100,150]`
  * runs the positional-accuracy experiment (see positional.ts) into <root>/results_positional;
  * with `--rescore` it only adds z_eval and the real rows to finished runs (no SA);
  * with `--rerun-csv results_rerun.csv` only this invocation's rows are written there (results.csv untouched).
+ * `--config config_beta.json` reads another config under <root> (default config_positional.json);
+ * a config with a `betas` list runs the β-sensitivity experiment, `--betas 1,3` overrides that list.
+ * `--route` takes one route or a comma-separated list.
  * `--prefetch --frozen-dir frozen_v2 --overpass-endpoint <url> --exclude-copies` freezes one
  * consistent snapshot (fails if timestamp_osm_base spreads > --max-osm-base-spread-min, default 120).
  *
@@ -17,14 +21,14 @@
  * matrices are cached as files under <root>/cache/osrm.
  */
 
-import { appendFileSync, mkdirSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve, join } from 'node:path';
 import type { CandidateMethod } from '../types';
 import { setMatrixStore } from '../services/walkingDistanceMatrix';
 import { createFsMatrixStore } from './fsMatrixStore';
 import { CSV_COLUMNS, rebuildResultsCsv, runBatch } from './batchRunner';
 import { CANDIDATE_METHODS, METHOD_IDS } from '../constants/methods';
-import { POSITIONAL_CSV_COLUMNS, runPositional } from './positional';
+import { BETA_CSV_COLUMNS, DEFAULT_POSITIONAL_CONFIG, POSITIONAL_CSV_COLUMNS, runPositional } from './positional';
 import type { PositionalMethod, PositionalOptions } from './positional';
 import type { BatchOptions } from './batchRunner';
 
@@ -88,13 +92,22 @@ export function parsePositionalArgs(argv: string[], cwd: string): PositionalOpti
     if (methods?.some(m => !positionalMethods.includes(m))) throw new Error(`--methods takes ${positionalMethods.join(', ')}`);
     return {
         root: resolve(cwd, value('--root') ?? 'experiments'),
+        configFile: value('--config'),
         route: value('--route'),
+        betas: numbers('--betas'),
         seeds: numbers('--seeds'),
         sMins: numbers('--s-min'),
         methods: methods as PositionalMethod[] | undefined,
         rescore: argv.includes('--rescore'),
         rerunCsv: value('--rerun-csv'),
     };
+}
+
+/** The positional config's resultsDir and whether it is a β-sensitivity config (default config if the file is absent) */
+export function positionalConfigInfo(root: string, configFile = 'config_positional.json'): { resultsDir: string, betaMode: boolean } {
+    const path = join(root, configFile);
+    const cfg = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) as { resultsDir?: string, betas?: unknown } : {};
+    return { resultsDir: cfg.resultsDir ?? DEFAULT_POSITIONAL_CONFIG.resultsDir, betaMode: cfg.betas !== undefined };
 }
 
 /** Also append everything written to the console to `path` (timestamped, colours stripped) */
@@ -121,7 +134,9 @@ export function mirrorConsoleTo(path: string): void {
 export async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
     const flag = (name: string) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
     const root = resolve(process.cwd(), flag('--root') ?? 'experiments');
-    const progressLog = resolve(process.cwd(), flag('--progress-log') ?? join(root, 'results_positional', 'progress.log'));
+    // Into the results folder of the config in use, so a β run never touches results_positional/
+    const configInfo = positionalConfigInfo(root, flag('--config'));
+    const progressLog = resolve(process.cwd(), flag('--progress-log') ?? join(root, configInfo.resultsDir, 'progress.log'));
     mirrorConsoleTo(progressLog);
     console.log(`[batch] ===== ${argv.join(' ') || '(no arguments)'} — progress log ${progressLog}`);
 
@@ -132,7 +147,8 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
         installTokenStorage(process.env.BATCH_API_TOKEN);
         setMatrixStore(createFsMatrixStore(join(options.root, 'cache', 'osrm')));
         console.log(`[positional] root ${options.root}`);
-        console.log(`[positional] CSV columns: ${POSITIONAL_CSV_COLUMNS.join(',')}`);
+        console.log(`[positional] config ${options.configFile ?? 'config_positional.json'}`);
+        console.log(`[positional] CSV columns: ${(configInfo.betaMode ? BETA_CSV_COLUMNS : POSITIONAL_CSV_COLUMNS).join(',')}`);
         const summary = await runPositional(options);
         return summary.failedRoutes.length > 0 && summary.computed + summary.skipped === 0 ? 1 : 0;
     }
