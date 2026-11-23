@@ -1,15 +1,13 @@
 import type { Stop } from '../types';
 import type { CreateStopPayload, UpdateStopPayload } from './api';
+import { roundCoord } from '../factory';
 
-/**
- * Convert frontend Stop type to backend CreateStopPayload
- */
 export function stopToCreatePayload(stop: Stop): CreateStopPayload {
   const payload: CreateStopPayload = {
     stop_id: stop.id.value,
     stop_name: stop.name.value,
-    stop_lat: stop.lat,
-    stop_lon: stop.lng,
+    stop_lat: roundCoord(stop.lat),
+    stop_lon: roundCoord(stop.lng),
   };
 
   // Add optional fields if they exist

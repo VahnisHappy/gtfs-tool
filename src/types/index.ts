@@ -41,6 +41,20 @@ export type StopFormState = {
 
 export type StopIndex = number
 
+/**
+ * One direction of a GTFS route (from the backend's GTFS import). path and
+ * stopIds come from the same representative trip, so they always match.
+ */
+export type RouteVariant = {
+    directionId: number | null,
+    shapeId: string | null,
+    tripId: string,
+    tripCount: number, // trips in this direction using the same shape
+    headsign: string | null,
+    path: Point[],
+    stopIds: string[],
+}
+
 export type Route = {
     id: Field<string>,
     name: Field<string>,
@@ -51,6 +65,7 @@ export type Route = {
     color: string,
     edit: boolean,
     isNew?: boolean,
+    variants?: RouteVariant[], // per direction, from GTFS import
 }
 
 export type RouteFormData = {
@@ -145,6 +160,72 @@ export type AgencyFormData = {
 }
 
 export type Category = { id: string; label: string; color: string; icon?: string }
+
+export type PlannedStation = {
+    position: Point,
+    index: number, // 1-based station number
+    nearbyPOIs: { name: string; category: string; distance: number }[],
+    /** Distance along the route (m) of the candidate this station was placed at */
+    chainage?: number,
+}
+
+export type { CandidateMethod } from '../constants/methods'
+
+/** One routed path between A and B (a suggestion, or the route through via points) */
+export type RouteOption = {
+    path: Point[], // travel order
+    distanceM: number,
+    durationS: number, // OSRM driving profile
+}
+
+/**
+ * Where the planner's route came from:
+ *   - 'suggested': an OSRM A→B route (or one of its alternatives) the user accepted
+ *   - 'adjusted': A → via points → B, re-routed after the user added/moved via points
+ *   - 'imported': an existing GTFS route's shape (batch/headless use)
+ */
+export type RouteSource = 'suggested' | 'adjusted' | 'imported'
+
+/** The explicit route a plan runs on */
+export type PlanRoute = {
+    path: Point[],
+    source: RouteSource,
+    viaPoints: Point[],
+    /** Set when source is 'imported' (shape metadata and real stops) */
+    imported: ImportedRoute | null,
+}
+
+/** Review state of the A→B route in the plan panel */
+export type RouteReview = 'none' | 'review' | 'adjusting' | 'accepted'
+
+/**
+ * A real transit route taken from the project's GTFS data (one direction of
+ * a Route), followed instead of routing A→B (see gtfsRouteReference.ts). The
+ * planner runs along `shape` exactly; `realStops` is a reference layer only
+ * and is never passed to the optimizer.
+ */
+export type ImportedRoute = {
+    shape: Point[], // travel order
+    realStops: Point[], // reference layer only, in stop_sequence order, each stop_id once — not used by the optimizer
+    realStopIds: string[], // stop_id of each realStops entry
+    pointA: Point, // first shape point
+    pointB: Point, // last shape point
+    city: string | null,
+    routeId: string | null,
+    shortName: string | null, // route_short_name, for the status line
+    directionId: string | null,
+    shapeId: string | null, // null when the stored route_path doesn't match a GTFS shape
+    shapeSource: 'route_path' | 'shapes',
+    sourceName: string, // human-readable label of the route + direction used
+}
+
+export type POI = {
+    id: string,
+    name: string,
+    categoryLabel: string, // POI_CATEGORIES id
+    coordinates: [number, number], // [lon, lat]
+    weight: number, // demand weight (SIC αi) and input to stop attractiveness
+}
 
 // export type StopGeoJSON = GeoJSON.Feature<GeoJSON.Point, {
 //     id: string

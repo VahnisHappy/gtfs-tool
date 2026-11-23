@@ -1,0 +1,295 @@
+/**
+ * Station plan runner — what the "plan stations" button does, outside React.
+ *
+ * Route-based: the planner always receives an explicit route path and never
+ * routes on its own. In the app that path is the A→B route the user accepted
+ * (suggested or adjusted with via points); a headless script can pass any
+ * path, e.g. an existing GTFS route's shape (gtfsRouteReference.ts).
+ *
+ *   1. Station count: the count search (findOptimalStationCountGridSa*: the first p
+ *      covering 90% of the coverable demand, capped by route length and stop
+ *      spacing) unless a fixed count is given.
+ *   2. Placement: planStationsGridSa / planStationsGravitySa.
+ *
+ * The same seed is passed to the count search and the placement, and is
+ * reported back so a run can be replayed and exported.
+ */
+
+import type { CandidateMethod, ImportedRoute, PlannedStation, PlanRoute, Point, POI, RouteSource } from '../types';
+import {
+    SIC_BETA,
+    findOptimalStationCountGridSa,
+    findOptimalStationCountGravitySa,
+    planStationsGridSa,
+    planStationsGravitySa,
+} from './stationPlanner';
+import type { CountMethod, CountResult, MethodUsed, PlanResult } from './stationPlanner';
+import { SAME_LOCATION_RADIUS_M, countStopLocations } from './stopProjection';
+
+/** Walking radius the UI plans with (also sets the imported-route POI buffer) */
+export const UI_PULL_RADIUS = 500;
+
+export type PlanOnRouteOptions = {
+    /** The route to plan along, in travel order (≥ 2 points); its ends are A and B */
+    routePath: Point[],
+    pois: POI[],
+    /** Default: a random seed (reported in the result) */
+    seed?: number,
+    /** Default 'grid-sa' */
+    method?: CandidateMethod,
+    /** Fixed station count; omitted/null → automatic count search */
+    stationCount?: number | null,
+    /** Categories whose POIs get the priority boost (default: none) */
+    priorityCategories?: string[],
+    /** All categories present (default: those of `pois`) */
+    allCategories?: string[],
+    /** Walking radius in meters (default UI_PULL_RADIUS) */
+    pullRadius?: number,
+    /** Distance-decay exponent β (default SIC_BETA) */
+    beta?: number,
+    /** Throw when > 5% of distance cells fall back to straight-line distance */
+    strictNetwork?: boolean,
+    /** Per POI: counts toward the count search's coverage denominator (see StationCountOptions.coverable) */
+    coverable?: readonly boolean[],
+}
+
+export type PlanOnRouteResult = {
+    /** Count search result; null when the count was fixed */
+    count: CountResult | null,
+    /** Stops placed (a fixed count above the spacing limit is lowered, see plan.diagnostics.stationCountClamped) */
+    stationCount: number,
+    plan: PlanResult,
+    seed: number,
+}
+
+/**
+ * Plan stations along an explicit route — no routing, no UI. This is the
+ * entry point for headless/batch scripts.
+ */
+export async function planOnRoute(options: PlanOnRouteOptions): Promise<PlanOnRouteResult> {
+    const { routePath, pois } = options;
+    if (routePath.length < 2) {
+        throw new Error(`planOnRoute needs a route with at least 2 points (got ${routePath.length})`);
+    }
+    const method = options.method ?? 'grid-sa';
+    const seed = options.seed ?? crypto.getRandomValues(new Uint32Array(1))[0];
+    const planOpts = {
+        pointA: routePath[0],
+        pointB: routePath[routePath.length - 1],
+        pois,
+        routePath,
+        pullRadius: options.pullRadius ?? UI_PULL_RADIUS,
+        priorityCategories: options.priorityCategories,
+        allCategories: options.allCategories ?? Array.from(new Set(pois.map(p => p.categoryLabel))),
+        seed,
+        beta: options.beta,
+        strictNetwork: options.strictNetwork,
+    };
+    const countOpts = { ...planOpts, coverable: options.coverable };
+
+    let count: CountResult | null = null;
+    let stationCount: number;
+    if (options.stationCount != null) {
+        stationCount = options.stationCount;
+    } else {
+        count = method === 'gravity-sa'
+            ? await findOptimalStationCountGravitySa(countOpts)
+            : await findOptimalStationCountGridSa(countOpts);
+        stationCount = count.optimalP;
+    }
+
+    // Auto count: the search's own best selection for optimalP (no second SA run), so the
+    // final stops have exactly the coverage the search measured. Fixed count: place it.
+    const plan = count
+        ? count.placement
+        : method === 'gravity-sa'
+            ? await planStationsGravitySa({ ...planOpts, stationCount })
+            : await planStationsGridSa({ ...planOpts, stationCount });
+
+    const placed = plan.diagnostics.stationCountClamped ? plan.diagnostics.maxFeasibleP : stationCount;
+    return { count, stationCount: placed, plan, seed };
+}
+
+/** The plan route for an existing GTFS route (see gtfsRouteReference.existingRouteReference) */
+export function importedPlanRoute(imported: ImportedRoute): PlanRoute {
+    return { path: imported.shape, source: 'imported', viaPoints: [], imported };
+}
+
+export type PlanRunInput = {
+    route: PlanRoute,
+    pois: POI[],
+    method: CandidateMethod,
+    priorityCategories: string[],
+    allCategories: string[],
+    seed: number,
+    /** Fixed station count; null → automatic count search */
+    customStationCount: number | null,
+    pullRadius?: number,
+    beta?: number,
+    strictNetwork?: boolean,
+    coverable?: readonly boolean[],
+}
+
+export type PlanRunResult = {
+    /** The route the plan ran on (exactly the path the planner received) */
+    route: PlanRoute,
+    /** Count search result; null when the count was fixed by the user */
+    count: CountResult | null,
+    stationCount: number,
+    plan: PlanResult,
+    /** β the run used (absent → SIC_BETA) */
+    beta?: number,
+}
+
+export async function runStationPlan(input: PlanRunInput): Promise<PlanRunResult> {
+    const { route } = input;
+    if (route.path.length < 2) {
+        const name = route.imported ? `Route ${route.imported.sourceName}` : `The ${route.source} route`;
+        throw new Error(`${name} has no usable shape (needs at least 2 points)`);
+    }
+    const { count, stationCount, plan } = await planOnRoute({
+        routePath: route.path,
+        pois: input.pois,
+        seed: input.seed,
+        method: input.method,
+        stationCount: input.customStationCount,
+        priorityCategories: input.priorityCategories,
+        allCategories: input.allCategories,
+        pullRadius: input.pullRadius,
+        beta: input.beta,
+        strictNetwork: input.strictNetwork,
+        coverable: input.coverable,
+    });
+    return { route, count, stationCount, plan, ...(input.beta !== undefined ? { beta: input.beta } : {}) };
+}
+
+/** Status line for a run's route */
+export function routeStatusLabel(route: PlanRoute): string {
+    switch (route.source) {
+        case 'suggested':
+            return 'suggested route (accepted)';
+        case 'adjusted':
+            return `adjusted route (${route.viaPoints.length} via point${route.viaPoints.length !== 1 ? 's' : ''})`;
+        case 'imported': {
+            const r = route.imported;
+            const name = r?.shortName ?? r?.routeId ?? '?';
+            return `on route ${name}${r?.directionId != null ? ` (dir ${r.directionId})` : ''}`;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Comparison export
+// ---------------------------------------------------------------------------
+
+export type ComparisonExport = {
+    city: string | null,
+    /** 'suggested' / 'adjusted': the A→B route the user accepted; 'imported': a GTFS route's shape */
+    route_source: RouteSource,
+    /** Via points of an adjusted route, in travel order, [lat, lon] */
+    via_points: [number, number][],
+    route_id: string | null,
+    direction_id: string | null,
+    shape_id: string | null,
+    /** The route's real GTFS stops in stop_sequence order, each stop_id once, [lat, lon] ([] unless imported) */
+    real_stops: [number, number][],
+    /** Real stop count = unique stop_ids (null unless imported) */
+    real_stop_count: number | null,
+    /** Model stops as distinct locations: stops within 50 m of each other count once */
+    model_location_count: number,
+    /** Method the user requested */
+    method: CandidateMethod,
+    /** Candidates actually used: 'gravity-sa', 'gravity-sa+fill' (peaks topped up to N), or 'grid-sa' (< 2 peaks) */
+    method_used: MethodUsed,
+    seed: number,
+    beta: number,
+    objective: string,
+    /** Share of coverable demand the count search targets (null with a fixed count) */
+    coverageTarget: number | null,
+    /** optimalP reached coverageTarget (null with a fixed count) */
+    coverageTargetReached: boolean | null,
+    /** Count search result; null when the station count was fixed by the user */
+    optimalP: number | null,
+    /** Monotone best accessibility score per p = 1..n from the count search (null with a fixed count) */
+    scores: number[] | null,
+    /** Share of coverable demand covered at each p = 1..n (null with a fixed count) */
+    coverages: number[] | null,
+    /** Largest p the count search could try (from route length) */
+    maxStations: number | null,
+    countMethod: CountMethod | null,
+    /** Candidates the placement chose from (same N for both methods) */
+    candidateCount: number,
+    /** Gravity-SA only: potential peaks used as candidates */
+    gravityPeakCount: number | null,
+    /** Gravity-SA only: evenly spaced positions added to reach N */
+    fillCount: number | null,
+    /** Gravity-SA only: fewer than 2 peaks, so the Grid-SA candidates were used */
+    gravityPeakFallback: boolean,
+    /** Minimum along-route gap enforced between stops (m) */
+    minStopSpacing: number,
+    /** Smallest along-route gap between consecutive placed stops (m; null for < 2 stops) */
+    achievedMinSpacing: number | null,
+    /** Most stops that fit minStopSpacing apart on this route's candidates */
+    maxFeasibleP: number,
+    /** The requested station count was lowered to maxFeasibleP */
+    stationCountClamped: boolean,
+    /** Walking distances replaced by straight-line × 1.3 (data quality) */
+    fallbackCellCount: number,
+    /** Pairs beyond the matrix cutoff, never requested (out of walking range, not fallback) */
+    skippedCellCount: number,
+    totalCells: number,
+    /** Model stops in route order, [lat, lon] */
+    stops: [number, number][],
+}
+
+export function buildComparisonExport(run: PlanRunResult, method: CandidateMethod): ComparisonExport {
+    const { diagnostics } = run.plan;
+    const importedRoute = run.route.imported;
+    const latLon = (p: Point) => [p.lat, p.lng] as [number, number];
+    // Stations are numbered in candidate order, which is route order for both methods
+    const stops = [...run.plan.stations]
+        .sort((a: PlannedStation, b: PlannedStation) => a.index - b.index)
+        .map(s => [s.position.lat, s.position.lng] as [number, number]);
+    return {
+        city: importedRoute?.city ?? null,
+        route_source: run.route.source,
+        via_points: run.route.viaPoints.map(latLon),
+        route_id: importedRoute?.routeId ?? null,
+        direction_id: importedRoute?.directionId ?? null,
+        shape_id: importedRoute?.shapeId ?? null,
+        real_stops: (importedRoute?.realStops ?? []).map(latLon),
+        real_stop_count: importedRoute ? new Set(importedRoute.realStopIds).size : null,
+        model_location_count: countStopLocations(run.plan.stations.map(s => s.position), SAME_LOCATION_RADIUS_M),
+        method,
+        method_used: diagnostics.methodUsed,
+        seed: diagnostics.seed,
+        beta: run.beta ?? SIC_BETA,
+        objective: diagnostics.objective,
+        coverageTarget: run.count?.diagnostics.coverageTarget ?? null,
+        coverageTargetReached: run.count?.diagnostics.coverageTargetReached ?? null,
+        optimalP: run.count?.optimalP ?? null,
+        scores: run.count?.scores ?? null,
+        coverages: run.count?.coverages ?? null,
+        maxStations: run.count?.diagnostics.maxStations ?? null,
+        countMethod: run.count?.diagnostics.countMethod ?? null,
+        candidateCount: diagnostics.candidateCount,
+        gravityPeakCount: diagnostics.gravityPeakCount ?? null,
+        fillCount: diagnostics.fillCount ?? null,
+        gravityPeakFallback: diagnostics.gravityPeakFallback ?? false,
+        minStopSpacing: diagnostics.minStopSpacing,
+        achievedMinSpacing: diagnostics.achievedMinSpacing,
+        maxFeasibleP: diagnostics.maxFeasibleP,
+        stationCountClamped: diagnostics.stationCountClamped,
+        fallbackCellCount: diagnostics.fallbackCellCount,
+        skippedCellCount: diagnostics.skippedCellCount,
+        totalCells: diagnostics.totalCells,
+        stops,
+    };
+}
+
+export function comparisonExportFileName(data: ComparisonExport): string {
+    const parts = [data.city, data.route_id, data.direction_id !== null ? `dir${data.direction_id}` : null, data.method, `seed${data.seed}`]
+        .filter((p): p is string => p !== null)
+        .map(p => p.replace(/[^\w.-]+/g, '_'));
+    return `comparison_${parts.join('_')}.json`;
+}

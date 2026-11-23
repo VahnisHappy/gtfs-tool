@@ -3,25 +3,10 @@ import { useDispatch, useSelector } from 'react-redux';
 import { routesApi, setApiAgencyId } from './api';
 import { RouteActions } from '../store/actions';
 import type { Route } from '../types';
+import { backendRouteToRoute } from './routeMapper';
+import type { BackendRoute } from './routeMapper';
 import type { RootState } from '../store';
 
-interface BackendRoute {
-  route_id: string;
-  route_short_name: string;
-  route_type: number;
-  route_long_name?: string;
-  route_desc?: string;
-  route_url?: string;
-  route_color?: string;
-  route_text_color?: string;
-  route_sort_order?: number;
-  continuous_pickup?: string;
-  continuous_drop_off?: string;
-  network_id?: string;
-  cemv_support?: string;
-  route_path?: { lat: number; lng: number }[];
-  route_stop_ids?: string[];
-}
 
 /**
  * Hook to load routes from the backend on app initialization
@@ -50,33 +35,7 @@ export function useLoadRoutes() {
         const backendRoutes = await routesApi.getAll() as BackendRoute[];
 
         // Convert backend route format to frontend Route type
-        const routes: Route[] = backendRoutes.map((backendRoute) => {
-          // Handle color - might already have # or not
-          let color = '#3b82f6'; // default
-          if (backendRoute.route_color) {
-            color = backendRoute.route_color.startsWith('#')
-              ? backendRoute.route_color
-              : `#${backendRoute.route_color}`;
-          }
-
-          // Convert stop IDs back to indices (using current stops state)
-          const stopIds = backendRoute.route_stop_ids || [];
-          const stopIndexes = stopIds
-            .map(stopId => stops.findIndex(s => s.id.value === stopId))
-            .filter(idx => idx !== -1);
-
-          return {
-            id: { value: backendRoute.route_id, error: false },
-            name: { value: backendRoute.route_short_name, error: false },
-            routeType: backendRoute.route_type,
-            color,
-            stopIndexes,
-            stopIds,
-            path: backendRoute.route_path || [],
-            edit: false,
-            isNew: false,
-          };
-        });
+        const routes: Route[] = backendRoutes.map(backendRoute => backendRouteToRoute(backendRoute, stops));
 
         console.log(`Loaded ${routes.length} routes from backend`);
 

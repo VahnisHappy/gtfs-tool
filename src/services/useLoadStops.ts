@@ -4,6 +4,7 @@ import { stopsApi, setApiAgencyId } from './api';
 import { StopActions } from '../store/actions';
 import type { Stop } from '../types';
 import type { RootState } from '../store';
+import { roundCoord } from '../factory';
 
 interface GeoJSONFeature {
   type: 'Feature';
@@ -52,8 +53,8 @@ export function useLoadStops() {
         const stops: Stop[] = geoJSON.features.map((feature) => ({
           id: { value: feature.properties.id, error: undefined },
           name: { value: feature.properties.name, error: undefined },
-          lat: feature.geometry.coordinates[1], // GeoJSON is [lng, lat]
-          lng: feature.geometry.coordinates[0],
+          lat: roundCoord(feature.geometry.coordinates[1]), // GeoJSON is [lng, lat]
+          lng: roundCoord(feature.geometry.coordinates[0]),
           ...(feature.properties.code && {
             code: { value: feature.properties.code, error: undefined }
           }),

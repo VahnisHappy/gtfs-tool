@@ -1,6 +1,8 @@
 import { getToken } from './authService';
+import type { Point } from '../types';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000';
+const OSRM_BASE_URL = import.meta.env.VITE_OSRM_BASE_URL || 'http://localhost:5000';
 
 let apiAgencyId: string | null = null;
 
@@ -189,6 +191,174 @@ export const routesApi = {
     });
     return handleResponse(response);
   }
+}
+
+// POI API functions (Overpass-backed, no agency scoping)
+export const poiApi = {
+  /**
+   * Search for POIs within a polygon via the backend Overpass service.
+   * All filters are combined into a SINGLE Overpass query to avoid rate-limiting.
+   * @param polygon Array of [longitude, latitude] pairs (GeoJSON order) — closed ring
+   * @param filters Array of { key, values } OSM tag filters
+   */
+  async search(
+    polygon: [number, number][],
+    filters: { key: string; values: string[] }[],
+  ): Promise<SearchPoisResponse> {
+    const response = await authFetch(`${API_BASE_URL}/poi/search`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ polygon, filters }),
+    });
+    return handleResponse<SearchPoisResponse>(response);
+  },
+};
+
+/** Response from POST /poi/search */
+export interface SearchPoisResponse {
+  areaKm2: number;
+  count: number;
+  truncated: boolean;
+  items: OverpassPOI[];
+}
+
+/** Single POI returned by the backend Overpass service */
+export interface OverpassPOI {
+  id: number;
+  lat: number;
+  lon: number;
+  name: string;
+  tags: Record<string, string>;
+}
+
+// Geo API functions (Nominatim + OSRM, no agency scoping)
+export const geoApi = {
+  /**
+   * Geocode a search query via the backend Nominatim proxy.
+   * Only call on Enter/button click — NOT on every keystroke (Nominatim ToS).
+   */
+  async geocode(q: string): Promise<GeocodingResult[]> {
+    const response = await authFetch(
+      `${API_BASE_URL}/geo/geocode?q=${encodeURIComponent(q)}`,
+    );
+    return handleResponse<GeocodingResult[]>(response);
+  },
+
+  /**
+   * Get a driving route between two points via the backend OSRM proxy.
+   * @param from [lon, lat]
+   * @param to [lon, lat]
+   */
+  async route(from: [number, number], to: [number, number]): Promise<OsrmRouteResponse> {
+    const response = await authFetch(
+      `${API_BASE_URL}/geo/route?from=${from[0]},${from[1]}&to=${to[0]},${to[1]}`,
+    );
+    return handleResponse<OsrmRouteResponse>(response);
+  },
+};
+
+export interface GeocodingResult {
+  place_id: number;
+  display_name: string;
+  lat: number;
+  lon: number;
+  type: string;
+  category: string;
+  importance: number;
+  boundingbox?: number[];
+}
+
+export interface OsrmRouteResponse {
+  code: string;
+  routes: OsrmRoute[];
+}
+
+export interface OsrmRoute {
+  geometry: {
+    type: 'LineString';
+    coordinates: [number, number][];
+  };
+  legs: OsrmLeg[];
+  distance: number; // meters
+  duration: number; // seconds
+}
+
+export interface OsrmLeg {
+  distance: number;
+  duration: number;
+  steps: OsrmStep[];
+}
+
+export interface OsrmStep {
+  distance: number;
+  duration: number;
+  geometry: {
+    type: 'LineString';
+    coordinates: [number, number][];
+  };
+  name: string;
+  maneuver: {
+    type: string;
+    modifier?: string;
+    location: [number, number];
+  };
+}
+
+// OSRM foot-profile table service, called directly — not proxied through the backend.
+// The base URL comes from VITE_OSRM_BASE_URL (currently the public FOSSGIS foot
+// server, https://routing.openstreetmap.de/routed-foot); localhost:5000 if unset.
+export const osrmApi = {
+  /** OSRM server the table requests go to (VITE_OSRM_BASE_URL) */
+  baseUrl: OSRM_BASE_URL,
+
+  /**
+   * URL for GET /table/v1/foot. Coordinates are "{lng},{lat}" pairs, sources
+   * first, then destinations; `sources`/`destinations` index into that list.
+   */
+  tableUrl(sources: Point[], destinations: Point[]): string {
+    const coords = [...sources, ...destinations].map(p => `${p.lng},${p.lat}`).join(';');
+    const sourceIndices = sources.map((_, i) => i).join(';');
+    const destIndices = destinations.map((_, i) => sources.length + i).join(';');
+    return (
+      `${OSRM_BASE_URL}/table/v1/foot/${coords}` +
+      `?sources=${sourceIndices}` +
+      `&destinations=${destIndices}` +
+      `&annotations=distance`
+    );
+  },
+
+  /**
+   * Walking distance table between sources and destinations.
+   * Rejects with ApiError on an HTTP error. Network failures and timeouts
+   * reject with fetch's own TypeError / DOMException.
+   */
+  async table(sources: Point[], destinations: Point[], timeoutMs = 15000): Promise<OsrmTableResponse> {
+    const response = await fetch(osrmApi.tableUrl(sources, destinations), {
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!response.ok) {
+      throw new ApiError(response.status, `OSRM returned HTTP ${response.status}: ${response.statusText}`);
+    }
+    return response.json();
+  },
+};
+
+/**
+ * Response from OSRM /table with annotations=distance.
+ * distances[i][j] is meters from source i to destination j, null if unreachable.
+ */
+export interface OsrmTableResponse {
+  code: string;
+  message?: string;
+  distances?: (number | null)[][];
+  sources?: OsrmWaypoint[];
+  destinations?: OsrmWaypoint[];
+}
+
+export interface OsrmWaypoint {
+  location: [number, number]; // [lon, lat] snapped onto the network
+  distance: number; // meters from the input coordinate to the snapped location
+  name?: string;
 }
 
 // Type definitions for API payloads
