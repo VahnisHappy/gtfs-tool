@@ -24,8 +24,11 @@ dist-ssr
 *.sw?
 .env
 
-# Experiment data and analysis outputs (routes, frozen POIs, caches, results)
-/experiments/
+# Experiment data and analysis outputs (routes, frozen POIs, caches, results);
+# only the experiment config files under experiments/ are tracked
+!/experiments/
+/experiments/*
+!/experiments/config*.json
 /analysis/
 
 # Archived route zips (pre-2026-11-13 selection)
