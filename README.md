@@ -71,3 +71,21 @@ export default defineConfig([
   },
 ])
 ```
+# Analysis figures and tables
+
+To regenerate the thesis maps, summary charts, and CSV/LaTeX tables from the
+read-only batch-runner outputs, install the analysis dependencies and run:
+
+```bash
+python -m pip install -r analysis/requirements.txt
+python analysis/make_figures.py
+```
+
+Outputs are written to `analysis/figures/` (PNG at 300 dpi and PDF) and
+`analysis/tables/`. Restrict processing with
+`--routes route-directory[,route-directory...]`; use `--no-basemap` to avoid
+optional contextily tile requests:
+
+```bash
+python analysis/make_figures.py --routes lux-11-long,hsl-1831K-medium --no-basemap
+```

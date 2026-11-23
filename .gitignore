@@ -23,3 +23,10 @@ dist-ssr
 *.sln
 *.sw?
 .env
+
+# Experiment data and analysis outputs (routes, frozen POIs, caches, results)
+/experiments/
+/analysis/
+
+# Archived route zips (pre-2026-11-13 selection)
+/archive_old_routes_20261113/
