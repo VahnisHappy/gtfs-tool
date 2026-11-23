@@ -80,11 +80,11 @@ export default function MapDisplay(props: MapDisplayProps) {
                 onClick={handleMapClick}
                 onMove={handleMove}
                 onLoad={handleMapLoad}
+                customAttribution="© OpenStreetMap contributors"
                 {...viewState}
             >
                 {mapLoaded && (
                     <SearchLocation
-                        accessToken={accessToken}
                         placeholder="Search for a location"
                         map={mapRef.current?.getMap() || null}
                     />

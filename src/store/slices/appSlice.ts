@@ -1,11 +1,10 @@
 import { createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import type { AppState } from "../states";
-import type { Content, Point } from "../../types";
+import type { Content, ImportedRoute, PlannedStation, Point, POI, RouteOption } from "../../types";
 import type { modes } from "../../data";
-import type { PlannedStation } from "../../services/stationPlanner";
-import type { ExternalPOI } from "../../services/mapboxPOI";
 import type { CoverageEntry } from "../states";
+import { roundCoord } from '../../factory';
 
 const initialState: AppState = {
     content: 'stops',
@@ -29,7 +28,22 @@ const initialState: AppState = {
     selectedPOIs: [],
     coverageReport: [],
     priorityCategoryIds: [],
-    allFoundCategories: []
+    allFoundCategories: [],
+    importedRoute: null,
+    routeOptions: [],
+    selectedRouteOption: 0,
+    viaPoints: [],
+    routeReview: 'none',
+}
+
+/** Forget the A→B route (suggestions, via points, acceptance) and the plan built on it */
+function resetRouteReview(state: AppState) {
+    state.routeOptions = [];
+    state.selectedRouteOption = 0;
+    state.viaPoints = [];
+    state.routeReview = 'none';
+    state.stationPlanRoutePath = state.importedRoute?.shape ?? [];
+    state.plannedStations = [];
 }
 
 const appSlice = createSlice({
@@ -56,8 +70,8 @@ const appSlice = createSlice({
         },
         updateStopCoordinates: (state, action: PayloadAction<{ lat: number; lng: number; stopIndex?: number }>) => {
             if (state.selectedStop) {
-                state.selectedStop.lat = action.payload.lat;
-                state.selectedStop.lng = action.payload.lng;
+                state.selectedStop.lat = roundCoord(action.payload.lat);
+                state.selectedStop.lng = roundCoord(action.payload.lng);
                 if (action.payload.stopIndex !== undefined) {
                     state.selectedStop.stopIndex = action.payload.stopIndex;
                 }
@@ -96,10 +110,12 @@ const appSlice = createSlice({
             state.mode = 'view';
         },
         enterPolygonMode: (state) => {
+            state.importedRoute = null;
             state.mode = 'polygon';
             state.polygonVertices = [];
             state.polygonClosed = false;
             state.isPolygonPanelOpen = false;
+            resetRouteReview(state);
         },
         addPolygonVertex: (state, action: PayloadAction<Point>) => {
             if (!state.polygonClosed) {
@@ -122,7 +138,9 @@ const appSlice = createSlice({
             state.coverageReport = [];
             state.priorityCategoryIds = [];
             state.allFoundCategories = [];
+            state.importedRoute = null;
             state.mode = 'view';
+            resetRouteReview(state);
         },
         openPolygonPanel: (state) => {
             state.isPolygonPanelOpen = true;
@@ -132,9 +150,11 @@ const appSlice = createSlice({
         },
         setStationPlanPointA: (state, action: PayloadAction<Point>) => {
             state.stationPlanPointA = action.payload;
+            resetRouteReview(state);
         },
         setStationPlanPointB: (state, action: PayloadAction<Point>) => {
             state.stationPlanPointB = action.payload;
+            resetRouteReview(state);
         },
         setStationCount: (state, action: PayloadAction<number>) => {
             state.stationCount = action.payload;
@@ -143,19 +163,21 @@ const appSlice = createSlice({
             state.plannedStations = action.payload;
         },
         clearStationPlan: (state) => {
-            state.stationPlanPointA = null;
-            state.stationPlanPointB = null;
+            // An imported route keeps its own A/B and shape; only the plan is cleared
+            state.stationPlanPointA = state.importedRoute?.pointA ?? null;
+            state.stationPlanPointB = state.importedRoute?.pointB ?? null;
             state.plannedStations = [];
-            state.stationPlanRoutePath = [];
+            state.stationPlanRoutePath = state.importedRoute?.shape ?? [];
             state.stationCount = 3;
             state.coverageReport = [];
             state.priorityCategoryIds = [];
             state.allFoundCategories = [];
+            resetRouteReview(state);
         },
         setStationPlanRoutePath: (state, action: PayloadAction<Point[]>) => {
             state.stationPlanRoutePath = action.payload;
         },
-        setSelectedPOIs: (state, action: PayloadAction<ExternalPOI[]>) => {
+        setSelectedPOIs: (state, action: PayloadAction<POI[]>) => {
             state.selectedPOIs = action.payload;
         },
         setCoverageReport: (state, action: PayloadAction<CoverageEntry[]>) => {
@@ -166,6 +188,89 @@ const appSlice = createSlice({
         },
         setAllFoundCategories: (state, action: PayloadAction<string[]>) => {
             state.allFoundCategories = action.payload;
+        },
+        /**
+         * Switch to imported-route mode: the route's shape replaces the routed
+         * A→B path, its endpoints become A/B, and the POI panel opens (POIs
+         * come from a buffer around the shape, not a drawn polygon).
+         */
+        setImportedRoute: (state, action: PayloadAction<ImportedRoute>) => {
+            const route = action.payload;
+            state.importedRoute = route;
+            state.polygonVertices = [];
+            state.polygonClosed = false;
+            state.isPolygonPanelOpen = true;
+            state.stationPlanPointA = route.pointA;
+            state.stationPlanPointB = route.pointB;
+            state.stationPlanRoutePath = route.shape;
+            state.plannedStations = [];
+            state.selectedPOIs = [];
+            state.coverageReport = [];
+            state.priorityCategoryIds = [];
+            state.allFoundCategories = [];
+            state.mode = 'view';
+            resetRouteReview(state);
+        },
+        /** Leave imported-route mode and go back to normal (drawn polygon) mode */
+        // ── A→B route review: suggest → accept, or adjust with via points ──
+        setRouteOptions: (state, action: PayloadAction<RouteOption[]>) => {
+            state.routeOptions = action.payload;
+            state.selectedRouteOption = 0;
+            state.viaPoints = [];
+            state.routeReview = action.payload.length > 0 ? 'review' : 'none';
+            state.stationPlanRoutePath = action.payload[0]?.path ?? [];
+            state.plannedStations = [];
+        },
+        selectRouteOption: (state, action: PayloadAction<number>) => {
+            const option = state.routeOptions[action.payload];
+            if (!option || state.routeReview !== 'review') return;
+            state.selectedRouteOption = action.payload;
+            state.stationPlanRoutePath = option.path;
+        },
+        startAdjustRoute: (state) => {
+            if (state.routeReview === 'none') return;
+            state.routeReview = 'adjusting';
+            state.mode = 'addVia';
+            state.plannedStations = [];
+        },
+        setViaPoints: (state, action: PayloadAction<Point[]>) => {
+            state.viaPoints = action.payload;
+        },
+        /** Path of the route through the current via points */
+        setAdjustedRoutePath: (state, action: PayloadAction<Point[]>) => {
+            state.stationPlanRoutePath = action.payload;
+        },
+        /** Drop all via points and go back to the suggestions */
+        resetAdjustRoute: (state) => {
+            state.viaPoints = [];
+            state.routeReview = 'review';
+            state.mode = 'polygon';
+            state.stationPlanRoutePath = state.routeOptions[state.selectedRouteOption]?.path ?? [];
+        },
+        acceptRoute: (state) => {
+            if (state.stationPlanRoutePath.length < 2) return;
+            state.routeReview = 'accepted';
+            if (state.mode === 'addVia') state.mode = 'polygon';
+        },
+        /** Re-open the accepted route for review (the plan built on it is cleared) */
+        editRoute: (state) => {
+            state.routeReview = state.viaPoints.length > 0 ? 'adjusting' : 'review';
+            if (state.routeReview === 'adjusting') state.mode = 'addVia';
+            state.plannedStations = [];
+        },
+        clearImportedRoute: (state) => {
+            state.importedRoute = null;
+            state.isPolygonPanelOpen = false;
+            state.stationPlanPointA = null;
+            state.stationPlanPointB = null;
+            state.stationPlanRoutePath = [];
+            state.plannedStations = [];
+            state.selectedPOIs = [];
+            state.coverageReport = [];
+            state.priorityCategoryIds = [];
+            state.allFoundCategories = [];
+            state.mode = 'view';
+            resetRouteReview(state);
         }
     }
 })
@@ -197,6 +302,16 @@ export const {
     setSelectedPOIs,
     setCoverageReport,
     setPriorityCategoryIds,
-    setAllFoundCategories
+    setAllFoundCategories,
+    setImportedRoute,
+    clearImportedRoute,
+    setRouteOptions,
+    selectRouteOption,
+    startAdjustRoute,
+    setViaPoints,
+    setAdjustedRoutePath,
+    resetAdjustRoute,
+    acceptRoute,
+    editRoute,
 } = appSlice.actions;
 export default appSlice;

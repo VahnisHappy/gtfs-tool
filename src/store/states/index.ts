@@ -1,7 +1,5 @@
-import type { Stop, Content, Route, Mode, Field, Bounds, Calendar, Trip, Point } from "../../types";
+import type { Stop, Content, Route, Mode, Field, Bounds, Calendar, Trip, Point, PlannedStation, POI, ImportedRoute, RouteOption, RouteReview } from "../../types";
 import type { ViewState } from "react-map-gl/mapbox";
-import type { PlannedStation } from "../../services/stationPlanner";
-import type { ExternalPOI } from "../../services/mapboxPOI";
 
 export type CoverageEntry = {
     category: string;
@@ -30,10 +28,19 @@ export type AppState = {
     stationCount: number;
     plannedStations: PlannedStation[];
     stationPlanRoutePath: Point[];
-    selectedPOIs: ExternalPOI[];
+    selectedPOIs: POI[];
     coverageReport: CoverageEntry[];
     priorityCategoryIds: string[];
     allFoundCategories: string[];
+    /** Real route the planner follows instead of a routed A→B path */
+    importedRoute: ImportedRoute | null;
+    /** A→B route suggestions (OSRM main route + alternatives) */
+    routeOptions: RouteOption[];
+    selectedRouteOption: number;
+    /** Via points of an adjusted route, in travel order */
+    viaPoints: Point[];
+    /** Planning is allowed only once the route is 'accepted' */
+    routeReview: RouteReview;
 }
 
 export type StopState = {

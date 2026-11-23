@@ -7,6 +7,7 @@ import { StopActions } from '../../store/actions';
 import StopOptional from '../molecules/StopOptional';
 import CancelSaveButton from '../molecules/CancelSaveButton';
 import { stopsApi } from '../../services/api';
+import { roundCoord } from '../../factory';
 import { FormProvider, useForm } from 'react-hook-form';
 import FormInput from '../molecules/FormInput';
 import FormNumberInput from '../molecules/FormNumberInput';
@@ -55,8 +56,8 @@ export default function StopContentDetail() {
         reset({
           stop_id: selectedStop.id.value,
           stop_name: selectedStop.name.value,
-          stop_lat: selectedStop.lat,
-          stop_lon: selectedStop.lng,
+          stop_lat: roundCoord(selectedStop.lat),
+          stop_lon: roundCoord(selectedStop.lng),
           stop_code: selectedStop.code?.value,
           stop_desc: selectedStop.description?.value,
           // ... map the rest
@@ -65,8 +66,8 @@ export default function StopContentDetail() {
         reset({
           stop_id: '',
           stop_name: '',
-          stop_lat: typeof selectedStop.lat === 'number' ? selectedStop.lat : 0,
-          stop_lon: typeof selectedStop.lng === 'number' ? selectedStop.lng : 0
+          stop_lat: typeof selectedStop.lat === 'number' ? roundCoord(selectedStop.lat) : 0,
+          stop_lon: typeof selectedStop.lng === 'number' ? roundCoord(selectedStop.lng) : 0
         });
       }
     }
@@ -79,8 +80,8 @@ export default function StopContentDetail() {
       typeof selectedStop.lat === 'number' &&
       typeof selectedStop.lng === 'number'
     ) {
-      setValue('stop_lat', selectedStop.lat);
-      setValue('stop_lon', selectedStop.lng);
+      setValue('stop_lat', roundCoord(selectedStop.lat));
+      setValue('stop_lon', roundCoord(selectedStop.lng));
     }
   }, [selectedStop?.lat, selectedStop?.lng, setValue]);
 
@@ -90,8 +91,8 @@ export default function StopContentDetail() {
       const cleanData = {
         stop_id: data.stop_id,
         stop_name: data.stop_name,
-        stop_lat: Number(data.stop_lat),
-        stop_lon: Number(data.stop_lon),
+        stop_lat: roundCoord(Number(data.stop_lat)),
+        stop_lon: roundCoord(Number(data.stop_lon)),
         ...(data.tts_stop_name ? { tts_stop_name: data.tts_stop_name } : {}),
         ...(data.stop_code ? { stop_code: data.stop_code } : {}),
         ...(data.stop_desc ? { stop_desc: data.stop_desc } : {}),
@@ -115,8 +116,8 @@ export default function StopContentDetail() {
           const savedStop: Stop = {
             id: { value: data.stop_id, error: undefined },
             name: { value: data.stop_name, error: undefined },
-            lat: data.stop_lat,
-            lng: data.stop_lon,
+            lat: roundCoord(data.stop_lat),
+            lng: roundCoord(data.stop_lon),
             ...(data.stop_code && { code: { value: data.stop_code, error: undefined } }),
             ...(data.stop_desc && { description: { value: data.stop_desc, error: undefined } }),
           };
@@ -131,8 +132,8 @@ export default function StopContentDetail() {
           const updatedStop: Stop = {
             id: { value: data.stop_id, error: undefined },
             name: { value: data.stop_name, error: undefined },
-            lat: data.stop_lat,
-            lng: data.stop_lon,
+            lat: roundCoord(data.stop_lat),
+            lng: roundCoord(data.stop_lon),
             ...(data.stop_code && { code: { value: data.stop_code, error: undefined } }),
             ...(data.stop_desc && { description: { value: data.stop_desc, error: undefined } }),
           };

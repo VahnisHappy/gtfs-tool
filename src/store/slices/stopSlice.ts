@@ -2,6 +2,7 @@ import { createSlice } from "@reduxjs/toolkit"
 import type { PayloadAction } from "@reduxjs/toolkit";
 import type { StopState } from "../states";
 import type { Stop, StopIndex } from "../../types";
+import { roundCoord } from "../../factory";
 
 const initialState: StopState = {
     data: [],
@@ -35,8 +36,8 @@ const stopSlice = createSlice({
         },
         setCoordinates: (state, {payload}: PayloadAction<{index: StopIndex, lat: number, lng: number}>) => {
             const stop = state.data[payload.index];
-            stop.lat = payload.lat;
-            stop.lng = payload.lng;
+            stop.lat = roundCoord(payload.lat);
+            stop.lng = roundCoord(payload.lng);
             state.data[payload.index] = stop;
         },
         selectStop: (state, {payload}: PayloadAction<number | null>) => {

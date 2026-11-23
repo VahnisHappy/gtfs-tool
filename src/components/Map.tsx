@@ -1,9 +1,11 @@
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../store"
 import { StopActions, AppActions, RouteActions, MapActions } from "../store/actions";
-import { addPolygonVertex, setStationPlanPointA, setStationPlanPointB, setMode } from "../store/slices/appSlice";
+import { addPolygonVertex, setStationPlanPointA, setStationPlanPointB, setMode, setViaPoints } from "../store/slices/appSlice";
+import { insertViaPoint } from "../services/routeSuggestion";
 import { createStop } from "../factory";
 import type { Point, StopIndex } from "../types";
+import { geoApi } from "../services/api";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import MapDisplay from "./organisms/MapDisplay";
 import StopDisplay from "./molecules/StopDisplay";
@@ -11,12 +13,13 @@ import PathDisplay from "./organisms/PathDisplay";
 import PolygonDraw from "./organisms/PolygonDraw";
 import PolygonResultsPanel from "./organisms/PolygonResultsPanel";
 import StationPlanDisplay from "./organisms/StationPlanDisplay";
+import RouteLegend from "./molecules/RouteLegend";
 import { direction } from "../services/useMapInteractions";
 import type { MapMouseEvent } from "react-map-gl/mapbox";
 
 export default function Map() {
   const dispatch = useDispatch()
-  const { mode } = useSelector((state: RootState) => state.appState)
+  const { mode, stationPlanPointA, stationPlanPointB, viaPoints } = useSelector((state: RootState) => state.appState)
   const stops = useSelector((state: RootState) => state.stopState.data)
   const routes = useSelector((state: RootState) => state.routeState.data)
   const currentRoute = useSelector((state: RootState) => state.routeState.currentRoute)
@@ -44,22 +47,20 @@ export default function Map() {
     if (!activeAgencyId) return;
     if (viewState) return; // Already have a viewport (loaded from localStorage)
     if (stops.length > 0) return; // Stops exist, map will auto-fit
-    if (!activeAgency?.timezone?.value || !accessToken) return;
+    if (!activeAgency?.timezone?.value) return;
     if (hasInitializedMapForAgency.current === activeAgencyId) return;
 
     const timezoneName = activeAgency.timezone.value.split('/').pop()?.replace(/_/g, ' ') || activeAgency.timezone.value;
 
-    fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(timezoneName)}.json?access_token=${accessToken}&types=country,region,place`)
-      .then(res => res.json())
-      .then(data => {
-        if (data.features && data.features.length > 0) {
-          const [lng, lat] = data.features[0].center;
-          dispatch(MapActions.flyToLocation({ lat, lng, zoom: 6 }));
+    geoApi.geocode(timezoneName)
+      .then(results => {
+        if (results.length > 0) {
+          dispatch(MapActions.flyToLocation({ lat: results[0].lat, lng: results[0].lon, zoom: 6 }));
           hasInitializedMapForAgency.current = activeAgencyId;
         }
       })
       .catch(err => console.error("Error fetching timezone location:", err));
-  }, [stops.length, activeAgency, activeAgencyId, accessToken, dispatch, viewState]);
+  }, [stops.length, activeAgency, activeAgencyId, dispatch, viewState]);
 
   const handleMark = (point: Point) => {
     // Create empty placeholder stop with only coordinates
@@ -144,8 +145,11 @@ export default function Map() {
     } else if (mode === 'pickB') {
       dispatch(setStationPlanPointB({ lat: point.lat, lng: point.lng }))
       dispatch(setMode('polygon'))
+    } else if (mode === 'addVia' && stationPlanPointA && stationPlanPointB) {
+      // Adjusting the suggested route: new via point where it adds the least detour
+      dispatch(setViaPoints(insertViaPoint(stationPlanPointA, viaPoints, stationPlanPointB, { lat: point.lat, lng: point.lng })))
     }
-  }, [mode])
+  }, [mode, stationPlanPointA, stationPlanPointB, viaPoints])
 
   const handleDisplayStopClick = (index: number) => {
     console.log('Stop clicked:', {
@@ -184,6 +188,7 @@ export default function Map() {
         <StationPlanDisplay />
       </MapDisplay>
       {/* <PolygonToolbar /> */}
+      <RouteLegend />
       <PolygonResultsPanel />
     </div>
   )

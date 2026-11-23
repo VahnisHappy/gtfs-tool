@@ -1,8 +1,12 @@
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '../../store';
-import { Source, Layer } from 'react-map-gl/mapbox';
+import { Source, Layer, Marker } from 'react-map-gl/mapbox';
+import { setViaPoints } from '../../store/slices/appSlice';
 import { useMemo } from 'react';
-import { POI_CATEGORIES } from '../../services/mapboxPOI';
+import { POI_CATEGORIES } from '../../services/poiSearch';
+import { routeBufferGeoJSON, routeBufferMeters } from '../../services/routeArea';
+import { UI_PULL_RADIUS } from '../../services/stationPlanRunner';
+import { ROUTE_LAYER_STYLE } from '../../data';
 
 export default function StationPlanDisplay() {
     const pointA = useSelector((state: RootState) => state.appState.stationPlanPointA);
@@ -10,6 +14,46 @@ export default function StationPlanDisplay() {
     const plannedStations = useSelector((state: RootState) => state.appState.plannedStations);
     const routePath = useSelector((state: RootState) => state.appState.stationPlanRoutePath);
     const selectedPOIs = useSelector((state: RootState) => state.appState.selectedPOIs);
+    const importedRoute = useSelector((state: RootState) => state.appState.importedRoute);
+    const routeOptions = useSelector((state: RootState) => state.appState.routeOptions);
+    const selectedRouteOption = useSelector((state: RootState) => state.appState.selectedRouteOption);
+    const viaPoints = useSelector((state: RootState) => state.appState.viaPoints);
+    const routeReview = useSelector((state: RootState) => state.appState.routeReview);
+    const dispatch = useDispatch();
+
+    // Suggested-route alternatives the user hasn't picked (shown only while choosing)
+    const alternativesGeoJSON = useMemo(() => {
+        if (routeReview !== 'review') return null;
+        const others = routeOptions.filter((_, i) => i !== selectedRouteOption);
+        if (others.length === 0) return null;
+        return {
+            type: 'FeatureCollection' as const,
+            features: others.map(option => ({
+                type: 'Feature' as const,
+                geometry: { type: 'LineString' as const, coordinates: option.path.map(p => [p.lng, p.lat]) },
+                properties: {},
+            })),
+        };
+    }, [routeOptions, selectedRouteOption, routeReview]);
+
+    // POI area around the imported route (the exact buffer, not the simplified query ring)
+    const bufferGeoJSON = useMemo(() => {
+        if (!importedRoute) return null;
+        return routeBufferGeoJSON(importedRoute.shape, routeBufferMeters(UI_PULL_RADIUS));
+    }, [importedRoute]);
+
+    // Real stops from the imported route — reference layer, not used by the optimizer
+    const realStopsGeoJSON = useMemo(() => {
+        if (!importedRoute || importedRoute.realStops.length === 0) return null;
+        return {
+            type: 'FeatureCollection' as const,
+            features: importedRoute.realStops.map(p => ({
+                type: 'Feature' as const,
+                geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] },
+                properties: {},
+            })),
+        };
+    }, [importedRoute]);
 
     // Selected POIs as colored markers
     const poiGeoJSON = useMemo(() => {
@@ -17,7 +61,7 @@ export default function StationPlanDisplay() {
         return {
             type: 'FeatureCollection' as const,
             features: selectedPOIs.map(poi => {
-                const cat = POI_CATEGORIES.find(c => c.id === poi.category);
+                const cat = POI_CATEGORIES.find(c => c.id === poi.categoryLabel);
                 return {
                     type: 'Feature' as const,
                     geometry: {
@@ -34,7 +78,7 @@ export default function StationPlanDisplay() {
         };
     }, [selectedPOIs]);
 
-    // Route line: use actual road path if available, otherwise straight A→B line
+    // Route line: imported shape or road path if available, otherwise straight A→B line
     const lineGeoJSON = useMemo(() => {
         if (routePath.length >= 2) {
             return {
@@ -99,12 +143,28 @@ export default function StationPlanDisplay() {
         };
     }, [plannedStations]);
 
-    const hasAnything = pointA || pointB || plannedStations.length > 0 || selectedPOIs.length > 0;
+    const hasAnything = pointA || pointB || plannedStations.length > 0 || selectedPOIs.length > 0 || importedRoute;
 
     if (!hasAnything) return null;
 
     return (
         <>
+            {/* POI buffer around the imported route */}
+            {bufferGeoJSON && (
+                <Source id="route-import-buffer" type="geojson" data={bufferGeoJSON}>
+                    <Layer
+                        id="route-import-buffer-fill"
+                        type="fill"
+                        paint={{ 'fill-color': ROUTE_LAYER_STYLE.buffer, 'fill-opacity': 0.08 }}
+                    />
+                    <Layer
+                        id="route-import-buffer-outline"
+                        type="line"
+                        paint={{ 'line-color': ROUTE_LAYER_STYLE.buffer, 'line-width': 1, 'line-dasharray': [2, 2] }}
+                    />
+                </Source>
+            )}
+
             {/* Selected POI markers */}
             {poiGeoJSON && (
                 <Source id="poi-markers" type="geojson" data={poiGeoJSON}>
@@ -139,20 +199,87 @@ export default function StationPlanDisplay() {
                 </Source>
             )}
 
+            {/* Alternatives not chosen (grey, under the selected route) */}
+            {alternativesGeoJSON && (
+                <Source id="station-plan-alternatives" type="geojson" data={alternativesGeoJSON}>
+                    <Layer
+                        id="station-plan-alternative-lines"
+                        type="line"
+                        layout={{ 'line-join': 'round', 'line-cap': 'round' }}
+                        paint={{ 'line-color': '#9CA3AF', 'line-width': 3, 'line-opacity': 0.8 }}
+                    />
+                </Source>
+            )}
+
             {/* A-B route line */}
             {lineGeoJSON && (
                 <Source id="station-plan-line" type="geojson" data={lineGeoJSON}>
+                    {importedRoute ? (
+                        <Layer
+                            key="imported"
+                            id="station-plan-line-imported"
+                            type="line"
+                            layout={{ 'line-join': 'round', 'line-cap': 'round' }}
+                            paint={{
+                                'line-color': ROUTE_LAYER_STYLE.importedLine,
+                                'line-width': 3,
+                            }}
+                        />
+                    ) : (
+                        <Layer
+                            key="routed"
+                            id="station-plan-line-layer"
+                            type="line"
+                            layout={{ 'line-join': 'round', 'line-cap': 'round' }}
+                            paint={{
+                                // Solid once accepted; lighter while the user is still choosing or adjusting
+                                'line-color': '#00A8E8',
+                                'line-width': routeReview === 'accepted' ? 4 : 3,
+                                'line-opacity': routeReview === 'accepted' ? 1 : 0.6,
+                            }}
+                        />
+                    )}
+                </Source>
+            )}
+
+            {/* Real stops (reference) — small hollow circles */}
+            {realStopsGeoJSON && (
+                <Source id="route-import-real-stops" type="geojson" data={realStopsGeoJSON}>
                     <Layer
-                        id="station-plan-line-layer"
-                        type="line"
+                        id="route-import-real-stop-circles"
+                        type="circle"
                         paint={{
-                            'line-color': '#6B7280',
-                            'line-width': 2,
-                            'line-dasharray': [4, 3],
+                            'circle-radius': 5,
+                            'circle-color': '#ffffff',
+                            'circle-opacity': 0,
+                            'circle-stroke-color': ROUTE_LAYER_STYLE.realStopStroke,
+                            'circle-stroke-width': 2,
                         }}
                     />
                 </Source>
             )}
+
+            {/* Via points of an adjusted route: draggable while adjusting, click to remove */}
+            {!importedRoute && viaPoints.map((via, i) => (
+                <Marker
+                    key={`via-${i}`}
+                    longitude={via.lng}
+                    latitude={via.lat}
+                    draggable={routeReview === 'adjusting'}
+                    onDragEnd={e => dispatch(setViaPoints(viaPoints.map((v, k) => (k === i ? { lat: e.lngLat.lat, lng: e.lngLat.lng } : v))))}
+                    onClick={e => {
+                        e.originalEvent.stopPropagation();
+                        if (routeReview === 'adjusting') dispatch(setViaPoints(viaPoints.filter((_, k) => k !== i)));
+                    }}
+                >
+                    <div
+                        title={routeReview === 'adjusting' ? 'drag to move · click to remove' : `via point ${i + 1}`}
+                        className={`w-5 h-5 rounded-full bg-white border-2 border-[#00A8E8] text-[10px] font-bold text-[#00A8E8] flex items-center justify-center shadow ${routeReview === 'adjusting' ? 'cursor-move' : ''}`}
+                    >
+                        {i + 1}
+                    </div>
+                </Marker>
+            ))}
 
             {/* Anchor points A & B */}
             {anchorGeoJSON.features.length > 0 && (
@@ -191,7 +318,7 @@ export default function StationPlanDisplay() {
                         type="circle"
                         paint={{
                             'circle-radius': 8,
-                            'circle-color': '#00A8E8',
+                            'circle-color': ROUTE_LAYER_STYLE.modelStop,
                             'circle-stroke-color': '#ffffff',
                             'circle-stroke-width': 2,
                         }}

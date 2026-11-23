@@ -1,16 +1,35 @@
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState } from '../../store';
-import { clearPolygon, setStationCount, setPlannedStations, clearStationPlan, setMode, setStationPlanRoutePath, setSelectedPOIs, setCoverageReport, setPriorityCategoryIds, setAllFoundCategories } from '../../store/slices/appSlice';
+import { clearPolygon, setStationCount, setPlannedStations, clearStationPlan, setMode, setStationPlanRoutePath, setSelectedPOIs, setCoverageReport, setPriorityCategoryIds, setAllFoundCategories, setRouteOptions, selectRouteOption, startAdjustRoute, setAdjustedRoutePath, resetAdjustRoute, acceptRoute, editRoute } from '../../store/slices/appSlice';
 import { MapActions, StopActions, RouteActions } from '../../store/actions';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { searchExternalPOIs, POI_CATEGORIES } from '../../services/mapboxPOI';
-import type { ExternalPOI } from '../../services/mapboxPOI';
-import { planStations, findOptimalStationCount, haversine } from '../../services/stationPlanner';
+import { searchPOIs, POI_CATEGORIES } from '../../services/poiSearch';
+import { findOptimalStationCountGridSa } from '../../services/stationPlanner';
+import { haversine } from '../../factory';
+import type { CandidateMethod, PlannedStation, PlanRoute, POI, RouteOption } from '../../types';
 import CategoryList from '../molecules/CategoryList';
-import { direction } from '../../services/useMapInteractions';
+import { filterPOIsNearPath, routeBufferMeters, routeQueryRing } from '../../services/routeArea';
+import {
+    UI_PULL_RADIUS,
+    buildComparisonExport,
+    comparisonExportFileName,
+    importedPlanRoute,
+    routeStatusLabel,
+    runStationPlan,
+} from '../../services/stationPlanRunner';
+import type { PlanRunResult } from '../../services/stationPlanRunner';
 import { stopsApi, routesApi } from '../../services/api';
+import { roundCoord } from '../../factory';
 import type { Stop, Route } from '../../types';
 import RouteStopBySIC from '../molecules/RouteStopBySIC';
+import { routeThrough, suggestRoutes } from '../../services/routeSuggestion';
+import RouteReviewPanel from '../molecules/RouteReviewPanel';
+
+/** The result of the last "plan stations" click, with the inputs needed to export it */
+type LastRun = {
+    result: PlanRunResult,
+    method: CandidateMethod,
+};
 
 export default function PolygonResultsPanel() {
     const dispatch = useDispatch();
@@ -25,46 +44,105 @@ export default function PolygonResultsPanel() {
     const stationPlanRoutePath = useSelector((state: RootState) => state.appState.stationPlanRoutePath);
     const coverageReport = useSelector((state: RootState) => state.appState.coverageReport);
     const stops = useSelector((state: RootState) => state.stopState.data);
-    const routes = useSelector((state: RootState) => state.routeState.data);
+    const importedRoute = useSelector((state: RootState) => state.appState.importedRoute);
 
-    const [allPOIs, setAllPOIs] = useState<ExternalPOI[]>([]);
+    const [allPOIs, setAllPOIs] = useState<POI[]>([]);
     const [selectedCategories, setSelectedCategories] = useState<Set<string>>(new Set());
     const [loading, setLoading] = useState(false);
     const [calculating, setCalculating] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [customStationCount, setCustomStationCount] = useState<number | null>(null);
+    const [candidateMethod, setCandidateMethod] = useState<CandidateMethod>('grid-sa');
+    const [planError, setPlanError] = useState<string | null>(null);
+    const [lastRun, setLastRun] = useState<LastRun | null>(null);
     const priorityCategoryIds = useSelector((state: RootState) => state.appState.priorityCategoryIds);
+    const routeOptions = useSelector((state: RootState) => state.appState.routeOptions);
+    const selectedRouteOption = useSelector((state: RootState) => state.appState.selectedRouteOption);
+    const viaPoints = useSelector((state: RootState) => state.appState.viaPoints);
+    const routeReview = useSelector((state: RootState) => state.appState.routeReview);
+
+    // ── Suggested route: A and B set → OSRM suggestions → accept, or adjust with via points ──
+    const [routeLoading, setRouteLoading] = useState(false);
+    const [routeError, setRouteError] = useState<string | null>(null);
+    const [routeRequest, setRouteRequest] = useState(0); // bump to retry a failed suggestion
+    const [adjustedRoute, setAdjustedRoute] = useState<RouteOption | null>(null);
+
+    useEffect(() => {
+        if (importedRoute || !pointA || !pointB || routeReview !== 'none') return;
+        let cancelled = false;
+        setRouteLoading(true);
+        setRouteError(null);
+        suggestRoutes(pointA, pointB)
+            .then(options => { if (!cancelled) dispatch(setRouteOptions(options)); })
+            .catch(err => { if (!cancelled) setRouteError(err instanceof Error ? err.message : 'Routing failed'); })
+            .finally(() => { if (!cancelled) setRouteLoading(false); });
+        return () => { cancelled = true; };
+    }, [pointA, pointB, importedRoute, routeReview, routeRequest, dispatch]);
+
+    // Re-route A → via… → B whenever the via points change while adjusting
+    useEffect(() => {
+        if (routeReview !== 'adjusting' || !pointA || !pointB) return;
+        setRouteError(null);
+        if (viaPoints.length === 0) {
+            setAdjustedRoute(null);
+            dispatch(setAdjustedRoutePath(routeOptions[selectedRouteOption]?.path ?? []));
+            return;
+        }
+        let cancelled = false;
+        setRouteLoading(true);
+        routeThrough(pointA, viaPoints, pointB)
+            .then(option => {
+                if (cancelled) return;
+                setAdjustedRoute(option);
+                dispatch(setAdjustedRoutePath(option.path));
+            })
+            .catch(err => { if (!cancelled) setRouteError(err instanceof Error ? err.message : 'Routing failed'); })
+            .finally(() => { if (!cancelled) setRouteLoading(false); });
+        return () => { cancelled = true; };
+    }, [viaPoints, routeReview, pointA, pointB, routeOptions, selectedRouteOption, dispatch]);
     const priorityCategorySet = useMemo(() => new Set(priorityCategoryIds), [priorityCategoryIds]);
 
     // Count POIs per category
     const categoryCounts = useMemo(() => {
         const counts = new Map<string, number>();
         for (const poi of allPOIs) {
-            counts.set(poi.category, (counts.get(poi.category) || 0) + 1);
+            counts.set(poi.categoryLabel, (counts.get(poi.categoryLabel) || 0) + 1);
         }
         return counts;
     }, [allPOIs]);
 
     // Update selected POIs in Redux when categories change
-    const updateSelectedPOIs = useCallback((pois: ExternalPOI[], categories: Set<string>) => {
-        const filtered = pois.filter(poi => categories.has(poi.category));
+    const updateSelectedPOIs = useCallback((pois: POI[], categories: Set<string>) => {
+        const filtered = pois.filter(poi => categories.has(poi.categoryLabel));
         dispatch(setSelectedPOIs(filtered));
     }, [dispatch]);
 
-    // Fetch external POIs when polygon is closed
+    // Fetch POIs for the closed polygon, or for the buffer around an imported route
     useEffect(() => {
-        if (!polygonClosed || polygonVertices.length < 3) {
+        const route = importedRoute;
+        if (!route && (!polygonClosed || polygonVertices.length < 3)) {
             setAllPOIs([]);
             setSelectedCategories(new Set());
             dispatch(setSelectedPOIs([]));
             return;
         }
 
+        let cancelled = false;
         const fetchPOIs = async () => {
             setLoading(true);
             setError(null);
             try {
-                const pois = await searchExternalPOIs(polygonVertices);
+                let pois: POI[];
+                if (route) {
+                    // Query a ≤200-vertex superset of the buffer, then keep exactly
+                    // the POIs within the buffer distance of the shape
+                    const meters = routeBufferMeters(UI_PULL_RADIUS);
+                    const found = await searchPOIs(routeQueryRing(route.shape, meters));
+                    pois = filterPOIsNearPath(found, route.shape, meters);
+                } else {
+                    pois = await searchPOIs(polygonVertices);
+                }
+                if (cancelled) return;
                 setAllPOIs(pois);
                 setSelectedCategories(new Set());
                 dispatch(setSelectedPOIs([]));
@@ -72,15 +150,22 @@ export default function PolygonResultsPanel() {
                 const foundCategories = Array.from(new Set(pois.map(p => p.categoryLabel)));
                 dispatch(setAllFoundCategories(foundCategories));
             } catch (err: any) {
+                if (cancelled) return;
                 console.error('Failed to fetch POIs:', err);
                 setError(err.message || 'Failed to search for POIs');
             } finally {
-                setLoading(false);
+                if (!cancelled) setLoading(false);
             }
         };
 
         fetchPOIs();
-    }, [polygonClosed, polygonVertices, dispatch]);
+        return () => { cancelled = true; };
+    }, [polygonClosed, polygonVertices, importedRoute, dispatch]);
+
+    // A cleared plan (clear button, save, new import) has nothing left to export
+    useEffect(() => {
+        if (plannedStations.length === 0) setLastRun(null);
+    }, [plannedStations]);
 
     const toggleCategory = (categoryId: string) => {
         setSelectedCategories(prev => {
@@ -129,9 +214,29 @@ export default function PolygonResultsPanel() {
         dispatch(setMode('pickB'));
     };
 
+    /** Per-category share of POIs within the walking radius of any planned station */
+    const coverageFor = (stations: PlannedStation[], allCategories: string[], priorityCategories: string[]) =>
+        allCategories.map(category => {
+            const catPOIs = selectedPOIs.filter(p => p.categoryLabel === category);
+            const covered = catPOIs.filter(poi =>
+                stations.some(s => {
+                    const poiPoint = { lat: poi.coordinates[1], lng: poi.coordinates[0] };
+                    return haversine(s.position, poiPoint) <= UI_PULL_RADIUS;
+                })
+            );
+            return {
+                category,
+                total: catPOIs.length,
+                covered: covered.length,
+                coverageRate: catPOIs.length > 0 ? Math.round((covered.length / catPOIs.length) * 100) : 0,
+                isPriority: priorityCategories.includes(category),
+            };
+        }).filter(c => c.total > 0);
+
     const handleCalculate = async () => {
         if (!pointA || !pointB || selectedPOIs.length === 0) return;
         setCalculating(true);
+        setPlanError(null);
 
         // Derive category arrays
         const allCategories = Array.from(new Set(selectedPOIs.map(p => p.categoryLabel)));
@@ -145,64 +250,48 @@ export default function PolygonResultsPanel() {
             ? validPriorityCategories
             : allCategories; // fallback: treat all as equal
 
+        // One seed for the count search and the placement, reported so the run can be replayed
+        const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+
         try {
-            // Fetch road route
-            const path = await direction([pointA, pointB]);
-            dispatch(setStationPlanRoutePath(path));
+            // Always an explicit route: the accepted A→B route (or an imported GTFS shape)
+            const route: PlanRoute = importedRoute
+                ? importedPlanRoute(importedRoute)
+                : { path: stationPlanRoutePath, source: viaPoints.length > 0 ? 'adjusted' : 'suggested', viaPoints, imported: null };
+            const result = await runStationPlan({
+                route, pois: selectedPOIs,
+                method: candidateMethod, priorityCategories, allCategories,
+                seed, customStationCount,
+            });
+            dispatch(setStationPlanRoutePath(result.route.path));
+            dispatch(setStationCount(result.stationCount));
+            console.log('[StationPlanner] diagnostics', result.plan.diagnostics, 'elbow scores', result.count?.scores);
+            dispatch(setPlannedStations(result.plan.stations));
+            setLastRun({ result, method: candidateMethod });
+            dispatch(setCoverageReport(coverageFor(result.plan.stations, allCategories, priorityCategories)));
 
-            // Use custom count if specified, otherwise auto-determine via SIC
-            const count = customStationCount ?? findOptimalStationCount(
-                pointA, pointB, selectedPOIs, path,
-                500, 15, 0.10,
-                priorityCategories, allCategories,
-            );
-            dispatch(setStationCount(count));
-
-            // Plan stations using only selected POIs
-            const stations = planStations(
-                pointA, pointB, count, selectedPOIs, path,
-                500, undefined,
-                priorityCategories, allCategories,
-            );
-            dispatch(setPlannedStations(stations));
-
-            // Compute per-category coverage
-            const pullRadius = 500;
-            const coverage = allCategories.map(category => {
-                const catPOIs = selectedPOIs.filter(p => p.categoryLabel === category);
-                const covered = catPOIs.filter(poi =>
-                    stations.some(s => {
-                        const poiPoint = { lat: poi.coordinates[1], lng: poi.coordinates[0] };
-                        return haversine(s.position, poiPoint) <= pullRadius;
-                    })
-                );
-                return {
-                    category,
-                    total: catPOIs.length,
-                    covered: covered.length,
-                    coverageRate: catPOIs.length > 0 ? Math.round((covered.length / catPOIs.length) * 100) : 0,
-                    isPriority: priorityCategories.includes(category),
-                };
-            }).filter(c => c.total > 0);
-            dispatch(setCoverageReport(coverage));
-
-            // ── Sensitivity Analysis (thesis experiment — remove for production) ──
+            // ── Sensitivity Analysis (thesis experiment, dev only) ──
+            // Off unless VITE_ENABLE_SENSITIVITY=true. The candidate grid doesn't depend
+            // on the radius, so after the first combination every OSRM matrix comes from
+            // the in-memory cache (walkingDistanceMatrix.ts) — no new requests.
+            if (import.meta.env.VITE_ENABLE_SENSITIVITY !== 'true') return;
+            const path = result.route.path;
             const sensitivityResults = [];
             for (const radius of [400, 500, 600]) {
-                for (const threshold of [0.05, 0.10, 0.15]) {
-                    const sCount = findOptimalStationCount(
-                        pointA, pointB, selectedPOIs, path,
-                        radius,        // pullRadius
-                        15,            // maxStations
-                        threshold,     // gainThreshold
-                    );
-                    const sStations = planStations(
-                        pointA, pointB, sCount, selectedPOIs, path, radius,
-                    );
+                for (const target of [0.85, 0.90, 0.95]) {
+                    // The count search's own best selection for its optimalP (as the plan button uses)
+                    const sResult = await findOptimalStationCountGridSa({
+                        pointA, pointB, pois: selectedPOIs, routePath: path,
+                        pullRadius: radius,
+                        maxStations: 50,
+                        coverageTarget: target,
+                    });
+                    const sCount = sResult.optimalP;
+                    const sStations = sResult.placement.stations;
 
                     // Per-category coverage for this combination
                     const sCoverage = POI_CATEGORIES.map(cat => {
-                        const catPOIs = selectedPOIs.filter(p => p.category === cat.id);
+                        const catPOIs = selectedPOIs.filter(p => p.categoryLabel === cat.id);
                         const covered = catPOIs.filter(poi =>
                             sStations.some(s => {
                                 const poiPoint = { lat: poi.coordinates[1], lng: poi.coordinates[0] };
@@ -223,7 +312,7 @@ export default function PolygonResultsPanel() {
 
                     sensitivityResults.push({
                         pullRadius: radius,
-                        gainThreshold: threshold,
+                        coverageTarget: target,
                         stationCount: sCount,
                         avgCoverage: `${avgCoverage}%`,
                         perCategory: sCoverage.map(c => `${c.category}:${c.rate}%`).join(', '),
@@ -235,43 +324,22 @@ export default function PolygonResultsPanel() {
             // ── End Sensitivity Analysis ──
         } catch (err) {
             console.error('Failed to calculate stations:', err);
-            const count = customStationCount ?? findOptimalStationCount(
-                pointA, pointB, selectedPOIs,
-                undefined,
-                500, 15, 0.10,
-                priorityCategories, allCategories,
-            );
-            dispatch(setStationCount(count));
-            const stations = planStations(
-                pointA, pointB, count, selectedPOIs,
-                undefined,
-                500, undefined,
-                priorityCategories, allCategories,
-            );
-            dispatch(setPlannedStations(stations));
-
-            // Compute per-category coverage (fallback, no road path)
-            const pullRadius = 500;
-            const coverage = allCategories.map(category => {
-                const catPOIs = selectedPOIs.filter(p => p.categoryLabel === category);
-                const covered = catPOIs.filter(poi =>
-                    stations.some(s => {
-                        const poiPoint = { lat: poi.coordinates[1], lng: poi.coordinates[0] };
-                        return haversine(s.position, poiPoint) <= pullRadius;
-                    })
-                );
-                return {
-                    category,
-                    total: catPOIs.length,
-                    covered: covered.length,
-                    coverageRate: catPOIs.length > 0 ? Math.round((covered.length / catPOIs.length) * 100) : 0,
-                    isPriority: priorityCategories.includes(category),
-                };
-            }).filter(c => c.total > 0);
-            dispatch(setCoverageReport(coverage));
+            setPlanError(err instanceof Error ? err.message : 'Station planning failed');
         } finally {
             setCalculating(false);
         }
+    };
+
+    const handleExportComparison = () => {
+        if (!lastRun) return;
+        const data = buildComparisonExport(lastRun.result, lastRun.method);
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = comparisonExportFileName(data);
+        link.click();
+        URL.revokeObjectURL(url);
     };
 
     const [saving, setSaving] = useState(false);
@@ -298,16 +366,16 @@ export default function PolygonResultsPanel() {
                 await stopsApi.create({
                     stop_id: stopId,
                     stop_name: stopName,
-                    stop_lat: station.position.lat,
-                    stop_lon: station.position.lng,
+                    stop_lat: roundCoord(station.position.lat),
+                    stop_lon: roundCoord(station.position.lng),
                 });
 
                 // Add to Redux with filled fields
                 const stop: Stop = {
                     id: { value: stopId, error: undefined },
                     name: { value: stopName, error: undefined },
-                    lat: station.position.lat,
-                    lng: station.position.lng,
+                    lat: roundCoord(station.position.lat),
+                    lng: roundCoord(station.position.lng),
                 };
                 dispatch(StopActions.addStop(stop));
                 savedStopIds.push(stopId);
@@ -395,9 +463,12 @@ export default function PolygonResultsPanel() {
         dispatch(clearStationPlan());
     };
 
-    const canCalculate = !!(pointA && pointB && selectedPOIs.length > 0 && !calculating);
+    // Plan only along an accepted route (or an imported GTFS shape)
+    const routeReady = importedRoute !== null || routeReview === 'accepted';
+    const canCalculate = !!(pointA && pointB && routeReady && selectedPOIs.length > 0 && !calculating);
 
     const availableCategories = POI_CATEGORIES.filter(c => categoryCounts.has(c.id));
+    const elbow = lastRun?.result.count ?? null;
 
     return (
         <aside
@@ -476,7 +547,7 @@ export default function PolygonResultsPanel() {
                             <h4> selected places ({selectedPOIs.length}) </h4>
                             <div className="space-y-1 max-h-[140px] overflow-y-auto">
                                 {selectedPOIs.map(poi => {
-                                    const cat = POI_CATEGORIES.find(c => c.id === poi.category);
+                                    const cat = POI_CATEGORIES.find(c => c.id === poi.categoryLabel);
                                     return (
                                         <button
                                             key={poi.id}
@@ -508,7 +579,35 @@ export default function PolygonResultsPanel() {
                             onPickB={handlePickB}
                             onCalculate={handleCalculate}
                             onStationCountChange={setCustomStationCount}
-                        />
+                            candidateMethod={candidateMethod}
+                            onMethodChange={setCandidateMethod}
+                            routeLocked={importedRoute !== null}
+                        >
+                            {!importedRoute && (
+                                <RouteReviewPanel
+                                    review={routeReview}
+                                    ready={!!(pointA && pointB)}
+                                    options={routeOptions}
+                                    selected={selectedRouteOption}
+                                    viaCount={viaPoints.length}
+                                    adjusted={adjustedRoute}
+                                    loading={routeLoading}
+                                    error={routeError}
+                                    onSelect={i => dispatch(selectRouteOption(i))}
+                                    onAccept={() => dispatch(acceptRoute())}
+                                    onAdjust={() => dispatch(startAdjustRoute())}
+                                    onResetAdjust={() => { setRouteError(null); dispatch(resetAdjustRoute()); }}
+                                    onEdit={() => dispatch(editRoute())}
+                                    onRetry={() => setRouteRequest(n => n + 1)}
+                                />
+                            )}
+                        </RouteStopBySIC>
+
+                        {planError && (
+                            <div className="mt-2 bg-red-50 border border-red-200 rounded p-3 text-sm text-red-700">
+                                {planError}
+                            </div>
+                        )}
 
                         {/* Planned Stations Results */}
                         {plannedStations.length > 0 && (
@@ -516,6 +615,14 @@ export default function PolygonResultsPanel() {
                                 <p className="text-xs text-gray-500 mb-2">
                                     <span className="font-semibold text-gray-700">{plannedStations.length}</span> station{plannedStations.length !== 1 ? 's' : ''} optimized by SIC
                                 </p>
+                                {lastRun && (
+                                    <p className="text-[11px] text-gray-400 mb-2">
+                                        seed {lastRun.result.plan.diagnostics.seed} · {lastRun.result.plan.diagnostics.objective} ·{' '}
+                                        {lastRun.result.plan.diagnostics.methodUsed}
+                                        {lastRun.result.plan.diagnostics.methodUsed !== lastRun.method && ` (requested ${lastRun.method})`} ·{' '}
+                                        {routeStatusLabel(lastRun.result.route)}
+                                    </p>
+                                )}
                                 <div className="space-y-2 max-h-[200px] overflow-y-auto">
                                     {plannedStations.map((station) => (
                                         <div
@@ -528,7 +635,7 @@ export default function PolygonResultsPanel() {
                                                     {station.index}
                                                 </span>
                                                 <span className="text-sm text-gray-700">
-                                                    {station.position.lat.toFixed(5)}, {station.position.lng.toFixed(5)}
+                                                    {station.position.lat.toFixed(6)}, {station.position.lng.toFixed(6)}
                                                 </span>
                                             </div>
                                             {station.nearbyPOIs.length > 0 && (
@@ -544,6 +651,48 @@ export default function PolygonResultsPanel() {
                                     ))}
                                 </div>
 
+                                {/* Elbow curve of the automatic station count */}
+                                {elbow && (
+                                    <div className="mt-3 p-3 bg-white rounded border border-gray-100">
+                                        <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                                            Auto count — elbow search
+                                        </p>
+                                        <table className="w-full text-xs">
+                                            <thead>
+                                                <tr className="text-gray-400 text-left">
+                                                    <th className="font-medium pb-1">stations (p)</th>
+                                                    <th className="font-medium pb-1 text-right">score</th>
+                                                    <th className="font-medium pb-1 text-right">coverage</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {elbow.scores.map((score, i) => {
+                                                    const p = i + 1;
+                                                    // Share of coverable demand within walking reach, the count search's stopping rule
+                                                    const coverage = elbow.coverages[i];
+                                                    const chosen = p === elbow.optimalP;
+                                                    return (
+                                                        <tr key={p} className={chosen ? 'bg-[#00A8E8]/10 font-semibold text-gray-800' : 'text-gray-600'}>
+                                                            <td className="py-0.5">{p}{chosen && ' ← chosen'}</td>
+                                                            <td className="py-0.5 text-right">{score.toFixed(2)}</td>
+                                                            <td className={`py-0.5 text-right ${coverage < elbow.diagnostics.coverageTarget ? 'text-red-500' : ''}`}>
+                                                                {`${(coverage * 100).toFixed(1)}%`}
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
+                                        <p className="text-[11px] text-gray-400 mt-2">
+                                            {elbow.diagnostics.noCoverage
+                                                ? 'no POI is reachable from any candidate — defaulted to 1 station'
+                                                : elbow.diagnostics.coverageTargetReached
+                                                    ? `optimalP = ${elbow.optimalP}: the first p covering ≥ ${Math.round(elbow.diagnostics.coverageTarget * 100)}% of reachable demand`
+                                                    : `no p reached ${Math.round(elbow.diagnostics.coverageTarget * 100)}% coverage — optimalP = ${elbow.optimalP} has the highest`}
+                                        </p>
+                                    </div>
+                                )}
+
                                 {/* Coverage Report */}
                                 {coverageReport.length > 0 && (
                                     <div className="mt-3 p-3 bg-white rounded border border-gray-100">
@@ -556,11 +705,6 @@ export default function PolygonResultsPanel() {
                                                     <div key={entry.category}>
                                                         <div className="flex justify-between text-xs mb-0.5">
                                                             <span className="text-gray-600 flex items-center gap-1">
-                                                                {entry.isPriority && (
-                                                                    <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="#f59e0b" stroke="#f59e0b" strokeWidth="2">
-                                                                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                                                                    </svg>
-                                                                )}
                                                                 {entry.category}
                                                             </span>
                                                             <span className="text-gray-500 font-medium">{entry.covered}/{entry.total} ({pct}%)</span>
@@ -648,11 +792,20 @@ export default function PolygonResultsPanel() {
                                                 />
                                             </div>
                                             <p className="text-[11px] text-gray-400">
-                                                The road path between A → B will be saved as a route with {plannedStations.length} linked stop{plannedStations.length !== 1 ? 's' : ''}
+                                                The {importedRoute ? 'GTFS route shape' : 'accepted route'} between A → B will be saved as a route with {plannedStations.length} linked stop{plannedStations.length !== 1 ? 's' : ''}
                                             </p>
                                         </>
                                     )}
                                 </div>
+
+                                {/* Export for comparison with the real stops */}
+                                <button
+                                    onClick={handleExportComparison}
+                                    disabled={!lastRun}
+                                    className="mt-3 w-full py-2 text-sm rounded-md font-medium border border-[#00A8E8] text-[#00A8E8] bg-white hover:bg-[#00A8E8]/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                >
+                                    Export comparison JSON
+                                </button>
 
                                 {/* Action Buttons */}
                                 <div className="flex gap-2 mt-3">

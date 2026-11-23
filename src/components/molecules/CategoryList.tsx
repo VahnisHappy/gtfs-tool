@@ -53,7 +53,7 @@ export default function CategoryList({
                                 {isSelected && cat.icon ? (
                                     <span dangerouslySetInnerHTML={{ __html: cat.icon }} />
                                 ) : isSelected ? (
-                                    '✓'
+                                    'selected'
                                 ) : cat.icon ? (
                                     <span style={{ color: cat.color }} dangerouslySetInnerHTML={{ __html: cat.icon }} />
                                 ) : ''}

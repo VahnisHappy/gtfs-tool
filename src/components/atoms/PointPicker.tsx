@@ -20,7 +20,7 @@ export default function PointPicker({ label, point, activeColor, isPicking, onPi
             <div className="flex-1 min-w-0">
                 {point ? (
                     <p className="text-sm text-gray-700 truncate">
-                        {point.lat.toFixed(5)}, {point.lng.toFixed(5)}
+                        {point.lat.toFixed(6)}, {point.lng.toFixed(6)}
                     </p>
                 ) : (
                     <p className="text-sm text-gray-400">not set</p>
