@@ -200,19 +200,25 @@ export const poiApi = {
    * All filters are combined into a SINGLE Overpass query to avoid rate-limiting.
    * @param polygon Array of [longitude, latitude] pairs (GeoJSON order) — closed ring
    * @param filters Array of { key, values } OSM tag filters
+   * @param options endpoint: pin the Overpass endpoint; fresh: bypass the
+   * server caches; limit: result limit (backend default 1000). Omitted keys are
+   * not sent, so the UI's request body is unchanged.
    */
   async search(
     polygon: [number, number][],
     filters: { key: string; values: string[] }[],
+    options: { endpoint?: string; fresh?: boolean; limit?: number } = {},
   ): Promise<SearchPoisResponse> {
     const response = await authFetch(`${API_BASE_URL}/poi/search`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ polygon, filters }),
+      body: JSON.stringify({ polygon, filters, ...options }),
     });
     return handleResponse<SearchPoisResponse>(response);
   },
 };
+
+export type OsmElementType = 'node' | 'way' | 'relation';
 
 /** Response from POST /poi/search */
 export interface SearchPoisResponse {
@@ -220,11 +226,26 @@ export interface SearchPoisResponse {
   count: number;
   truncated: boolean;
   items: OverpassPOI[];
+  /** Which Overpass instance answered and the OSM data version it served */
+  source?: {
+    endpoint: string;
+    fetchedAt: string;
+    timestampOsmBase: string | null;
+    fromCache: boolean;
+  };
+  /** Result limit the backend used (Overpass was asked for limit+1) */
+  limit?: number;
+  /** Elements Overpass returned before cutting to `limit` */
+  rawCount?: number;
+  /** Raw elements by OSM type, before cutting to `limit` */
+  rawTypeCounts?: Record<OsmElementType, number>;
 }
 
 /** Single POI returned by the backend Overpass service */
 export interface OverpassPOI {
+  /** OSM id — unique only together with `type` (node and way ids can collide) */
   id: number;
+  type?: OsmElementType;
   lat: number;
   lon: number;
   name: string;

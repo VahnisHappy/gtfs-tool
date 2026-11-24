@@ -33,7 +33,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { basename, join } from 'node:path';
 import type { CandidateMethod, ImportedRoute, Point, POI } from '../types';
 import { osrmApi } from '../services/api';
-import { searchPOIsWithSource } from '../services/poiSearch';
+import { searchPOIsComplete } from '../services/poiSearch';
+import type { PoiFetchStats } from '../services/poiSearch';
 import type { SearchPoisResponse } from '../services/api';
 import { filterPOIsNearPath, routeQueryRing } from '../services/routeArea';
 import {
@@ -132,7 +133,15 @@ export type BatchSummary = {
 }
 
 type OverpassSource = NonNullable<SearchPoisResponse['source']>;
-type FrozenPois = { snapshotDate: string, pois: POI[], overpass?: OverpassSource | null };
+/**
+ * `fetch` (snapshots frozen since the truncation fix): the query's limit, raw
+ * Overpass counts by OSM type, truncated=false, and the OSM types kept after
+ * the buffer filter. Older snapshots (frozen_v4 and earlier) have no `fetch`.
+ */
+type FrozenPois = {
+    snapshotDate: string, pois: POI[], overpass?: OverpassSource | null,
+    fetch?: PoiFetchStats & { keptTypeCounts: Record<NonNullable<POI['osmType']>, number> },
+};
 
 type RunFile = {
     row: CsvRow,
@@ -230,7 +239,8 @@ export async function frozenPois(
         return { ...frozen, fresh: false };
     }
     // A pinned snapshot is fetched fresh: a cached response could be from an older OSM data version
-    const { pois: found, source } = await searchPOIsWithSource(routeQueryRing(route.shape, bufferM), undefined, {
+    // Never truncated: one query with a limit far above any route's count; fails the route otherwise
+    const { pois: found, source, stats } = await searchPOIsComplete(routeQueryRing(route.shape, bufferM), {
         endpoint: options.endpoint, fresh: options.endpoint !== undefined,
     });
     if (options.endpoint && source && source.endpoint !== options.endpoint) {
@@ -238,7 +248,12 @@ export async function frozenPois(
     }
     const pois = filterPOIsNearPath(found, route.shape, bufferM);
     // Which Overpass instance answered and the OSM data version it served, for reproducibility
-    const frozen = { snapshotDate: new Date().toISOString(), demandMode, poiAreaBufferM: bufferM, count: pois.length, overpass: source, pois };
+    const keptTypeCounts = { node: 0, way: 0, relation: 0 };
+    for (const p of pois) keptTypeCounts[p.osmType!]++;
+    const frozen = {
+        snapshotDate: new Date().toISOString(), demandMode, poiAreaBufferM: bufferM, count: pois.length, overpass: source,
+        fetch: { ...stats, keptTypeCounts }, pois,
+    };
     writeJson(path, frozen);
     log(
         `[batch] ${route.name}: fetched and froze ${pois.length} POIs (${demandMode})` +

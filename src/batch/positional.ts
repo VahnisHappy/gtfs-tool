@@ -746,6 +746,7 @@ export function poiSnapshotTable(root: string, config: PositionalConfig, files: 
         if (!existsSync(path)) return { route, routeFile: file, poiCount: null, timestampOsmBase: 'missing', endpoint: null, snapshotDate: null };
         const frozen = JSON.parse(readFileSync(path, 'utf8')) as {
             pois: unknown[], snapshotDate?: string, overpass?: { timestampOsmBase?: string | null, endpoint?: string } | null,
+            fetch?: { limit: number, rawCount: number, rawTypeCounts: Record<string, number>, truncated: boolean },
         };
         const gtfs = loadRouteFromGtfsZip(readFileSync(join(root, 'routes', file)), route);
         const gaps = realGapStats(projectStopsOnShape(gtfs.shape, gtfs.visits.map(v => v.point), { log: false }).stops.map(p => p.chainage));
@@ -757,6 +758,11 @@ export function poiSnapshotTable(root: string, config: PositionalConfig, files: 
             timestampOsmBase: frozen.overpass?.timestampOsmBase ?? 'missing',
             endpoint: frozen.overpass?.endpoint ?? null,
             snapshotDate: frozen.snapshotDate ?? null,
+            // null for snapshots frozen before the truncation fix (frozen_v4 and earlier)
+            fetchLimit: frozen.fetch?.limit ?? null,
+            rawCount: frozen.fetch?.rawCount ?? null,
+            rawTypeCounts: frozen.fetch?.rawTypeCounts ?? null,
+            truncated: frozen.fetch?.truncated ?? null,
             nRealVisits: gtfs.visits.length,
             realGapMean_m: gaps.mean,
             realGapCv: gaps.cv,

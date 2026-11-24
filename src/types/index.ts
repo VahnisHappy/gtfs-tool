@@ -225,6 +225,7 @@ export type POI = {
     categoryLabel: string, // POI_CATEGORIES id
     coordinates: [number, number], // [lon, lat]
     weight: number, // demand weight (SIC αi) and input to stop attractiveness
+    osmType?: 'node' | 'way' | 'relation', // set by the batch fetch (searchPOIsComplete)
 }
 
 // export type StopGeoJSON = GeoJSON.Feature<GeoJSON.Point, {

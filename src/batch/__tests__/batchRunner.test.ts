@@ -95,19 +95,30 @@ function outAndBackGtfs(directionId = '1'): Record<string, string> {
 /** POIs along the route (backend /poi/search shape) */
 const overpassPois = Array.from({ length: 40 }, (_, j) => {
     const p = at(60 * j, ((j * 37) % 300) - 150);
-    return { id: 1000 + j, lat: p.lat, lon: p.lng, name: `poi-${j}`, tags: { amenity: j % 3 ? 'restaurant' : 'school' } };
+    return { id: 1000 + j, type: 'node', lat: p.lat, lon: p.lng, name: `poi-${j}`, tags: { amenity: j % 3 ? 'restaurant' : 'school' } };
 });
+
+/** What the mocked Overpass returns; a test may swap it (reset in afterEach) */
+let poiItems: { id: number, type: string, lat: number, lon: number, name: string, tags: Record<string, string> }[] = overpassPois;
+/** Overrides the element count the mocked backend reports (to simulate a truncated response) */
+let rawCountOverride: number | null = null;
 
 type Calls = { poi: number, table: number, route: number };
 
 /** Mocked backend + OSRM: POI search and walking table (haversine × 1.2) */
 function mockNetwork(calls: Calls) {
-    return vi.fn(async (input: string | URL | Request) => {
+    return vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
         const url = new URL(String(input));
         if (url.pathname.endsWith('/poi/search')) {
             calls.poi++;
+            // Like the backend: limit from the request (default 1000), Overpass asked for limit+1
+            const limit = (init?.body ? JSON.parse(String(init.body)).limit : undefined) ?? 1000;
+            const rawCount = rawCountOverride ?? poiItems.length;
+            const rawTypeCounts = { node: 0, way: 0, relation: 0 } as Record<string, number>;
+            for (const item of poiItems) rawTypeCounts[item.type]++;
             return new Response(JSON.stringify({
-                areaKm2: 1, count: overpassPois.length, truncated: false, items: overpassPois,
+                areaKm2: 1, count: Math.min(poiItems.length, limit), truncated: rawCount > limit,
+                items: poiItems.slice(0, limit), limit, rawCount, rawTypeCounts,
                 source: { endpoint: 'https://b.test/api/interpreter', fetchedAt: '2026-10-18T08:00:00Z', timestampOsmBase: '2026-10-18T07:55:00Z', fromCache: false },
             }));
         }
@@ -157,6 +168,8 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+    poiItems = overpassPois;
+    rawCountOverride = null;
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     setMatrixStore(null);
@@ -303,10 +316,10 @@ describe('batch dry run', () => {
         const root = makeRoot();
         roots.push(root);
         writeFileSync(join(root, 'routes', 'z-second.zip'), writeZip(outAndBackGtfs()));
-        vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request) =>
+        vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request, init?: RequestInit) =>
             String(input).includes('/table/v1/foot/')
                 ? Promise.reject(new TypeError('offline'))
-                : mockNetwork(calls)(input)));
+                : mockNetwork(calls)(input, init)));
         const summary = await runBatch({ root, log: () => {} });
         expect(summary.failedRoutes.map(f => f.route)).toEqual(['test-9X', 'z-second']);
         expect(summary.failedRoutes[0].reason).toMatch(/strictNetwork/);
@@ -325,6 +338,12 @@ describe('Overpass resilience options', () => {
         const frozen = JSON.parse(readFileSync(join(root, 'frozen', 'test-9X', 'pois_poi.json'), 'utf8'));
         expect(frozen.overpass).toMatchObject({ endpoint: 'https://b.test/api/interpreter', timestampOsmBase: '2026-10-18T07:55:00Z' });
         expect(lines.some(l => /prefetch 1\/1 test-9X \| poi \| \d+ POIs \| fetched \| https:\/\/b\.test/.test(l))).toBe(true);
+        // The snapshot records that the fetch was complete: limit, raw counts by OSM type, truncated=false
+        expect(frozen.fetch).toMatchObject({
+            limit: 100000, rawCount: 40, rawTypeCounts: { node: 40, way: 0, relation: 0 },
+            truncated: false, dedupKey: 'type/id', duplicates: 0,
+        });
+        expect(frozen.fetch.keptTypeCounts.node).toBe(frozen.pois.length);
 
         // A second prefetch reuses the frozen file
         await runBatch({ root, prefetch: true, log: () => {} });
@@ -335,6 +354,27 @@ describe('Overpass resilience options', () => {
         expect(calls.poi).toBe(1);
         const manifest = JSON.parse(readFileSync(join(root, 'results', 'manifest.json'), 'utf8'));
         expect(manifest.poiSnapshots['test-9X'].poi).toMatchObject({ endpoint: 'https://b.test/api/interpreter', timestampOsmBase: '2026-10-18T07:55:00Z' });
+    });
+
+    it('a POI response that reaches its limit fails the route; nothing is frozen', async () => {
+        const root = makeRoot();
+        roots.push(root);
+        rawCountOverride = 100000;
+        const lines: string[] = [];
+        const summary = await runBatch({ root, prefetch: true, log: l => lines.push(l) });
+        expect(summary.failedRoutes).toEqual([{ route: 'test-9X', reason: 'POI search truncated: 100000 elements for a limit of 100000' }]);
+        expect(existsSync(join(root, 'frozen', 'test-9X', 'pois_poi.json'))).toBe(false);
+    });
+
+    it('dedups by (OSM type, id): a node and a way with the same numeric id both stay', async () => {
+        const root = makeRoot();
+        roots.push(root);
+        const node = overpassPois[0];
+        poiItems = [node, { ...node }, { ...node, type: 'way', name: 'way-twin' }];
+        await runBatch({ root, prefetch: true, log: () => {} });
+        const frozen = JSON.parse(readFileSync(join(root, 'frozen', 'test-9X', 'pois_poi.json'), 'utf8'));
+        expect(frozen.pois.map((p: { id: string, osmType: string }) => `${p.osmType}/${p.id}`)).toEqual(['node/1000', 'way/1000']);
+        expect(frozen.fetch).toMatchObject({ rawCount: 3, duplicates: 1, keptTypeCounts: { node: 1, way: 1, relation: 0 } });
     });
 
     it('--only-failed reruns only missing or invalid runs; complete routes are skipped', async () => {
