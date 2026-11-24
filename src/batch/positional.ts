@@ -102,6 +102,13 @@ export type PositionalConfig = {
      * `beta` is overridden). Absent → the single `beta` above (positional mode).
      */
     betas?: number[],
+    /**
+     * Routes whose run files were copied into resultsDir/runs from an earlier
+     * results folder (`from`, relative to root) instead of being computed. A
+     * listed route with any run missing fails instead of being computed, and
+     * run_meta.json records the copied and computed routes (routeProvenance).
+     */
+    copiedRuns?: { from: string, routes: string[] },
 }
 
 export const DEFAULT_POSITIONAL_CONFIG: PositionalConfig = {
@@ -892,6 +899,13 @@ export async function runPositional(options: PositionalOptions): Promise<Positio
         }
         const pending = specs.filter(s => finishedRun(s) === null);
         skipped += specs.length - pending.length;
+        if (config.copiedRuns?.routes.includes(name) && pending.length > 0) {
+            // A copied route is never recomputed: its runs must all come from copiedRuns.from
+            const reason = `listed in copiedRuns but ${pending.length}/${specs.length} run(s) missing — copy them from ${config.copiedRuns.from}`;
+            failedRoutes.push({ route: name, reason });
+            logError(`${name}: route failed: ${reason}`);
+            continue;
+        }
         try {
             const setup = setupRoute(root, config, file);
             snapshots[name] = setup.timestampOsmBase ?? 'missing';
@@ -964,6 +978,12 @@ export async function runPositional(options: PositionalOptions): Promise<Positio
         timestampOsmBase: snapshots,
         poiSnapshots: poiSnapshotTable(root, config, all.filter(f => !isCopyRoute(f))),
         excludedCopyRoutes: excluded,
+        // Which routes' run files were copied from an earlier folder and which were computed into this one
+        routeProvenance: config.copiedRuns ? {
+            copiedFrom: config.copiedRuns.from,
+            copiedRoutes: config.copiedRuns.routes,
+            computedRoutes: all.filter(f => !isCopyRoute(f)).map(routeNameOf).filter(r => !config.copiedRuns!.routes.includes(r)),
+        } : null,
         note: 'experiments/results/ predates the seed-stream change',
         computed, skipped, failedRoutes,
     }, null, 1));

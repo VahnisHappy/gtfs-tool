@@ -1,0 +1,66 @@
+{
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "methods": [
+    "uniform",
+    "grid-sa",
+    "gravity-sa",
+    "real"
+  ],
+  "sMins": [
+    150
+  ],
+  "demandMode": "poi",
+  "countMode": "match-real",
+  "pinTerminals": true,
+  "pullRadius": 500,
+  "beta": 2,
+  "betas": [
+    1,
+    1.5,
+    2,
+    2.5,
+    3
+  ],
+  "gravityRadiusM": 700,
+  "frozenDir": "frozen_v5",
+  "resultsDir": "results_beta_v2",
+  "copiedRuns": {
+    "from": "results_beta",
+    "routes": [
+      "chicago-long_93",
+      "chicago-medium_97",
+      "chicago-short_49B",
+      "helsinki-short_87",
+      "izmir-long_249",
+      "izmir-medium_36",
+      "izmir-short_566",
+      "jakarta-long_JAK.48A",
+      "jakarta-medium_2",
+      "jakarta-short_JAK.75",
+      "kualalumpur-medium_T786",
+      "kualalumpur-short_AJ03",
+      "luxembourg-long_11",
+      "luxembourg-medium_12",
+      "luxembourg-short_75",
+      "melbourne-long_862",
+      "melbourne-medium_464",
+      "melbourne-short_740",
+      "portland-medium_45",
+      "portland-short_22",
+      "santiago-long_G08v",
+      "santiago-medium_J08",
+      "santiago-short_320c"
+    ]
+  }
+}

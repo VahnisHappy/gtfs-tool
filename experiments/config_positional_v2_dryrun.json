@@ -1,0 +1,31 @@
+{
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "methods": [
+    "uniform",
+    "grid-sa",
+    "gravity-sa",
+    "real"
+  ],
+  "sMins": [
+    150
+  ],
+  "demandMode": "poi",
+  "countMode": "match-real",
+  "pinTerminals": true,
+  "pullRadius": 500,
+  "beta": 2,
+  "gravityRadiusM": 700,
+  "frozenDir": "frozen_v5",
+  "resultsDir": "results_positional_v2_dryrun"
+}

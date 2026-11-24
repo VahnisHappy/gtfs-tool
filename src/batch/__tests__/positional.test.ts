@@ -428,6 +428,28 @@ describe('positional dry run', () => {
         expect(withoutRuntime(rowsB)).toEqual(withoutRuntime(rowsA));
     });
 
+    it('copiedRuns: a copied route with missing runs fails (never recomputed); complete → run_meta records provenance', async () => {
+        const root = makeRoot();
+        roots.push(root);
+        writeFileSync(join(root, 'config_positional.json'), JSON.stringify({
+            seeds: [1], sMins: [100], gravityRadiusM: 700, copiedRuns: { from: 'results_positional_v1', routes: ['test-1'] },
+        }));
+        const missing = await runPositional({ root, log: () => {} });
+        expect(missing.computed).toBe(0);
+        expect(missing.failedRoutes).toEqual([{ route: 'test-1', reason: expect.stringMatching(/listed in copiedRuns but \d+\/\d+ run\(s\) missing — copy them from results_positional_v1/) }]);
+
+        // With every run present (here computed first without copiedRuns), the route is skipped and recorded as copied
+        writeFileSync(join(root, 'config_positional.json'), JSON.stringify({ seeds: [1], sMins: [100], gravityRadiusM: 700 }));
+        await runPositional({ root, log: () => {} });
+        writeFileSync(join(root, 'config_positional.json'), JSON.stringify({
+            seeds: [1], sMins: [100], gravityRadiusM: 700, copiedRuns: { from: 'results_positional_v1', routes: ['test-1'] },
+        }));
+        const copied = await runPositional({ root, log: () => {} });
+        expect(copied).toMatchObject({ computed: 0, failedRoutes: [] });
+        const meta = JSON.parse(readFileSync(join(root, 'results_positional', 'run_meta.json'), 'utf8'));
+        expect(meta.routeProvenance).toEqual({ copiedFrom: 'results_positional_v1', copiedRoutes: ['test-1'], computedRoutes: [] });
+    });
+
     it('missing frozen_v2 POIs fail the route into errors.log; CLI parses the grid flags', async () => {
         const root = makeRoot();
         roots.push(root);
