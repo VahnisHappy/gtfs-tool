@@ -3,9 +3,13 @@
  * `--rebuild-csv` only rewrites results.csv from the run JSONs (no runs, no network).
  * `--prefetch` only fetches and freezes every route's POIs (Overpass), no planning.
  * `--only-failed` (alias `--resume`) reruns only routes/runs that are missing or invalid.
- * Every run also appends its log to <root>/<resultsDir>/progress.log, resultsDir
- * from the positional config in use (default results_positional), or to
- * `--progress-log <path>`, so a long job can be followed with `tail -f`.
+ * Every run also appends its log to `--progress-log <path>`, or by default to
+ * progress.log in the folder that invocation writes (see defaultProgressLog):
+ * the positional config's resultsDir, the --frozen-dir of a prefetch, or
+ * results/ for the legacy batch — never a folder the invocation doesn't write,
+ * so archived result folders stay untouched. A follow with `tail -f` works.
+ * If the log can't be written (e.g. a read-only archive folder), the CLI fails
+ * before doing any work.
  * `--experiment positional [--route r] [--seeds 1,2] [--methods uniform,grid-sa,gravity-sa,real] [--s-min 100,150]`
  * runs the positional-accuracy experiment (see positional.ts) into <root>/results_positional;
  * with `--rescore` it only adds z_eval and the real rows to finished runs (no SA);
@@ -131,12 +135,26 @@ export function mirrorConsoleTo(path: string): void {
     }
 }
 
+/**
+ * progress.log in the folder this invocation writes: the positional config's
+ * resultsDir (--experiment positional), the --frozen-dir (--prefetch, default
+ * 'frozen'), or results/ (legacy batch and --rebuild-csv).
+ */
+export function defaultProgressLog(argv: string[], root: string, resultsDir: string): string {
+    const flag = (name: string) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
+    if (argv.includes('--experiment')) return join(root, resultsDir, 'progress.log');
+    if (argv.includes('--prefetch')) return join(root, flag('--frozen-dir') ?? 'frozen', 'progress.log');
+    return join(root, 'results', 'progress.log');
+}
+
 export async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
     const flag = (name: string) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
     const root = resolve(process.cwd(), flag('--root') ?? 'experiments');
-    // Into the results folder of the config in use, so a β run never touches results_positional/
     const configInfo = positionalConfigInfo(root, flag('--config'));
-    const progressLog = resolve(process.cwd(), flag('--progress-log') ?? join(root, configInfo.resultsDir, 'progress.log'));
+    const progressLog = resolve(process.cwd(), flag('--progress-log') ?? defaultProgressLog(argv, root, configInfo.resultsDir));
+    // Fail before any work if the log can't be written (e.g. an archived, read-only results folder)
+    mkdirSync(dirname(progressLog), { recursive: true });
+    appendFileSync(progressLog, '');
     mirrorConsoleTo(progressLog);
     console.log(`[batch] ===== ${argv.join(' ') || '(no arguments)'} — progress log ${progressLog}`);
 

@@ -15,7 +15,7 @@ import { CSV_COLUMNS, rebuildResultsCsv, runBatch, sanityCheck } from '../batchR
 import type { BatchConfig, CsvRow } from '../batchRunner';
 import { createFsMatrixStore } from '../fsMatrixStore';
 import { loadRouteFromGtfsZip, parseCsv, readZip } from '../gtfsZip';
-import { parseArgs } from '../cli';
+import { defaultProgressLog, parseArgs } from '../cli';
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -323,6 +323,16 @@ describe('batch dry run', () => {
         const summary = await runBatch({ root, log: () => {} });
         expect(summary.failedRoutes.map(f => f.route)).toEqual(['test-9X', 'z-second']);
         expect(summary.failedRoutes[0].reason).toMatch(/strictNetwork/);
+    });
+});
+
+describe('defaultProgressLog', () => {
+    it('logs into the folder the invocation writes, never results_positional/ by default', () => {
+        expect(defaultProgressLog(['--experiment', 'positional', '--config', 'c.json'], '/r', 'results_positional_v2')).toBe('/r/results_positional_v2/progress.log');
+        expect(defaultProgressLog(['--prefetch', '--frozen-dir', 'frozen_v5'], '/r', 'results_positional')).toBe('/r/frozen_v5/progress.log');
+        expect(defaultProgressLog(['--prefetch'], '/r', 'results_positional')).toBe('/r/frozen/progress.log');
+        expect(defaultProgressLog(['--rebuild-csv'], '/r', 'results_positional')).toBe('/r/results/progress.log');
+        expect(defaultProgressLog([], '/r', 'results_positional')).toBe('/r/results/progress.log');
     });
 });
 
