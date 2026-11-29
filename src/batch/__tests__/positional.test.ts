@@ -343,10 +343,17 @@ describe('positional dry run', () => {
         expect(meta).toMatchObject({ excludedCopyRoutes: ['test-1 copy.zip'], timestampOsmBase: { 'test-1': '2026-10-27T16:58:19Z' }, gravityRadius_m: 700 });
         expect(meta.candidateCountRule).toMatch(/gravityRadius_m = 700 m/);
         expect(meta.objective).toMatchObject({ alpha: 1, beta: 2, D0: 100 });
+        // Matrix provenance: the route's matrices were fetched (no cache in this test), with their request counts
+        const blocks = meta.matrixBlocks.routes['test-1'];
+        expect(blocks.fetched.length).toBeGreaterThan(0);
+        expect(blocks.osrmRequests).toBe(blocks.fetched.reduce((s: number, f: { requests: number }) => s + f.requests, 0));
+        expect(blocks.osrmRequests).toBeGreaterThan(0);
 
-        // Resume: nothing recomputed
+        // Resume: nothing recomputed, and the first invocation's matrix entries are kept
         const second = await runPositional({ root, log: () => {} });
         expect(second).toMatchObject({ computed: 0, skipped: 10 });
+        const meta2 = JSON.parse(readFileSync(join(root, 'results_positional', 'run_meta.json'), 'utf8'));
+        expect(meta2.matrixBlocks.routes['test-1']).toEqual(blocks);
     });
 
     it('a route is all-or-nothing; --rerun-csv writes only this invocation\'s rows and leaves results.csv alone', async () => {

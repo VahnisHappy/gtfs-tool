@@ -59,7 +59,8 @@ import {
 } from '../services/stationPlannerCore';
 import type { Candidate, MethodUsed } from '../services/stationPlannerCore';
 import { projectStopsOnShape, uniqueStopIds } from '../services/stopProjection';
-import { fetchWalkingDistanceMatrix, getOsrmRequestStats, residentialColumnSplit } from '../services/walkingDistanceMatrix';
+import { fetchWalkingDistanceMatrix, getOsrmRequestStats, residentialColumnSplit, takeMatrixLog } from '../services/walkingDistanceMatrix';
+import type { MatrixBlockEvent } from '../services/walkingDistanceMatrix';
 import { isCopyRoute, listRouteZips, routeCityOf, routeNameOf } from './batchRunner';
 import { loadRouteFromGtfsZip } from './gtfsZip';
 import type { BatchRoute } from './gtfsZip';
@@ -759,6 +760,19 @@ function gitInfo(cwd: string): { commit: string | null, dirty: boolean | null } 
     }
 }
 
+/** Matrix events of one route: persistent-cache hits, OSRM fetches (with request counts), merges */
+export function summarizeMatrixLog(events: MatrixBlockEvent[]) {
+    const size = (e: MatrixBlockEvent) => `${e.rows}×${e.cols}`;
+    const fetched = events.filter(e => e.source === 'fetched');
+    return {
+        fromCache: events.filter(e => e.source === 'store').map(size),
+        fetched: fetched.map(e => ({ size: size(e), requests: e.chunks ?? 0, failedChunks: e.failedChunks ?? 0, fallbackCells: e.fallbackCells })),
+        merged: events.filter(e => e.source === 'merged').map(size),
+        memoryHits: events.filter(e => e.source === 'memory').length,
+        osrmRequests: fetched.reduce((s, e) => s + (e.chunks ?? 0), 0),
+    };
+}
+
 type FetchBlock = { limit: number, rawCount: number, rawTypeCounts: Record<string, number>, truncated: boolean };
 type ResidentialFetchBlock = FetchBlock & {
     mode: string, queries: unknown[], timestampOsmBase: string | null, buildingsWithinBuffer: number, residentialBuildings: number,
@@ -870,9 +884,19 @@ export async function runPositional(options: PositionalOptions): Promise<Positio
     const snapshots: Record<string, string> = {};
     /** Rows of the runs computed by this invocation (what --rerun-csv writes) */
     const computedRows: PositionalRow[] = [];
+    /** Per route: which distance matrices (or split blocks) came from a cache and which were fetched from OSRM */
+    const matrixBlocks: Record<string, ReturnType<typeof summarizeMatrixLog>> = {};
+    takeMatrixLog();
+    let current: string | null = null;
+    const flushMatrixLog = () => {
+        const events = takeMatrixLog();
+        if (current !== null && events.length > 0) matrixBlocks[current] = summarizeMatrixLog(events);
+    };
 
     for (const [r, file] of files.entries()) {
         const name = routeNameOf(file);
+        flushMatrixLog();
+        current = name;
         const tag = `[positional] route ${r + 1}/${files.length} ${name}`;
         const specs: { method: PositionalMethod, sMin: number | null, seed: number | null, beta: number | undefined }[] = [];
         for (const beta of betaList) {
@@ -969,6 +993,12 @@ export async function runPositional(options: PositionalOptions): Promise<Positio
         }
     }
 
+    flushMatrixLog();
+    // Kept across invocations (a resumed run keeps the earlier routes' entries)
+    const blocksPath = join(outDir, rerunCsv ? 'matrix_blocks_rerun.json' : 'matrix_blocks.json');
+    const allBlocks = { ...(existsSync(blocksPath) ? JSON.parse(readFileSync(blocksPath, 'utf8')) as Record<string, unknown> : {}), ...matrixBlocks };
+    writeFileSync(blocksPath, JSON.stringify(allBlocks, null, 1));
+
     let rows: PositionalRow[];
     if (rerunCsv) {
         // Only this invocation's rows; results.csv and run_meta.json stay as they are
@@ -1016,6 +1046,10 @@ export async function runPositional(options: PositionalOptions): Promise<Positio
             copiedRoutes: config.copiedRuns.routes,
             computedRoutes: all.filter(f => !isCopyRoute(f)).map(routeNameOf).filter(r => !config.copiedRuns!.routes.includes(r)),
         } : null,
+        matrixBlocks: {
+            note: 'per route: matrices (and splitColumnsAt blocks) read from the persistent cache vs fetched from OSRM; merged = POI head + residential tail; memoryHits = reuses within the run. Routes of earlier invocations are kept (matrix_blocks.json)',
+            routes: allBlocks,
+        },
         note: 'experiments/results/ predates the seed-stream change',
         computed, skipped, failedRoutes,
     }, null, 1));

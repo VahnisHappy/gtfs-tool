@@ -138,6 +138,23 @@ function fallbackDistance(candidate: Point, poi: POI): number {
 
 const matrixCache = new Map<string, MatrixResult>();
 
+/** Where each matrix (or split block) came from, for run metadata: drained by takeMatrixLog */
+export type MatrixBlockEvent = {
+    rows: number,
+    cols: number,
+    source: 'memory' | 'store' | 'fetched' | 'merged',
+    /** store: the persistent store's name; fetched: OSRM requests (chunks) and failed chunks */
+    store?: string,
+    chunks?: number,
+    failedChunks?: number,
+    fallbackCells: number,
+};
+const matrixLog: MatrixBlockEvent[] = [];
+/** The matrix events since the last call (and clears them) */
+export function takeMatrixLog(): MatrixBlockEvent[] {
+    return matrixLog.splice(0);
+}
+
 /** SHA-256 of the full key (it can be tens of KB); the raw key if WebCrypto is unavailable */
 async function matrixCacheKey(
     candidates: Point[],
@@ -545,12 +562,14 @@ export async function fetchWalkingDistanceMatrix(
     const cached = matrixCache.get(cacheKey);
     if (cached) {
         rememberInMemory(cacheKey, cached);
+        matrixLog.push({ rows: C, cols: P, source: 'memory', fallbackCells: cached.fallbackCellCount });
         console.log(`[StationPlanner] OSRM matrix cache hit (memory): ${C}×${P}, fallback ${cached.fallbackCellCount} cells`);
         return cached;
     }
     const stored = await persistentStore.get(cacheKey);
     if (stored) {
         rememberInMemory(cacheKey, stored);
+        matrixLog.push({ rows: C, cols: P, source: 'store', store: persistentStore.name, fallbackCells: stored.fallbackCellCount });
         console.log(`[StationPlanner] OSRM matrix cache hit (${persistentStore.name}): ${C}×${P}, fallback ${stored.fallbackCellCount} cells`);
         return stored;
     }
@@ -565,6 +584,7 @@ export async function fetchWalkingDistanceMatrix(
             fallbackCellCount: head.fallbackCellCount + tail.fallbackCellCount,
             skippedCellCount: head.skippedCellCount + tail.skippedCellCount,
         };
+        matrixLog.push({ rows: C, cols: P, source: 'merged', fallbackCells: merged.fallbackCellCount });
         console.log(`[StationPlanner] OSRM matrix merged: ${C}×${split} + ${C}×${P - split} → ${C}×${P}, fallback ${merged.fallbackCellCount} cells`);
         // Memory only: the two blocks are persisted on their own (a failed block was not cached and is retried next time)
         rememberInMemory(cacheKey, merged);
@@ -676,6 +696,7 @@ export async function fetchWalkingDistanceMatrix(
     );
 
     const result: MatrixResult = { matrix, fallbackCellCount, skippedCellCount };
+    matrixLog.push({ rows: C, cols: P, source: 'fetched', chunks: chunks.length, failedChunks, fallbackCells: fallbackCellCount });
     if (failedChunks === 0) {
         rememberInMemory(cacheKey, result);
         await persistentStore.put(cacheKey, result);
