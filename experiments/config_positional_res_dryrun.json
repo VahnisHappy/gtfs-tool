@@ -30,7 +30,7 @@
   "resultsDir": "results_positional_res_dryrun",
   "residential": {
     "definition": "B: any building=* except the RESIDENTIAL_EXCLUDE list (src/batch/residential.ts); landuse=residential not used",
-    "aggregationM": 50,
+    "aggregationM": 100,
     "weightScheme": "residential total weight = POI total weight per route (factor = \u03a3 POI weight / N residential buildings, \u00d7 building count per cell)"
   }
 }
