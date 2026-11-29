@@ -82,7 +82,8 @@ export type PositionalConfig = {
     methods: PositionalMethod[],
     /** s_min values for Grid-SA/Gravity-SA (Uniform ignores s_min) */
     sMins: number[],
-    demandMode: 'poi',
+    /** 'poi': pois_poi.json; 'poi+res': pois_poi+res.json (POIs + residential cells, scripts/prefetchResidential.ts) */
+    demandMode: 'poi' | 'poi+res',
     countMode: 'match-real',
     pinTerminals: boolean,
     pullRadius: number,
@@ -109,6 +110,12 @@ export type PositionalConfig = {
      * run_meta.json records the copied and computed routes (routeProvenance).
      */
     copiedRuns?: { from: string, routes: string[] },
+    /**
+     * 'poi+res' only, recorded in run_meta: how the residential demand was
+     * built (definition, aggregation, weight scheme). Each route's factor and
+     * share are in its snapshot's fetch.residential block (poiSnapshots).
+     */
+    residential?: { definition: string, aggregationM: number, weightScheme: string },
 }
 
 export const DEFAULT_POSITIONAL_CONFIG: PositionalConfig = {
@@ -399,7 +406,13 @@ function setupRoute(root: string, config: PositionalConfig, file: string): Route
     if (!existsSync(frozenPath)) {
         throw new Error(`no frozen POIs at ${frozenPath} — run the prefetch into ${config.frozenDir} first`);
     }
-    const frozen = JSON.parse(readFileSync(frozenPath, 'utf8')) as { pois: POI[], overpass?: { timestampOsmBase?: string | null } };
+    const frozen = JSON.parse(readFileSync(frozenPath, 'utf8')) as {
+        pois: POI[], overpass?: { timestampOsmBase?: string | null },
+        fetch?: { poi?: { truncated?: boolean }, residential?: { truncated?: boolean } },
+    };
+    if (config.demandMode === 'poi+res' && (frozen.fetch?.poi?.truncated !== false || frozen.fetch?.residential?.truncated !== false)) {
+        throw new Error(`${frozenPath}: poi+res snapshot needs fetch.poi and fetch.residential blocks with truncated=false`);
+    }
     const cum = cumulativeDistances(route.shape);
     const projection = projectStopsOnShape(route.shape, route.visits.map(v => v.point), { stopIds: route.visits.map(v => v.stopId), log: false });
     const realChainages = projection.stops.map(p => p.chainage);
@@ -745,6 +758,12 @@ function gitInfo(cwd: string): { commit: string | null, dirty: boolean | null } 
     }
 }
 
+type FetchBlock = { limit: number, rawCount: number, rawTypeCounts: Record<string, number>, truncated: boolean };
+type ResidentialFetchBlock = FetchBlock & {
+    mode: string, queries: unknown[], timestampOsmBase: string | null, buildingsWithinBuffer: number, residentialBuildings: number,
+    residentialPoints: number, aggregation: { cellM: number }, weightScheme: string, weightFactor: number, residentialWeightShare: number,
+};
+
 /** Every route's frozen POI snapshot (count, OSM data version, endpoint), whether or not this invocation ran it */
 export function poiSnapshotTable(root: string, config: PositionalConfig, files: string[]) {
     return files.map(file => {
@@ -753,8 +772,11 @@ export function poiSnapshotTable(root: string, config: PositionalConfig, files: 
         if (!existsSync(path)) return { route, routeFile: file, poiCount: null, timestampOsmBase: 'missing', endpoint: null, snapshotDate: null };
         const frozen = JSON.parse(readFileSync(path, 'utf8')) as {
             pois: unknown[], snapshotDate?: string, overpass?: { timestampOsmBase?: string | null, endpoint?: string } | null,
-            fetch?: { limit: number, rawCount: number, rawTypeCounts: Record<string, number>, truncated: boolean },
+            fetch?: FetchBlock | { poi: FetchBlock, residential: ResidentialFetchBlock },
         };
+        // poi+res snapshots carry one block per source; POI-only snapshots a single block
+        const poiFetch = frozen.fetch && 'poi' in frozen.fetch ? frozen.fetch.poi : frozen.fetch;
+        const res = frozen.fetch && 'residential' in frozen.fetch ? frozen.fetch.residential : null;
         const gtfs = loadRouteFromGtfsZip(readFileSync(join(root, 'routes', file)), route);
         const gaps = realGapStats(projectStopsOnShape(gtfs.shape, gtfs.visits.map(v => v.point), { log: false }).stops.map(p => p.chainage));
         return {
@@ -766,10 +788,19 @@ export function poiSnapshotTable(root: string, config: PositionalConfig, files: 
             endpoint: frozen.overpass?.endpoint ?? null,
             snapshotDate: frozen.snapshotDate ?? null,
             // null for snapshots frozen before the truncation fix (frozen_v4 and earlier)
-            fetchLimit: frozen.fetch?.limit ?? null,
-            rawCount: frozen.fetch?.rawCount ?? null,
-            rawTypeCounts: frozen.fetch?.rawTypeCounts ?? null,
-            truncated: frozen.fetch?.truncated ?? null,
+            fetchLimit: poiFetch?.limit ?? null,
+            rawCount: poiFetch?.rawCount ?? null,
+            rawTypeCounts: poiFetch?.rawTypeCounts ?? null,
+            truncated: poiFetch === undefined ? null : res ? poiFetch.truncated || res.truncated : poiFetch.truncated,
+            ...(res ? {
+                residential: {
+                    limit: res.limit, rawCount: res.rawCount, rawTypeCounts: res.rawTypeCounts, truncated: res.truncated,
+                    mode: res.mode, queries: res.queries.length, timestampOsmBase: res.timestampOsmBase,
+                    buildingsWithinBuffer: res.buildingsWithinBuffer, residentialBuildings: res.residentialBuildings,
+                    residentialPoints: res.residentialPoints, aggregationM: res.aggregation.cellM,
+                    weightScheme: res.weightScheme, weightFactor: res.weightFactor, residentialWeightShare: res.residentialWeightShare,
+                },
+            } : {}),
             nRealVisits: gtfs.visits.length,
             realGapMean_m: gaps.mean,
             realGapCv: gaps.cv,
