@@ -128,10 +128,16 @@ describe('aggregation and snapshot', () => {
         expect(out.fetch.poi).toEqual(poiSnap.fetch);
         expect(out.fetch.residential).toMatchObject({
             truncated: false, residentialBuildings: 3, residentialPoints: 2, weightFactor: 2 / 3, excludedByValue: { garage: 1 },
-            aggregation: { cellM: 50 }, timestampOsmBase: 'B',
+            aggregation: { cellM: 100 }, timestampOsmBase: 'B',
         });
         expect(out.fetch.residential.residentialWeightShare).toBeCloseTo(0.5, 12);
         expect(out.demandMode).toBe('poi+res');
+        // building → representative point: the pair 1–2 share a cell (each ~6 m from its centroid), 3 is alone (0 m)
+        const dist = out.fetch.residential.aggregation.buildingToPointDistance;
+        expect(dist.n).toBe(3);
+        expect(dist.max_m).toBeGreaterThan(5);
+        expect(dist.max_m).toBeLessThan(7);
+        expect(dist.mean_m).toBeCloseTo((2 * dist.max_m) / 3, 3);
     });
 
     it('refuses a truncated POI snapshot', () => {

@@ -19,12 +19,13 @@ import { createHash } from 'node:crypto';
 import { poiApi, ApiError } from '../services/api';
 import type { OsmElementType } from '../services/api';
 import { routeQueryRing, filterPOIsNearPath } from '../services/routeArea';
-import { cumulativeDistances, interpolateAlongPath } from '../factory';
+import { cumulativeDistances, haversine, interpolateAlongPath } from '../factory';
 import type { Point, POI } from '../types';
 
 export const RESIDENTIAL_LIMIT = 100_000;
 export const SEGMENT_M = 2000;
-export const RESIDENTIAL_CELL_M = 50;
+/** Residential aggregation grid (m); 50 m was the first plan, changed to 100 m on 29 Nov 2026 */
+export const RESIDENTIAL_CELL_M = 100;
 
 /** Definition A values (tagged residential); all are included under definition B */
 export const TAGGED_RESIDENTIAL = ['residential', 'apartments', 'house', 'detached', 'semidetached_house', 'terrace', 'dormitory'] as const;
@@ -230,6 +231,19 @@ export function aggregateResidential(buildings: { lat: number, lon: number }[], 
         .sort((a, b) => a.iy - b.iy || a.ix - b.ix);
 }
 
+/** Straight-line distance (m) from each building to its cell's representative point: mean and 95th percentile (nearest rank) */
+export function cellDistanceStats(buildings: { lat: number, lon: number }[], cellM: number, lat0: number) {
+    const cells = new Map(aggregateResidential(buildings, cellM, lat0).map(c => [`${c.ix},${c.iy}`, c]));
+    const kx = 111_320 * Math.cos((lat0 * Math.PI) / 180);
+    const ky = 110_540;
+    const d = buildings.map(b => {
+        const c = cells.get(`${Math.floor((b.lon * kx) / cellM)},${Math.floor((b.lat * ky) / cellM)}`)!;
+        return haversine({ lat: b.lat, lng: b.lon }, { lat: c.lat, lng: c.lon });
+    }).sort((a, b) => a - b);
+    const p95 = d.length === 0 ? null : d[Math.min(d.length - 1, Math.ceil(0.95 * d.length) - 1)];
+    return { n: d.length, mean_m: d.length === 0 ? null : d.reduce((s, x) => s + x, 0) / d.length, p95_m: p95, max_m: d.length === 0 ? null : d[d.length - 1] };
+}
+
 export const WEIGHT_SCHEME = 'residential total weight = POI total weight per route: each cell weighs (Σ POI weight / N residential buildings) × its building count';
 
 export type ResidentialSnapshot = { text: string, summary: Record<string, unknown> };
@@ -256,6 +270,7 @@ export function buildResidentialSnapshot(args: {
     if (residential.length === 0) throw new Error('no residential buildings within the buffer');
     const lat0 = args.shape.reduce((s, p) => s + p.lat, 0) / args.shape.length;
     const cells = aggregateResidential(residential, cellM, lat0);
+    const cellDistance = cellDistanceStats(residential, cellM, lat0);
     const poiWeight = frozen.pois.reduce((s, p) => s + p.weight, 0);
     const factor = poiWeight / residential.length;
     const resPois = cells.map(c => ({
@@ -297,7 +312,7 @@ export function buildResidentialSnapshot(args: {
         keptByValue,
         residentialBuildings: residential.length,
         keptTypeCounts,
-        aggregation: { cellM, rule: 'local equirectangular grid: x = lon·111320·cos(lat0), y = lat·110540, cell = floor(x/cellM), floor(y/cellM); point = mean lat/lon of the cell\'s buildings', lat0 },
+        aggregation: { cellM, rule: 'local equirectangular grid: x = lon·111320·cos(lat0), y = lat·110540, cell = floor(x/cellM), floor(y/cellM); point = mean lat/lon of the cell\'s buildings', lat0, buildingToPointDistance: cellDistance },
         residentialPoints: resPois.length,
         weightScheme: WEIGHT_SCHEME,
         weightFactor: factor,
@@ -329,6 +344,7 @@ export function buildResidentialSnapshot(args: {
             pois: frozen.pois.length, buildingsWithinBuffer: args.near.length, residentialBuildings: residential.length,
             residentialPoints: resPois.length, weightFactor: factor, residentialWeightShare: residentialBlock.residentialWeightShare,
             mode: args.fetched.mode, queries: args.fetched.queries.length, timestampOsmBase: residentialBlock.timestampOsmBase,
+            cellM, cellDistanceMean_m: cellDistance.mean_m, cellDistanceP95_m: cellDistance.p95_m,
         },
     };
 }

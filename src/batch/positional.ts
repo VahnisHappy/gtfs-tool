@@ -59,7 +59,7 @@ import {
 } from '../services/stationPlannerCore';
 import type { Candidate, MethodUsed } from '../services/stationPlannerCore';
 import { projectStopsOnShape, uniqueStopIds } from '../services/stopProjection';
-import { fetchWalkingDistanceMatrix, getOsrmRequestStats } from '../services/walkingDistanceMatrix';
+import { fetchWalkingDistanceMatrix, getOsrmRequestStats, residentialColumnSplit } from '../services/walkingDistanceMatrix';
 import { isCopyRoute, listRouteZips, routeCityOf, routeNameOf } from './batchRunner';
 import { loadRouteFromGtfsZip } from './gtfsZip';
 import type { BatchRoute } from './gtfsZip';
@@ -525,6 +525,7 @@ async function distanceRows(setup: RouteSetup, config: PositionalConfig, points:
     return fetchWalkingDistanceMatrix(points, setup.pois, {
         cutoffMeters: Math.max(config.pullRadius, MATRIX_CUTOFF_FLOOR),
         includeSnapDistance: true,
+        splitColumnsAt: residentialColumnSplit(setup.pois),
     });
 }
 

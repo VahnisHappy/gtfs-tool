@@ -45,7 +45,7 @@
 
 import type { CandidateMethod, PlannedStation, Point, POI } from '../types';
 import { cumulativeDistances, haversine, poiToPoint } from '../factory';
-import { fetchWalkingDistanceMatrix } from './walkingDistanceMatrix';
+import { fetchWalkingDistanceMatrix, residentialColumnSplit } from './walkingDistanceMatrix';
 import type { DistanceMatrix } from './walkingDistanceMatrix';
 
 // ---------------------------------------------------------------------------
@@ -1157,6 +1157,7 @@ async function buildPrecomputedData(
         () => fetchWalkingDistanceMatrix(candidates, pois, {
             cutoffMeters: Math.max(pullRadius, MATRIX_CUTOFF_FLOOR),
             includeSnapDistance: network.includeSnapDistance ?? true,
+            splitColumnsAt: residentialColumnSplit(pois),
         }),
     );
 

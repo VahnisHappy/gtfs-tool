@@ -92,6 +92,26 @@ export interface DistanceMatrixOptions {
     /** Add OSRM snap offsets to each cell (default true) */
     includeSnapDistance?: boolean;
     timeoutMs?: number;
+    /**
+     * Fetch destinations [0, k) and [k, P) as two matrices (each cached on its
+     * own) and merge their columns. The first block's cache key is that of a
+     * matrix for those destinations alone, so a POI-only matrix already in the
+     * cache is reused and only the remaining destinations are requested. OSRM
+     * answers each pair independently, so the merge equals a single fetch.
+     * Ignored unless 0 < k < P.
+     */
+    splitColumnsAt?: number;
+}
+
+/**
+ * Where a trailing block of 'residential' demand points starts (the POI +
+ * residential snapshots list the POIs first), for splitColumnsAt; undefined
+ * when there is no such block.
+ */
+export function residentialColumnSplit(pois: POI[]): number | undefined {
+    const k = pois.findIndex(p => p.categoryLabel === 'residential');
+    if (k <= 0 || pois.slice(k).some(p => p.categoryLabel !== 'residential')) return undefined;
+    return k;
 }
 
 export type MatrixResult = {
@@ -533,6 +553,22 @@ export async function fetchWalkingDistanceMatrix(
         rememberInMemory(cacheKey, stored);
         console.log(`[StationPlanner] OSRM matrix cache hit (${persistentStore.name}): ${C}×${P}, fallback ${stored.fallbackCellCount} cells`);
         return stored;
+    }
+
+    const split = options.splitColumnsAt;
+    if (split !== undefined && split > 0 && split < P) {
+        const blockOptions = { ...options, splitColumnsAt: undefined };
+        const head = await fetchWalkingDistanceMatrix(candidates, pois.slice(0, split), blockOptions);
+        const tail = await fetchWalkingDistanceMatrix(candidates, pois.slice(split), blockOptions);
+        const merged: MatrixResult = {
+            matrix: head.matrix.map((row, c) => row.concat(tail.matrix[c])),
+            fallbackCellCount: head.fallbackCellCount + tail.fallbackCellCount,
+            skippedCellCount: head.skippedCellCount + tail.skippedCellCount,
+        };
+        console.log(`[StationPlanner] OSRM matrix merged: ${C}×${split} + ${C}×${P - split} → ${C}×${P}, fallback ${merged.fallbackCellCount} cells`);
+        // Memory only: the two blocks are persisted on their own (a failed block was not cached and is retried next time)
+        rememberInMemory(cacheKey, merged);
+        return merged;
     }
 
     const startedAt = performance.now();

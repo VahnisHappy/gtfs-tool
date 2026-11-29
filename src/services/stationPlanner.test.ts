@@ -226,6 +226,31 @@ describe('fetchWalkingDistanceMatrix', () => {
     const candidates: Point[] = Array.from({ length: 12 }, (_, i) => ({ lat: 13.75, lng: 100.50 + i * 0.001 }));
     const pois = Array.from({ length: 15 }, (_, i) => poi(i, 100.5 + i * 0.0008, 13.751));
 
+    it('splitColumnsAt: the merged matrix equals one fetch, and a cached head block is reused', async () => {
+        const fetchMock = mockOsrm();
+        vi.stubGlobal('fetch', fetchMock);
+        const all = await fetchWalkingDistanceMatrix(candidates, pois, { cutoffMeters: 600, maxTableSize: 10 });
+
+        await clearWalkingDistanceCache();
+        // POI-only matrix first (the head block), then the split fetch requests only the tail
+        await fetchWalkingDistanceMatrix(candidates, pois.slice(0, 9), { cutoffMeters: 600, maxTableSize: 10 });
+        fetchMock.mockClear();
+        const split = await fetchWalkingDistanceMatrix(candidates, pois, { cutoffMeters: 600, maxTableSize: 10, splitColumnsAt: 9 });
+        expect(split.matrix).toEqual(all.matrix);
+        expect(split.skippedCellCount).toBe(all.skippedCellCount);
+        const tailCoords = new Set(pois.slice(9).map(p => `${p.coordinates[0]},${p.coordinates[1]}`));
+        expect(fetchMock.mock.calls.length).toBeGreaterThan(0);
+        for (const [url] of fetchMock.mock.calls) {
+            const u = new URL(String(url));
+            const coords = u.pathname.split('/').pop()!.split(';');
+            for (const d of u.searchParams.get('destinations')!.split(';').map(Number)) expect(tailCoords.has(coords[d])).toBe(true);
+        }
+        // Same object on the next call (memory hit on the full key)
+        fetchMock.mockClear();
+        expect(await fetchWalkingDistanceMatrix(candidates, pois, { cutoffMeters: 600, maxTableSize: 10, splitColumnsAt: 9 })).toBe(split);
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it('stitches chunked requests into the same matrix as a single request', async () => {
         const fetchMock = mockOsrm();
         vi.stubGlobal('fetch', fetchMock);

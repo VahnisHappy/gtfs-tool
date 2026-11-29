@@ -18,7 +18,7 @@ import { join, resolve } from 'node:path';
 import { loadRouteFromGtfsZip } from '../src/batch/gtfsZip';
 import { installTokenStorage } from '../src/batch/cli';
 import {
-    buildResidentialSnapshot, buildingsNearPath, fetchBuildingsComplete, RESIDENTIAL_EXCLUDE, RESIDENTIAL_LIMIT,
+    buildResidentialSnapshot, buildingsNearPath, fetchBuildingsComplete, RESIDENTIAL_CELL_M, RESIDENTIAL_EXCLUDE, RESIDENTIAL_LIMIT,
     RESIDENTIAL_REVIEWED_KEPT, type Building, type BuildingFetch,
 } from '../src/batch/residential';
 
@@ -92,19 +92,21 @@ for (const [k, name] of routes.entries()) {
         const near = buildingsNearPath(buildings, route.shape, bufferM);
         for (const b of near) if (!reviewed.has(b.building)) unreviewed[b.building] = (unreviewed[b.building] ?? 0) + 1;
         const outPath = join(dir, 'pois_poi+res.json');
-        if (existsSync(outPath) && !rebuild) {
-            const prev = JSON.parse(readFileSync(outPath, 'utf8'));
+        const prev = existsSync(outPath) ? JSON.parse(readFileSync(outPath, 'utf8')) : null;
+        if (prev && !rebuild && prev.fetch.residential.aggregation.cellM === RESIDENTIAL_CELL_M) {
             const r = prev.fetch.residential;
-            summary.push({ route: name, pois: prev.poiSource.pois, buildingsWithinBuffer: r.buildingsWithinBuffer, residentialBuildings: r.residentialBuildings, residentialPoints: r.residentialPoints, weightFactor: r.weightFactor, residentialWeightShare: r.residentialWeightShare, mode: r.mode, queries: r.queries.length, timestampOsmBase: r.timestampOsmBase });
+            const dist = r.aggregation.buildingToPointDistance ?? {};
+            summary.push({ route: name, pois: prev.poiSource.pois, buildingsWithinBuffer: r.buildingsWithinBuffer, residentialBuildings: r.residentialBuildings, residentialPoints: r.residentialPoints, weightFactor: r.weightFactor, residentialWeightShare: r.residentialWeightShare, mode: r.mode, queries: r.queries.length, timestampOsmBase: r.timestampOsmBase, cellM: r.aggregation.cellM, cellDistanceMean_m: dist.mean_m, cellDistanceP95_m: dist.p95_m });
             log(`${tag} | pois_poi+res.json present — kept (use --rebuild to rebuild it)`);
             continue;
         }
+        if (prev) log(`${tag} | rebuilding pois_poi+res.json (was ${prev.fetch.residential.aggregation.cellM} m cells, now ${RESIDENTIAL_CELL_M} m${rebuild ? ', --rebuild' : ''})`);
         const snap = buildResidentialSnapshot({ poiText, poiFrom, fetched, near, shape: route.shape, bufferM });
         writeFileSync(outPath, snap.text);
         summary.push({ route: name, ...snap.summary });
         const s = snap.summary as Record<string, number>;
-        log(`${tag} | ${s.pois} POIs + ${s.residentialPoints} residential cells (${s.residentialBuildings}/${s.buildingsWithinBuffer} buildings within ${bufferM} m), ` +
-            `factor ${s.weightFactor.toFixed(4)}, residential share ${(100 * s.residentialWeightShare).toFixed(2)} %`);
+        log(`${tag} | ${s.pois} POIs + ${s.residentialPoints} residential ${s.cellM} m cells (${s.residentialBuildings}/${s.buildingsWithinBuffer} buildings within ${bufferM} m), ` +
+            `factor ${s.weightFactor.toFixed(4)}, residential share ${(100 * s.residentialWeightShare).toFixed(2)} %, building→point mean ${s.cellDistanceMean_m.toFixed(1)} m p95 ${s.cellDistanceP95_m.toFixed(1)} m`);
     } catch (err) {
         failed.push(name);
         log(`${tag} | FAILED: ${err instanceof Error ? err.message : String(err)}`);
