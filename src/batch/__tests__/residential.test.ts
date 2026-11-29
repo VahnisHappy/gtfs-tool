@@ -24,7 +24,8 @@ function serve(...replies: (object | number)[]) {
     vi.stubGlobal('fetch', vi.fn(async (_url: unknown, init?: RequestInit) => {
         bodies.push(JSON.parse(String(init?.body)));
         const r = replies[Math.min(k++, replies.length - 1)];
-        return typeof r === 'number' ? new Response('busy', { status: r }) : new Response(JSON.stringify(r), { status: 200 });
+        // the backend answers an unavailable Overpass with a JSON 503 (PoiController)
+        return typeof r === 'number' ? new Response(JSON.stringify({ statusCode: r, message: 'Overpass unavailable' }), { status: r }) : new Response(JSON.stringify(r), { status: 200 });
     }));
 }
 const fast = { attempt: { sleep: async () => {}, retries: 1 } };
@@ -32,6 +33,7 @@ const fast = { attempt: { sleep: async () => {}, retries: 1 } };
 beforeEach(() => {
     bodies = [];
     vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -72,11 +74,15 @@ describe('fetchBuildingsComplete', () => {
         await expect(fetchBuildingsComplete(shape, 700, fast)).rejects.toThrow(/residential fetch failed at segment 1\/3/);
     });
 
-    it('fails when the backend does not confirm the limit, or another endpoint answered', async () => {
+    it('fails at once (no split, no retry) when the backend does not confirm the limit, another endpoint answered, or the code throws', async () => {
         serve(response(3, 0, { limit: 1000 }));
-        await expect(fetchBuildingsComplete(shape, 700, { ...fast, attempt: { ...fast.attempt, retries: 0 } })).rejects.toThrow(/did not confirm limit/);
+        await expect(fetchBuildingsComplete(shape, 700, fast)).rejects.toThrow(/^backend did not confirm limit/);
         serve(response(3, 0, { source: { endpoint: 'https://other' } }));
-        await expect(fetchBuildingsComplete(shape, 700, { endpoint: 'https://ep', ...fast })).rejects.toThrow(/not the pinned/);
+        await expect(fetchBuildingsComplete(shape, 700, { endpoint: 'https://ep', ...fast })).rejects.toThrow(/^whole route: answered by https:\/\/other/);
+        expect(bodies).toHaveLength(2);
+        vi.stubGlobal('localStorage', undefined);
+        await expect(fetchBuildingsComplete(shape, 700, fast)).rejects.toThrow(/getItem/);
+        expect(bodies).toHaveLength(2);
     });
 
     it('splitShape covers the whole chainage', () => {

@@ -16,6 +16,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { loadRouteFromGtfsZip } from '../src/batch/gtfsZip';
+import { installTokenStorage } from '../src/batch/cli';
 import {
     buildResidentialSnapshot, buildingsNearPath, fetchBuildingsComplete, RESIDENTIAL_EXCLUDE, RESIDENTIAL_LIMIT,
     RESIDENTIAL_REVIEWED_KEPT, type Building, type BuildingFetch,
@@ -34,6 +35,8 @@ const from = flag('--from');
 const to = flag('--to');
 if (!from || !to || from === to) throw new Error('usage: --from <frozenDir> --to <newDir> (different folders)');
 const rebuild = argv.includes('--rebuild');
+// Node has no localStorage: the backend token (BATCH_API_TOKEN) goes into the CLI's stand-in
+installTokenStorage(process.env.BATCH_API_TOKEN);
 const wanted = flag('--route')?.split(',').map(s => s.trim()).filter(Boolean);
 mkdirSync(join(root, to), { recursive: true });
 const progressLog = join(root, to, 'progress.log');

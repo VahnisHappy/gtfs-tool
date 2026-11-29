@@ -102,6 +102,11 @@ const DEFAULT_ATTEMPT: Attempt = { retries: 3, pauseS: [60, 120, 240], sleep: ms
 
 class TruncatedError extends Error {}
 
+/** fetch() network failure or a 5xx from the backend (Overpass unavailable): worth retrying or splitting */
+function isServerOrNetworkError(err: unknown): boolean {
+    return (err instanceof TypeError && /fetch/i.test(err.message)) || (err instanceof ApiError && err.status >= 500);
+}
+
 function closedRing(ring: Point[]): [number, number][] {
     const polygon: [number, number][] = ring.map(v => [v.lng, v.lat]);
     const [a, b] = [polygon[0], polygon[polygon.length - 1]];
@@ -130,8 +135,7 @@ async function queryBuildings(ring: Point[], part: string, endpoint: string | un
             };
             return { buildings, stats };
         } catch (err) {
-            const retryable = !(err instanceof TruncatedError)
-                && (err instanceof TypeError || (err instanceof ApiError && err.status >= 500));
+            const retryable = !(err instanceof TruncatedError) && isServerOrNetworkError(err);
             if (!retryable || i >= attempt.retries) throw err;
             const pause = attempt.pauseS[Math.min(i, attempt.pauseS.length - 1)];
             attempt.log(`[residential] ${part}: ${err instanceof Error ? err.message.slice(0, 120) : String(err)} — retry ${i + 1}/${attempt.retries} in ${pause} s`);
@@ -167,7 +171,8 @@ export async function fetchBuildingsComplete(
         parts.push(await queryBuildings(routeQueryRing(shape, bufferM), 'whole route', options.endpoint, attempt));
     } catch (err) {
         wholeRouteFailure = err instanceof Error ? err.message : String(err);
-        if (err instanceof ApiError && err.status < 500) throw err; // a bad request is not fixed by splitting
+        // Only a too-large answer or an unavailable server is fixed by smaller queries; anything else fails at once
+        if (!(err instanceof TruncatedError) && !isServerOrNetworkError(err)) throw err;
         mode = 'segments';
         const segments = splitShape(shape);
         attempt.log(`[residential] whole-route query failed (${wholeRouteFailure.slice(0, 120)}) → ${segments.length} segments of ≤ ${SEGMENT_M} m`);

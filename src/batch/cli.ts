@@ -67,7 +67,7 @@ export function parseArgs(argv: string[], cwd: string): BatchOptions & { rebuild
 }
 
 /** In-memory localStorage holding only the auth token */
-function installTokenStorage(token: string | undefined) {
+export function installTokenStorage(token: string | undefined) {
     const store = new Map<string, string>(token ? [['token', token]] : []);
     (globalThis as { localStorage?: unknown }).localStorage = {
         getItem: (k: string) => store.get(k) ?? null,
