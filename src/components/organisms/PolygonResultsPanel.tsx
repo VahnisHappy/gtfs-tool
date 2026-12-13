@@ -19,7 +19,8 @@ import {
 } from '../../services/stationPlanRunner';
 import type { PlanRunResult } from '../../services/stationPlanRunner';
 import { stopsApi, routesApi } from '../../services/api';
-import { PLAN_ROUTE_COLOR, savePlan } from '../../services/planSave';
+import { PLAN_ROUTE_COLOR, planHasRoute, planRouteDefaults, planStopLabels, savePlan } from '../../services/planSave';
+import { routeIdInUse } from '../../services/uniqueIds';
 import type { Route } from '../../types';
 import RouteStopBySIC from '../molecules/RouteStopBySIC';
 import { routeThrough, suggestRoutes } from '../../services/routeSuggestion';
@@ -44,6 +45,7 @@ export default function PolygonResultsPanel() {
     const stationPlanRoutePath = useSelector((state: RootState) => state.appState.stationPlanRoutePath);
     const coverageReport = useSelector((state: RootState) => state.appState.coverageReport);
     const stops = useSelector((state: RootState) => state.stopState.data);
+    const routes = useSelector((state: RootState) => state.routeState.data);
     const importedRoute = useSelector((state: RootState) => state.appState.importedRoute);
 
     const [allPOIs, setAllPOIs] = useState<POI[]>([]);
@@ -346,25 +348,36 @@ export default function PolygonResultsPanel() {
     const [idPrefix, setIdPrefix] = useState('station');
     const [namePrefix, setNamePrefix] = useState('station');
     const [saveRoute, setSaveRoute] = useState(true);
-    const [routeId, setRouteId] = useState('route_001');
-    const [routeName, setRouteName] = useState('Route 1');
+    // Route id and name: null = the suggested defaults (the first free route_NNN), until the user types
+    const [routeIdInput, setRouteIdInput] = useState<string | null>(null);
+    const [routeNameInput, setRouteNameInput] = useState<string | null>(null);
+    const existingRouteIds = useMemo(() => routes.map(r => r.id.value), [routes]);
+    const routeDefaults = useMemo(() => planRouteDefaults(existingRouteIds), [existingRouteIds]);
+    const routeId = routeIdInput ?? routeDefaults.id;
+    const routeName = routeNameInput ?? routeDefaults.name;
+    const routeIdTaken = existingRouteIds.includes(routeId);
 
     const handleSaveAllStops = async () => {
         setSaving(true);
         const existingStopCount = stops.length;
 
         try {
+            const route = saveRoute ? { id: routeId, name: routeName } : null;
+            // Saving under an existing route id replaces that route: ask first, before anything is saved
+            if (planHasRoute({ stations: plannedStations, routePath: stationPlanRoutePath, route })
+                && await routeIdInUse(routeId, existingRouteIds, routesApi.getById)
+                && !window.confirm(`A route with ID "${routeId}" already exists in this project. Saving will replace it. Continue?`)) {
+                return;
+            }
+
             // Stops first (each added to Redux as it is saved), then the route linking them
-            const stopLabels = plannedStations.map((_, i) => {
-                const stopNumber = existingStopCount + i + 1;
-                return { id: `${idPrefix}_${String(stopNumber).padStart(3, '0')}`, name: `${namePrefix} ${stopNumber}` };
-            });
+            const stopLabels = planStopLabels(idPrefix, namePrefix, plannedStations.length, stops.map(s => s.id.value));
             const saved = await savePlan(
                 {
                     stations: plannedStations,
                     routePath: stationPlanRoutePath,
                     stopLabels,
-                    route: saveRoute ? { id: routeId, name: routeName } : null,
+                    route,
                 },
                 { createStop: stopsApi.create, createRoute: routesApi.create },
                 stop => dispatch(StopActions.addStop(stop)),
@@ -383,9 +396,15 @@ export default function PolygonResultsPanel() {
                     edit: false,
                     isNew: false,
                 };
-                dispatch(RouteActions.addRoute(route));
+                // A replaced route takes the old one's place in the list
+                const replacedIndex = routes.findIndex(r => r.id.value === route.id.value);
+                if (replacedIndex >= 0) dispatch(RouteActions.updateRoute({ index: replacedIndex, route }));
+                else dispatch(RouteActions.addRoute(route));
             }
 
+            // The next plan gets fresh defaults
+            setRouteIdInput(null);
+            setRouteNameInput(null);
             dispatch(clearStationPlan());
         } catch (err) {
             console.error('Failed to save stations:', err);
@@ -711,19 +730,24 @@ export default function PolygonResultsPanel() {
                                                 <input
                                                     type="text"
                                                     value={routeId}
-                                                    onChange={(e) => setRouteId(e.target.value)}
-                                                    className="flex-1 px-2 py-1.5 text-xs border border-gray-200 rounded focus:outline-none focus:border-[#00A8E8] bg-white"
-                                                    placeholder="route_001"
+                                                    onChange={(e) => setRouteIdInput(e.target.value)}
+                                                    className={`flex-1 px-2 py-1.5 text-xs border rounded focus:outline-none focus:border-[#00A8E8] bg-white ${routeIdTaken ? 'border-amber-400' : 'border-gray-200'}`}
+                                                    placeholder={routeDefaults.id}
                                                 />
                                             </div>
+                                            {routeIdTaken && (
+                                                <p className="text-[11px] text-amber-700">
+                                                    A route with this ID already exists — saving will replace it.
+                                                </p>
+                                            )}
                                             <div className="flex items-center gap-2">
                                                 <label className="text-xs text-gray-500 w-16 flex-shrink-0">route name</label>
                                                 <input
                                                     type="text"
                                                     value={routeName}
-                                                    onChange={(e) => setRouteName(e.target.value)}
+                                                    onChange={(e) => setRouteNameInput(e.target.value)}
                                                     className="flex-1 px-2 py-1.5 text-xs border border-gray-200 rounded focus:outline-none focus:border-[#00A8E8] bg-white"
-                                                    placeholder="Route 1"
+                                                    placeholder={routeDefaults.name}
                                                 />
                                             </div>
                                             <p className="text-[11px] text-gray-400">

@@ -10,6 +10,7 @@
 import type { CreateRoutePayload, CreateStopPayload } from './api';
 import { roundCoord } from '../factory';
 import type { PlannedStation, Point, Stop } from '../types';
+import { freeNumbers, numberedId } from './uniqueIds';
 
 /** Colour and GTFS route_type of a planned route (bus) */
 export const PLAN_ROUTE_COLOR = '#00A8E8';
@@ -57,6 +58,27 @@ export function stationRoutePath(stations: readonly PlannedStation[], routePath:
 
 /** One stop per planned station: its id and name (same order as the stations) */
 export type PlanStopLabel = { id: string; name: string };
+
+/**
+ * Ids `${idPrefix}_NNN` and names `${namePrefix} NNN` for `count` new stops,
+ * numbered from existingIds.length + 1 upward and skipping numbers whose id is
+ * already taken (a stop with an existing id would fail to save).
+ */
+export function planStopLabels(
+    idPrefix: string,
+    namePrefix: string,
+    count: number,
+    existingIds: readonly string[],
+): PlanStopLabel[] {
+    return freeNumbers(idPrefix, count, existingIds, existingIds.length + 1)
+        .map(n => ({ id: numberedId(idPrefix, n), name: `${namePrefix} ${n}` }));
+}
+
+/** Default id and name of a planned route: the first free route_NNN, and "Route N" */
+export function planRouteDefaults(existingRouteIds: readonly string[]): { id: string; name: string } {
+    const [n] = freeNumbers('route', 1, existingRouteIds);
+    return { id: numberedId('route', n), name: `Route ${n}` };
+}
 
 export type PlanSaveInput = {
     /** Planned stations, in route order */

@@ -5,6 +5,7 @@ import type { RootState } from "../../store";
 import { closeRouteDetail } from "../../store/slices/appSlice";
 import { RouteActions } from "../../store/actions";
 import { routesApi, ApiError } from "../../services/api";
+import { routeIdInUse } from "../../services/uniqueIds";
 import { routeTypeOptions } from "../../data";
 import RouteOptional from "../molecules/RouteOptional";
 import RouteStopsSection from "../molecules/RouteStopsSection";
@@ -109,6 +110,17 @@ export default function RouteContentDetail() {
         if (!editingRoute) return;
 
         try {
+            // Saving a new route (or a route under a new ID) with an ID that is already
+            // used replaces that other route: ask first
+            const originalId = selectedRoute?.mode === 'edit' ? selectedRoute.id.value : null;
+            if (data.route_id !== originalId) {
+                const otherIds = routes.filter(r => !r.edit).map(r => r.id.value);
+                if (await routeIdInUse(data.route_id, otherIds, routesApi.getById)
+                    && !window.confirm(`A route with ID "${data.route_id}" already exists in this project. Saving will replace it. Continue?`)) {
+                    return;
+                }
+            }
+
             // Convert stopIndexes to stop IDs for saving to database
             const stopIds = editingRoute.stopIndexes
                 .map(idx => stops[idx]?.id.value)
@@ -128,20 +140,26 @@ export default function RouteContentDetail() {
             if (selectedRoute?.mode === 'new') {
                 await routesApi.create(apiData);
 
-                dispatch(RouteActions.updateRoute({
-                    index: selectedRoute.routeIndex!,
-                    route: {
-                        id: { value: data.route_id, error: false },
-                        name: { value: data.route_short_name, error: false },
-                        routeType: Number(data.route_type),
-                        color: data.route_color,
-                        stopIndexes: editingRoute.stopIndexes,
-                        stopIds: stopIds,
-                        path: editingRoute.path,
-                        edit: false,
-                        isNew: false
-                    }
-                }));
+                const savedRoute = {
+                    id: { value: data.route_id, error: false },
+                    name: { value: data.route_short_name, error: false },
+                    routeType: Number(data.route_type),
+                    color: data.route_color,
+                    stopIndexes: editingRoute.stopIndexes,
+                    stopIds: stopIds,
+                    path: editingRoute.path,
+                    edit: false,
+                    isNew: false
+                };
+                // A replaced route keeps its place in the list; the new route's placeholder
+                // (appended last, so no other route moves) is dropped
+                const replacedIndex = routes.findIndex((r, i) => i !== selectedRoute.routeIndex && r.id.value === data.route_id);
+                if (replacedIndex >= 0) {
+                    dispatch(RouteActions.updateRoute({ index: replacedIndex, route: savedRoute }));
+                    dispatch(RouteActions.removeRoute(selectedRoute.routeIndex!));
+                } else {
+                    dispatch(RouteActions.updateRoute({ index: selectedRoute.routeIndex!, route: savedRoute }));
+                }
             } else {
                 await routesApi.update(data.route_id, apiData);
 
