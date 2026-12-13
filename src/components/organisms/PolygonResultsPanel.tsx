@@ -18,8 +18,10 @@ import {
     runStationPlan,
 } from '../../services/stationPlanRunner';
 import type { PlanRunResult } from '../../services/stationPlanRunner';
-import { stopsApi, routesApi } from '../../services/api';
+import { errorReason, stopsApi, routesApi } from '../../services/api';
 import { PLAN_ROUTE_COLOR, planHasRoute, planRouteDefaults, planStopLabels, savePlan } from '../../services/planSave';
+import type { PlanStopLabel } from '../../services/planSave';
+import ErrorMessage from '../molecules/ErrorMessage';
 import { routeIdInUse } from '../../services/uniqueIds';
 import type { Route } from '../../types';
 import RouteStopBySIC from '../molecules/RouteStopBySIC';
@@ -357,40 +359,64 @@ export default function PolygonResultsPanel() {
     const routeName = routeNameInput ?? routeDefaults.name;
     const routeIdTaken = existingRouteIds.includes(routeId);
 
+    const [saveError, setSaveError] = useState<string | null>(null);
+    /**
+     * A save of this plan that failed part-way: the stop labels it used and how
+     * many stops it saved. Saving again continues from there with the same ids,
+     * so no stop is saved twice. A new or cleared plan starts over.
+     */
+    const [partialSave, setPartialSave] = useState<{ stations: PlannedStation[], labels: PlanStopLabel[], saved: number } | null>(null);
+    useEffect(() => {
+        setSaveError(null);
+    }, [plannedStations]);
+
     const handleSaveAllStops = async () => {
         setSaving(true);
+        setSaveError(null);
         const existingStopCount = stops.length;
+        const resume = partialSave?.stations === plannedStations ? partialSave : null;
+        const stopLabels = resume?.labels
+            ?? planStopLabels(idPrefix, namePrefix, plannedStations.length, stops.map(s => s.id.value));
+        const alreadySaved = resume?.saved ?? 0;
+        let savedNow = 0;
+        const route = saveRoute ? { id: routeId, name: routeName } : null;
+        const withRoute = planHasRoute({ stations: plannedStations, routePath: stationPlanRoutePath, route });
 
         try {
-            const route = saveRoute ? { id: routeId, name: routeName } : null;
             // Saving under an existing route id replaces that route: ask first, before anything is saved
-            if (planHasRoute({ stations: plannedStations, routePath: stationPlanRoutePath, route })
+            if (withRoute
                 && await routeIdInUse(routeId, existingRouteIds, routesApi.getById)
                 && !window.confirm(`A route with ID "${routeId}" already exists in this project. Saving will replace it. Continue?`)) {
                 return;
             }
 
             // Stops first (each added to Redux as it is saved), then the route linking them
-            const stopLabels = planStopLabels(idPrefix, namePrefix, plannedStations.length, stops.map(s => s.id.value));
             const saved = await savePlan(
                 {
                     stations: plannedStations,
                     routePath: stationPlanRoutePath,
                     stopLabels,
                     route,
+                    alreadySaved,
                 },
                 { createStop: stopsApi.create, createRoute: routesApi.create },
-                stop => dispatch(StopActions.addStop(stop)),
+                stop => {
+                    dispatch(StopActions.addStop(stop));
+                    savedNow++;
+                },
             );
 
             if (saved.route) {
+                // Stops saved by an earlier attempt are already in the list; this attempt's were appended
+                const stopIndexOf = new Map(stops.map((s, i) => [s.id.value, i]));
                 const route: Route = {
                     id: { value: saved.route.route_id, error: false },
                     name: { value: saved.route.route_short_name, error: false },
                     routeType: saved.route.route_type,
                     color: PLAN_ROUTE_COLOR,
-                    // The new stops were appended after the existing ones
-                    stopIndexes: saved.stops.map((_, i) => existingStopCount + i),
+                    stopIndexes: saved.stops
+                        .map((s, i) => (i < alreadySaved ? stopIndexOf.get(s.id.value) ?? -1 : existingStopCount + i - alreadySaved))
+                        .filter(i => i >= 0),
                     stopIds: saved.route.route_stop_ids ?? [],
                     path: saved.route.route_path ?? [],
                     edit: false,
@@ -405,9 +431,22 @@ export default function PolygonResultsPanel() {
             // The next plan gets fresh defaults
             setRouteIdInput(null);
             setRouteNameInput(null);
+            setPartialSave(null);
             dispatch(clearStationPlan());
         } catch (err) {
             console.error('Failed to save stations:', err);
+            // Keep the plan (it is only cleared on success) and remember what was saved
+            const total = plannedStations.length;
+            const savedStops = alreadySaved + savedNow;
+            setPartialSave(savedStops > 0 ? { stations: plannedStations, labels: stopLabels, saved: savedStops } : null);
+            const reason = errorReason(err);
+            setSaveError(
+                savedStops === total && withRoute
+                    ? `All ${total} stops were saved, but the route couldn't be saved: ${reason}. The plan is kept — save again to retry the route.`
+                    : savedStops > 0
+                        ? `Saved ${savedStops} of ${total} stops, then saving failed: ${reason}. The plan is kept — save again to continue where it stopped.`
+                        : `Couldn't save the plan: ${reason}. The plan is kept — try saving again.`,
+            );
         } finally {
             setSaving(false);
         }
@@ -783,6 +822,7 @@ export default function PolygonResultsPanel() {
                                         clear
                                     </button>
                                 </div>
+                                <ErrorMessage message={saveError} className="mt-2" />
                             </div>
                         )}
                     </div>

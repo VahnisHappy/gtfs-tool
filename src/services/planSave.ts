@@ -88,6 +88,11 @@ export type PlanSaveInput = {
     stopLabels: readonly PlanStopLabel[];
     /** null: save the stops only */
     route: { id: string; name: string } | null;
+    /**
+     * Resuming a save that failed part-way: the first `alreadySaved` stops
+     * (with these same labels) were saved before, and are not sent again.
+     */
+    alreadySaved?: number;
 };
 
 export type PlanSaveApi = {
@@ -134,8 +139,10 @@ export function planHasRoute(input: Pick<PlanSaveInput, 'stations' | 'routePath'
 }
 
 /**
- * Save the stops one by one (onStopSaved after each), then the route.
- * Rejects with the API error of the first request that fails.
+ * Save the stops one by one (onStopSaved after each newly saved one), then
+ * the route. Rejects with the API error of the first request that fails; the
+ * stops saved up to then are the ones onStopSaved reported, and a retry with
+ * alreadySaved set to their count (and the same labels) continues from there.
  */
 export async function savePlan(
     input: PlanSaveInput,
@@ -145,18 +152,21 @@ export async function savePlan(
     if (input.stopLabels.length !== input.stations.length) {
         throw new Error(`savePlan: ${input.stopLabels.length} stop labels for ${input.stations.length} stations`);
     }
+    const alreadySaved = input.alreadySaved ?? 0;
     const stops: Stop[] = [];
     for (let i = 0; i < input.stations.length; i++) {
         const payload = planStopPayload(input.stations[i], input.stopLabels[i]);
-        await api.createStop(payload);
         const stop: Stop = {
             id: { value: payload.stop_id, error: undefined },
             name: { value: payload.stop_name, error: undefined },
             lat: payload.stop_lat,
             lng: payload.stop_lon,
         };
+        if (i >= alreadySaved) {
+            await api.createStop(payload);
+            onStopSaved?.(stop, i);
+        }
         stops.push(stop);
-        onStopSaved?.(stop, i);
     }
 
     let route: CreateRoutePayload | null = null;

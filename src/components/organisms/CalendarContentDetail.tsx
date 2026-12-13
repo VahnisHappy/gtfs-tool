@@ -10,7 +10,8 @@ import CancelSaveButton from "../molecules/CancelSaveButton";
 import { CalendarActions } from "../../store/actions";
 import FormInput from "../molecules/FormInput";
 import ExceptionSection from "../molecules/ExceptionSection";
-import { calendarsApi, calendarDatesApi } from "../../services/api";
+import { calendarsApi, calendarDatesApi, errorReason } from "../../services/api";
+import ErrorMessage from "../molecules/ErrorMessage";
 
 interface CalendarFormData {
     service_id: string;
@@ -31,6 +32,11 @@ export default function CalendarContentDetail() {
     const selectedCalendar = useSelector((state: RootState) => state.appState.selectedCalendar)
     const calendars = useSelector((state: RootState) => state.calendarState.data)
     const [exceptions, setExceptions] = useState<ExceptionDate[]>([])
+    const [saveError, setSaveError] = useState<string | null>(null)
+    // An error belongs to the calendar it was shown for
+    useEffect(() => {
+        setSaveError(null)
+    }, [isOpen, selectedCalendar])
 
     const methods = useForm<CalendarFormData>({
         defaultValues: {
@@ -123,6 +129,7 @@ export default function CalendarContentDetail() {
     }
 
     const onSubmit = async (data: CalendarFormData) => {
+        setSaveError(null);
         try {
             // Format dates from YYYY-MM-DD to YYYYMMDD for GTFS
             const formatDate = (dateStr: string) => dateStr.replace(/-/g, '');
@@ -209,6 +216,8 @@ export default function CalendarContentDetail() {
             dispatch(closeCalendarDetail());
         } catch (error) {
             console.error('Failed to save calendar:', error);
+            // The panel stays open with the user's values; saving again is safe (the API replaces what was saved)
+            setSaveError(`Couldn't save the calendar: ${errorReason(error)}. Your changes are still here — try saving again.`);
         }
     }
 
@@ -343,6 +352,8 @@ export default function CalendarContentDetail() {
                                 onTypeChange={handleExceptionTypeChange}
                             />
                         </div>
+
+                        <ErrorMessage message={saveError} className="mx-4" />
 
                         <CancelSaveButton
                             onCancel={handleCancel}

@@ -22,6 +22,20 @@ export class ApiError extends Error {
 }
 
 /**
+ * A short, user-facing reason for a failed request: the server's message for
+ * an API error, "network error" when the server could not be reached.
+ */
+export function errorReason(err: unknown): string {
+  if (err instanceof ApiError) return err.message || `HTTP ${err.status}`;
+  // fetch rejects with a TypeError when the server can't be reached ("Failed to fetch" / "Load failed" / "NetworkError…")
+  if (err instanceof TypeError && /fetch|network|load failed/i.test(err.message)) {
+    return 'network error — check the connection and that the server is running';
+  }
+  if (err instanceof Error && err.message) return err.message;
+  return 'unknown error';
+}
+
+/**
  * Wrapper around fetch that automatically attaches JWT Authorization header.
  */
 async function authFetch(url: string, init?: RequestInit): Promise<Response> {

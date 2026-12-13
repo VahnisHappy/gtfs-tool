@@ -104,6 +104,31 @@ describe('planner save → reload → trip', () => {
             .rejects.toThrow('HTTP 500');
     });
 
+    it('a save that failed part-way resumes without saving a stop twice', async () => {
+        const { db, api } = fakeBackend();
+        let calls = 0;
+        const flaky: PlanSaveApi = {
+            ...api,
+            createStop: async payload => {
+                if (++calls === 3) throw new Error('HTTP 503');
+                await api.createStop(payload);
+            },
+        };
+        const input = { stations, routePath: path, stopLabels: labels, route: { id: 'route_007', name: 'Route 7' } };
+
+        let saved = 0;
+        await expect(savePlan(input, flaky, () => { saved++; })).rejects.toThrow('HTTP 503');
+        expect(saved).toBe(2);
+        expect(db.routes).toHaveLength(0);
+
+        const reported: string[] = [];
+        const result = await savePlan({ ...input, alreadySaved: saved }, flaky, stop => reported.push(stop.id.value));
+        expect(reported).toEqual(['station_004']);
+        expect(db.stops.map(s => s.stop_id)).toEqual(['station_002', 'station_003', 'station_004']);
+        expect(db.routes[0].route_stop_ids).toEqual(['station_002', 'station_003', 'station_004']);
+        expect(result.stops.map(s => s.id.value)).toEqual(['station_002', 'station_003', 'station_004']);
+    });
+
     it('stationRoutePath runs from the first to the last station along the path', () => {
         expect(stationRoutePath(stations, path)).toEqual(path.slice(1, 9));
     });

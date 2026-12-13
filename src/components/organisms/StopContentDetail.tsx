@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState } from '../../store';
 import { closeStopDetail } from '../../store/slices/appSlice';
@@ -6,7 +6,8 @@ import type { Stop } from '../../types';
 import { StopActions } from '../../store/actions';
 import StopOptional from '../molecules/StopOptional';
 import CancelSaveButton from '../molecules/CancelSaveButton';
-import { stopsApi } from '../../services/api';
+import { errorReason, stopsApi } from '../../services/api';
+import ErrorMessage from '../molecules/ErrorMessage';
 import { roundCoord } from '../../factory';
 import { FormProvider, useForm } from 'react-hook-form';
 import FormInput from '../molecules/FormInput';
@@ -48,7 +49,14 @@ export default function StopContentDetail() {
 
   const { handleSubmit, reset, watch, setValue } = methods;
 
-  const watchedName = watch("stop_name"); 
+  const watchedName = watch("stop_name");
+
+  const [saveError, setSaveError] = useState<string | null>(null);
+  // An error belongs to the stop it was shown for
+  const selectedStopKey = selectedStop ? `${selectedStop.mode}:${selectedStop.stopIndex ?? ''}` : null;
+  useEffect(() => {
+    setSaveError(null);
+  }, [isOpen, selectedStopKey]);
 
   useEffect(() => {
     if (selectedStop) {
@@ -86,6 +94,7 @@ export default function StopContentDetail() {
   }, [selectedStop?.lat, selectedStop?.lng, setValue]);
 
   const onSubmit = async (data: StopFormData) => {
+    setSaveError(null);
     try {
       // Clean up the payload: convert string select values to numbers, strip empty optionals
       const cleanData = {
@@ -143,6 +152,8 @@ export default function StopContentDetail() {
       dispatch(closeStopDetail());
     } catch (error) {
       console.error(error);
+      // The panel stays open with the user's values, so saving can be retried
+      setSaveError(`Couldn't save the stop: ${errorReason(error)}. Your changes are still here — try saving again.`);
     }
   };
 
@@ -201,6 +212,8 @@ export default function StopContentDetail() {
 
             <StopOptional />
           </div>
+
+          <ErrorMessage message={saveError} className="mx-4" />
 
           <CancelSaveButton
             onCancel={handleCancel}
