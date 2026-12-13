@@ -16,6 +16,7 @@
   --glass-rule: #d1d5db;               /* section rules (gray-300) */
   --glass-divider: rgb(0 0 0 / 0.05);  /* list row dividers */
   --glass-hover: rgb(255 255 255 / 0.5);
+  --glass-scrollbar: rgb(0 0 0 / 0.25);
   --ink: #111827;                      /* gray-900 */
   --ink-soft: #374151;                 /* gray-700 */
   --ink-muted: #4b5563;                /* gray-600 */
@@ -30,6 +31,7 @@
   --glass-rule: rgb(255 255 255 / 0.15);
   --glass-divider: rgb(255 255 255 / 0.08);
   --glass-hover: rgb(255 255 255 / 0.08);
+  --glass-scrollbar: rgb(255 255 255 / 0.3);
   --ink: #f9fafb;                      /* gray-50 */
   --ink-soft: #e5e7eb;                 /* gray-200 */
   --ink-muted: #d1d5db;                /* gray-300 */
@@ -45,6 +47,7 @@
   --color-glass-rule: var(--glass-rule);
   --color-glass-divider: var(--glass-divider);
   --color-glass-hover: var(--glass-hover);
+  --color-glass-scrollbar: var(--glass-scrollbar);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-ink-muted: var(--ink-muted);

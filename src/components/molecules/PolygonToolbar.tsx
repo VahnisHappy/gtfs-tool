@@ -12,11 +12,11 @@ export default function PolygonToolbar() {
     const canClose = polygonVertices.length >= 3;
 
     return (
-        <div className="relative">
+        <div className="relative w-full">
             <button
                 onClick={() => !isPolygonMode && dispatch(enterPolygonMode())}
                 className={
-                    `flex items-center gap-2 px-2 py-2 text-sm font-medium rounded-md transition-colors ` +
+                    `flex w-full items-center justify-center gap-2 px-2 py-2 text-sm font-medium rounded-md transition-colors ` +
                     (isPolygonMode
                         ? 'bg-[#f0691a] border-[#f0691a] text-white cursor-default'
                         : 'bg-[#ff7a2f] border-gray-200 text-white hover:bg-[#f0691a]')

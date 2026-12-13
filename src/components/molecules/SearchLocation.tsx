@@ -1,6 +1,7 @@
 import { useRef, useState, useCallback } from 'react'
 import { geoApi } from '../../services/api'
 import type { GeocodingResult } from '../../services/api'
+import { GLASS_FILL, GLASS_FRAME } from '../atoms/glass'
 
 export type SearchLocationProps = {
   map: mapboxgl.Map | null
@@ -84,7 +85,7 @@ export default function SearchLocation({
             setIsOpen(true)
             setTimeout(() => inputRef.current?.focus(), 100)
           }}
-          className="bg-white hover:bg-gray-50 text-gray-700 p-1 rounded-md shadow-lg transition-colors"
+          className={`${GLASS_FRAME} ${GLASS_FILL} p-1 text-ink-soft transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge`}
           aria-label="Open search"
           title="Search location"
         >
@@ -93,10 +94,10 @@ export default function SearchLocation({
           </svg>
         </button>
       ) : (
-        <div className="bg-white rounded-md shadow-lg" style={{ minWidth: '320px' }}>
+        <div className={`${GLASS_FRAME} ${GLASS_FILL} min-w-80 overflow-hidden`}>
           <div className="flex items-center gap-1 p-1.5">
             {/* Search icon */}
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="#9ca3af" viewBox="0 0 256 256" className="flex-shrink-0 ml-1">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256" className="flex-shrink-0 ml-1 text-ink-muted">
               <path d="M232.49,215.51,185,168a92.12,92.12,0,1,0-17,17l47.53,47.54a12,12,0,0,0,17-17ZM44,112a68,68,0,1,1,68,68A68.07,68.07,0,0,1,44,112Z"></path>
             </svg>
             <input
@@ -106,10 +107,10 @@ export default function SearchLocation({
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={placeholder}
-              className="flex-1 px-2 py-1.5 text-sm text-gray-800 bg-transparent border-none outline-none"
+              className="flex-1 px-2 py-1.5 text-sm text-ink placeholder:text-ink-muted bg-transparent border-none outline-none"
             />
             {loading && (
-              <svg className="animate-spin h-4 w-4 text-gray-400 flex-shrink-0" viewBox="0 0 24 24">
+              <svg className="animate-spin h-4 w-4 text-ink-muted flex-shrink-0" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
               </svg>
@@ -121,7 +122,7 @@ export default function SearchLocation({
                 setResults([])
                 setError(null)
               }}
-              className="hover:bg-gray-100 text-gray-600 px-2 py-1.5 rounded transition-colors flex-shrink-0"
+              className="text-ink-soft hover:bg-glass-hover hover:text-ink px-2 py-1.5 rounded-lg transition-colors flex-shrink-0"
               aria-label="Close search"
               title="Close"
             >
@@ -133,20 +134,20 @@ export default function SearchLocation({
 
           {/* Results dropdown */}
           {(results.length > 0 || error) && (
-            <div className="border-t border-gray-100 max-h-[300px] overflow-y-auto">
+            <div className="border-t border-glass-divider max-h-[300px] overflow-y-auto">
               {error && (
-                <div className="px-3 py-2 text-sm text-gray-500">{error}</div>
+                <div className="px-3 py-2 text-sm text-ink-muted">{error}</div>
               )}
               {results.map((r) => (
                 <button
                   key={r.place_id}
                   onClick={() => handleSelect(r)}
-                  className="w-full text-left px-3 py-2 hover:bg-gray-50 transition-colors"
+                  className="w-full text-left px-3 py-2 hover:bg-glass-hover transition-colors"
                 >
-                  <div className="text-sm font-medium text-gray-800 truncate">
+                  <div className="text-sm font-medium text-ink truncate">
                     {r.display_name.split(',')[0]}
                   </div>
-                  <div className="text-xs text-gray-500 truncate mt-0.5">
+                  <div className="text-xs text-ink-muted truncate mt-0.5">
                     {r.display_name}
                   </div>
                 </button>

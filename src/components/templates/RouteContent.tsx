@@ -4,10 +4,12 @@ import { openRouteDetail } from "../../store/slices/appSlice"
 import { RouteActions, AppActions } from "../../store/actions"
 import ButtonAction from "../atoms/ButtonAction"
 import RouteContentDetail from "../organisms/RouteContentDetail"
-import { useRef, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import EditDeleteButton from "../molecules/EditDeleteButton"
 import RouteCard from "../molecules/RouteCard"
+import ScrollArea from "../molecules/ScrollArea"
 import { ApiError, routesApi } from "../../services/api"
+import { indexesSortedById } from "../../services/naturalSort"
 
 export default function RouteContent() {
     const routes = useSelector((state: RootState) => state.routeState.data)
@@ -16,6 +18,7 @@ export default function RouteContent() {
     const [selectedRouteIndex, setSelectedRouteIndex] = useState<number | null>(null);
     const selectedRoute = useSelector((state: RootState) => state.appState.selectedRoute);
     const routeListRef = useRef<HTMLDivElement>(null);
+    const displayOrder = useMemo(() => indexesSortedById(routes, r => r.id.value), [routes]);
 
     const handleNewRoute = () => {
         setSelectedRouteIndex(null)
@@ -70,37 +73,38 @@ export default function RouteContent() {
     }
 
     return (
-        <div className="flex h-full min-h-0 w-full">
-            <div 
-                className="flex-1 flex flex-col min-h-0 transition-all duration-300 ease-in-out h-full"
+        <div className="flex min-h-0 w-full flex-1">
+            <div
+                className="flex-1 flex flex-col min-h-0 transition-all duration-300 ease-in-out"
                 ref={routeListRef}
             >
-                <div className="flex items-center gap-2 justify-end pb-2 border-b border-glass-rule">
+                <div className="flex shrink-0 items-center gap-2 justify-end pb-2 border-b border-glass-rule">
                         <ButtonAction label="new route" onClick={handleNewRoute} />
                 </div>
-                <div className="flex-1 min-h-0 overflow-y-auto">
-                    <div className="py-2 flex justify-between">
-                        <h3 className="font-semibold">route list ({routes.length})</h3>
-                         <EditDeleteButton onEdit={handEditRoute} onDelete={handleDelteRoute} disabled={selectedRouteIndex === null} isEditing={selectedRoute?.mode === 'edit'} />
-                    </div>
+                <div className="shrink-0 py-2 flex justify-between">
+                    <h3 className="font-semibold">route list ({routes.length})</h3>
+                     <EditDeleteButton onEdit={handEditRoute} onDelete={handleDelteRoute} disabled={selectedRouteIndex === null} isEditing={selectedRoute?.mode === 'edit'} />
+                </div>
+                <ScrollArea>
                     {routes.length === 0 ? (
                         <p className="text-ink-muted text-sm px-4 py-4 text-center">no route created yet. click "new route" and select at least 2 stops to add one.</p>
                     ) : (
                         <ul className="space-y-0">
-                            {routes.map((route) => (
+                            {/* Sorted by ID for display; each card keeps its position in the route list */}
+                            {displayOrder.map(index => (
                                 <RouteCard
-                                    key={routes.indexOf(route)}
-                                    route={route}
-                                    index={routes.indexOf(route)}
-                                    isSelected={selectedRouteIndex === routes.indexOf(route)}
+                                    key={index}
+                                    route={routes[index]}
+                                    index={index}
+                                    isSelected={selectedRouteIndex === index}
                                     onSelect={() => {
-                                        setSelectedRouteIndex(prevIndex => prevIndex === routes.indexOf(route) ? null : routes.indexOf(route));
+                                        setSelectedRouteIndex(prevIndex => prevIndex === index ? null : index);
                                     }}
                                 />
                             ))}
                         </ul>
                     )}
-                </div>
+                </ScrollArea>
             </div>
             <RouteContentDetail />
         </div>

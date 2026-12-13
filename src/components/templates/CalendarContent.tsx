@@ -2,10 +2,12 @@ import { useDispatch, useSelector } from "react-redux"
 import type { RootState } from "../../store"
 import ButtonAction from "../atoms/ButtonAction"
 import { openCalendarDetail } from "../../store/slices/appSlice"
-import { useRef, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import CalendarContentDetail from "../organisms/CalendarContentDetail"
 import EditDeleteButton from "../molecules/EditDeleteButton"
 import CalendarCard from "../molecules/CalendarCard"
+import ScrollArea from "../molecules/ScrollArea"
+import { indexesSortedById } from "../../services/naturalSort"
 import { CalendarActions } from "../../store/actions"
 import { calendarsApi, calendarDatesApi } from "../../services/api"
 import { createCalendar } from "../../factory"
@@ -17,6 +19,7 @@ export default function CalendarContent() {
     const [selectedCalendarIndex, setSelectedCalendarIndex] = useState<number | null>(null)
     const selectedCalendar = useSelector((state: RootState) => state.appState.selectedCalendar)
     const calendarListRef = useRef<HTMLDivElement>(null)
+    const displayOrder = useMemo(() => indexesSortedById(calendars, c => c.id.value), [calendars])
 
     const handleNewCalendar = () => {
         // Add placeholder calendar to Redux
@@ -67,35 +70,36 @@ export default function CalendarContent() {
     }
 
     return (
-        <div className="flex h-full min-h-0 w-full">
-            <div 
-                className="flex-1 flex flex-col min-h-0 transition-all duration-300 ease-in-out h-full"
+        <div className="flex min-h-0 w-full flex-1">
+            <div
+                className="flex-1 flex flex-col min-h-0 transition-all duration-300 ease-in-out"
                 ref={calendarListRef}
             >
-            <div className="flex-1 flex flex-col min-h-0 transition-all duration-300 ease-in-out h-full">
-                    <div className="flex items-center gap-2 justify-end pb-2 border-b border-glass-rule">
+            <div className="flex-1 flex flex-col min-h-0 transition-all duration-300 ease-in-out">
+                    <div className="flex shrink-0 items-center gap-2 justify-end pb-2 border-b border-glass-rule">
                         <ButtonAction label="new schedule" onClick={handleNewCalendar} />
                     </div>
-                <div className="flex-1 min-h-0 overflow-y-auto">
-                    <div className="py-2 flex justify-between">
-                        <h3 className="font-semibold">calendar list ({calendars.length})</h3>
-                        <EditDeleteButton onEdit={handEditCalendar} onDelete={handleDeleteCalendar} disabled={selectedCalendarIndex === null} isEditing={selectedCalendar?.mode === 'edit'} />
-                    </div>
+                <div className="shrink-0 py-2 flex justify-between">
+                    <h3 className="font-semibold">calendar list ({calendars.length})</h3>
+                    <EditDeleteButton onEdit={handEditCalendar} onDelete={handleDeleteCalendar} disabled={selectedCalendarIndex === null} isEditing={selectedCalendar?.mode === 'edit'} />
+                </div>
+                <ScrollArea>
                         {calendars.length === 0 ? (
                             <p className="text-ink-muted text-sm px-4 py-4 text-center">no calendars yet. click "new schedule" to create one.</p>
                         ) : (
                             <ul className="space-y-0">
-                                {calendars.map((calendar, index) => (
+                                {/* Sorted by service ID for display; each card keeps its position in the calendar list */}
+                                {displayOrder.map(index => (
                                     <CalendarCard
                                         key={index}
-                                        calendar={calendar}
+                                        calendar={calendars[index]}
                                         isSelected={selectedCalendarIndex === index}
                                         onSelect={() => handleSelectCalendar(index)}
                                     />
                                 ))}
                             </ul>
                         )}
-                </div>
+                </ScrollArea>
             </div>
         </div>
            <CalendarContentDetail />

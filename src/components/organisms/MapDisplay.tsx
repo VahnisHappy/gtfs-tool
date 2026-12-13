@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react"
 import 'mapbox-gl/dist/mapbox-gl.css'
 import SearchLocation from "../molecules/SearchLocation"
 import { MAP_STYLES } from "../../data"
+import { GLASS_FILL, GLASS_FRAME } from "../atoms/glass"
 
 export type MapDisplayProps = {
     data?: MapData,
@@ -66,8 +67,10 @@ export default function MapDisplay(props: MapDisplayProps) {
     }, [props.stops])
 
     return (
-        // The zoom control sits 45 px down, below the search button (both top-right)
-        <div className="w-full h-screen relative overflow-hidden [&_.mapboxgl-ctrl-top-right_.mapboxgl-ctrl-group]:mt-[45px]">
+        // The zoom control (Mapbox's .mapboxgl-ctrl-group) sits 45 px down, below the search
+        // button (both top-right), in the glass style. Mapbox's stylesheet is unlayered, so it
+        // wins over Tailwind's layered utilities: the properties it sets need `!`.
+        <div className="w-full h-screen relative overflow-hidden [&_.mapboxgl-ctrl-top-right_.mapboxgl-ctrl-group]:mt-[45px]! [&_.mapboxgl-ctrl-group]:overflow-hidden [&_.mapboxgl-ctrl-group]:rounded-xl! [&_.mapboxgl-ctrl-group]:border [&_.mapboxgl-ctrl-group]:border-glass-border [&_.mapboxgl-ctrl-group]:bg-glass! [&_.mapboxgl-ctrl-group]:shadow-lg! [&_.mapboxgl-ctrl-group]:backdrop-blur-xl dark:[&_.mapboxgl-ctrl-icon]:invert">
             <Mapbox
                 id="default"
                 mapboxAccessToken={accessToken}
@@ -91,15 +94,15 @@ export default function MapDisplay(props: MapDisplayProps) {
 
             {/* Map style selector */}
             {/* Centred in the map area right of the floating editor panel (12 + 320 + 12 px), so the panel never covers it */}
-            <div className="absolute top-3 left-[calc(50%+172px)] z-10 flex -translate-x-1/2 gap-1 bg-white rounded-lg border border-gray-200 p-1 shadow-lg">
+            <div className={`absolute top-3 left-[calc(50%+172px)] z-10 flex -translate-x-1/2 gap-1 p-1 ${GLASS_FRAME} ${GLASS_FILL}`}>
                 {MAP_STYLES.map((style) => (
                     <button
                         key={style.id}
                         onClick={() => dispatch(MapActions.actions.setMapStyle(style.id))}
                         title={style.label}
-                        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${mapStyle === style.id
-                            ? 'bg-[#00A8E8] text-white'
-                            : 'text-gray-600 hover:bg-gray-100'
+                        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge ${mapStyle === style.id
+                            ? 'bg-accent text-accent-ink'
+                            : 'text-ink-soft hover:bg-glass-hover hover:text-ink'
                             }`}
                     >
                         {style.label === 'streets' && (

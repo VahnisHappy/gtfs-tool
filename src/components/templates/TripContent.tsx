@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../../store";
 import { openTripDetail } from "../../store/slices/appSlice";
@@ -7,6 +7,8 @@ import ButtonAction from "../atoms/ButtonAction";
 import TripContentDetail from "../organisms/TripContentDetail";
 import TripCard from "../molecules/TripCard";
 import { useDeleteTripMutation } from "../../services/gtfsApi";
+import ScrollArea from "../molecules/ScrollArea";
+import { indexesSortedById } from "../../services/naturalSort";
 
 export default function TripContent() {
     const trips = useSelector((state: RootState) => state.tripState.data);
@@ -18,6 +20,7 @@ export default function TripContent() {
     const [selectedTrip, setSelectedTrip] = useState<number | null>(null);
     const selectedTripDetail = useSelector((state: RootState) => state.appState.selectedTrip);
     const [deleteTrip] = useDeleteTripMutation();
+    const displayOrder = useMemo(() => indexesSortedById(trips, t => t.id.value), [trips]);
     
     const handleNewTrip = () => {
         setSelectedTrip(null);
@@ -55,23 +58,24 @@ export default function TripContent() {
     }
 
     return (
-        <div className="flex h-full min-h-0 w-full">
-            <div className="flex-1 flex flex-col min-h-0 transition-all duration-300 ease-in-out h-full">
-                <div  className="flex items-center justify-end pb-2 border-b border-glass-rule">
+        <div className="flex min-h-0 w-full flex-1">
+            <div className="flex-1 flex flex-col min-h-0 transition-all duration-300 ease-in-out">
+                <div  className="flex shrink-0 items-center justify-end pb-2 border-b border-glass-rule">
                     <ButtonAction label="new trip" onClick={handleNewTrip} />
                 </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto">
-                <div className="py-2 flex justify-between">
-                    <h3 className="font-semibold">trip list ({trips.length})</h3>
-                    <EditDeleteButton onEdit={handleEditTrip} onDelete={handleDeleteTrip} disabled={selectedTrip === null} isEditing={selectedTripDetail?.mode === 'edit'} />
-                </div>
-                
+            <div className="shrink-0 py-2 flex justify-between">
+                <h3 className="font-semibold">trip list ({trips.length})</h3>
+                <EditDeleteButton onEdit={handleEditTrip} onDelete={handleDeleteTrip} disabled={selectedTrip === null} isEditing={selectedTripDetail?.mode === 'edit'} />
+            </div>
+            <ScrollArea>
                     {trips.length === 0 ? (
                         <p className="text-ink-muted text-sm px-4 py-4 text-center">no trips available. click "new trip" to create one.</p>
                     ) : (
                         <ul className="space-y-0">
-                        {trips.map((trip, index) => {
+                        {/* Sorted by trip ID for display; each card keeps its position in the trip list */}
+                        {displayOrder.map(index => {
+                            const trip = trips[index];
                             const routeName = trip.route.value !== null ? routes[trip.route.value]?.id.value : undefined;
                             const calendarId = trip.calendar.value !== null ? calendars[trip.calendar.value]?.id.value : undefined;
                             
@@ -87,8 +91,8 @@ export default function TripContent() {
                             );
                         })}
                     </ul>
-                    )} 
-            </div>
+                    )}
+            </ScrollArea>
             </div>
             <TripContentDetail />
         </div>

@@ -1,5 +1,5 @@
 import { useDispatch, useSelector } from "react-redux";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import type { RootState } from "../../store";
 import { openStopDetail } from "../../store/slices/appSlice";
 import { StopActions, MapActions, RouteActions } from "../../store/actions";
@@ -9,6 +9,8 @@ import EditDeleteButton from "../molecules/EditDeleteButton";
 import StopCard from "../molecules/StopCard";
 import { stopsApi, ApiError } from "../../services/api";
 import PolygonToolbar from "../molecules/PolygonToolbar";
+import ScrollArea from "../molecules/ScrollArea";
+import { indexesSortedById } from "../../services/naturalSort";
 
 export default function StopContent() {
     const stops = useSelector((state: RootState) => state.stopState.data);
@@ -17,7 +19,7 @@ export default function StopContent() {
     const selectedStop = useSelector((state: RootState) => state.appState.selectedStop);
     const dispatch = useDispatch();
     const stopListRef = useRef<HTMLDivElement>(null);
-
+    const displayOrder = useMemo(() => indexesSortedById(stops, s => s.id.value), [stops]);
 
     const handleNewStop = () => {
         dispatch(StopActions.selectStop(null));
@@ -105,28 +107,29 @@ export default function StopContent() {
 
     return ( // TODO Can search stops by name or id (searchbox)
         
-        <div className="flex h-full min-h-0 w-full">
+        <div className="flex min-h-0 w-full flex-1">
             <div
-                className="flex-1 flex flex-col min-h-0 transition-all duration-300 ease-in-out h-full"
+                className="flex-1 flex flex-col min-h-0 transition-all duration-300 ease-in-out"
                 ref={stopListRef}
             >
-                <div className="flex items-end justify-end flex-row gap-2 pb-2 border-b border-glass-rule">
+                <div className="grid shrink-0 grid-cols-2 gap-2 pb-2 border-b border-glass-rule">
                     <PolygonToolbar />
-                    <ButtonAction label="new stop" onClick={handleNewStop} />
+                    <ButtonAction label="new stop" onClick={handleNewStop} fullWidth />
                 </div>
-                <div className="flex-1 min-h-0 overflow-y-auto">
-                    <div className="py-2 flex justify-between">
-                        <h3 className="font-semibold">stop list ({stops.length})</h3>
-                            <EditDeleteButton onEdit={handleEditStop} onDelete={handleDeleteStop} disabled={selectedStopIndex === null} isEditing={selectedStop?.mode === 'edit'} />
-                    </div>
+                <div className="shrink-0 py-2 flex justify-between">
+                    <h3 className="font-semibold">stop list ({stops.length})</h3>
+                        <EditDeleteButton onEdit={handleEditStop} onDelete={handleDeleteStop} disabled={selectedStopIndex === null} isEditing={selectedStop?.mode === 'edit'} />
+                </div>
+                <ScrollArea>
                     {stops.length === 0 ? (
                         <p className="text-ink-muted text-sm px-4 py-4 text-center">no stops created yet. click "new stop" to add one.</p>
                     ) : (
                         <ul className="space-y-0">
-                            {stops.map((stop, index) => (
+                            {/* Sorted by ID for display; each card keeps its position in the stop list */}
+                            {displayOrder.map(index => (
                                 <StopCard
-                                    key={stop.id.value}
-                                    stop={stop}
+                                    key={stops[index].id.value || `new-${index}`}
+                                    stop={stops[index]}
                                     index={index}
                                     isSelected={selectedStopIndex === index}
                                     onSelect={() => handleSelectStop(index)}
@@ -134,7 +137,7 @@ export default function StopContent() {
                             ))}
                         </ul>
                     )}
-                </div>
+                </ScrollArea>
             </div>
             <StopContentDetail />
         </div>
