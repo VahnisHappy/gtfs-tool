@@ -1,6 +1,5 @@
 import { Outlet, useLocation } from 'react-router-dom';
 import { useState, useRef, useEffect } from 'react';
-import Sidebar from '../components/organisms/Sidebar';
 import useAuth from '../hooks/useAuth';
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState } from '../store';
@@ -70,9 +69,7 @@ export default function DashboardLayout() {
 
     return (
         <div className="flex h-screen">
-            {!isDashboardPage && (
-                <Sidebar disableSidebarSel={false} />
-            )}
+            {/* The editor's section tabs are in its left column (pages/Content.tsx) */}
             <div className="flex-1 flex flex-col overflow-hidden">
                 {/* Top Header Bar */}
                 {isDashboardPage && (
@@ -83,9 +80,8 @@ export default function DashboardLayout() {
                         <div className="relative" ref={profileRef}>
                             <button
                                 onClick={() => setIsProfileOpen(!isProfileOpen)}
-                                className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                                className="flex items-center gap-2 px-2 py-1.5 rounded-lg border-none w-auto hover:bg-gray-100 transition-colors"
                                 type="button"
-                                style={{ border: 'none', width: 'auto' }}
                             >
                                 {user?.picture ? (
                                     <img src={user.picture} alt="" className="w-7 h-7 rounded-full" referrerPolicy="no-referrer" />
@@ -111,9 +107,8 @@ export default function DashboardLayout() {
                                     )}
                                     <button
                                         onClick={logout}
-                                        className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 transition-colors"
+                                        className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-600 border-none rounded-none hover:bg-gray-100 transition-colors"
                                         type="button"
-                                        style={{ border: 'none', borderRadius: 0 }}
                                     >
                                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
