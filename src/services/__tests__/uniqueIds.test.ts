@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api';
-import { freeNumbers, numberedId, routeIdInUse } from '../uniqueIds';
+import { freeNumbers, numberedId, idInUse } from '../uniqueIds';
 import { planRouteDefaults, planStopLabels } from '../planSave';
 
 describe('free ids', () => {
@@ -33,19 +33,26 @@ describe('free ids', () => {
     });
 });
 
-describe('routeIdInUse', () => {
+describe('idInUse', () => {
     it('a loaded route id is in use without asking the server', async () => {
         const lookup = vi.fn();
-        expect(await routeIdInUse('route_001', ['route_001'], lookup)).toBe(true);
+        expect(await idInUse('route_001', ['route_001'], lookup)).toBe(true);
         expect(lookup).not.toHaveBeenCalled();
     });
 
     it('asks the server for ids not loaded: found → in use, 404 → free', async () => {
-        expect(await routeIdInUse('route_002', [], async () => ({ route_id: 'route_002' }))).toBe(true);
-        expect(await routeIdInUse('route_002', [], async () => { throw new ApiError(404, 'not found'); })).toBe(false);
+        expect(await idInUse('route_002', [], async () => ({ route_id: 'route_002' }))).toBe(true);
+        expect(await idInUse('route_002', [], async () => { throw new ApiError(404, 'not found'); })).toBe(false);
+    });
+
+    it('works the same for calendar service ids', async () => {
+        const lookup = vi.fn(async (id: string) => { throw new ApiError(404, `Calendar with ID "${id}" not found`); });
+        expect(await idInUse('weekday', ['weekday', 'weekend'], lookup)).toBe(true);
+        expect(await idInUse('holiday', ['weekday', 'weekend'], lookup)).toBe(false);
+        expect(lookup).toHaveBeenCalledTimes(1);
     });
 
     it('passes on other errors, since the id cannot be confirmed free', async () => {
-        await expect(routeIdInUse('route_002', [], async () => { throw new ApiError(500, 'down'); })).rejects.toThrow('down');
+        await expect(idInUse('route_002', [], async () => { throw new ApiError(500, 'down'); })).rejects.toThrow('down');
     });
 });

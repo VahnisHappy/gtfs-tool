@@ -5,7 +5,7 @@ import type { RootState } from "../../store";
 import { closeRouteDetail } from "../../store/slices/appSlice";
 import { RouteActions } from "../../store/actions";
 import { routesApi, ApiError } from "../../services/api";
-import { routeIdInUse } from "../../services/uniqueIds";
+import { idInUse } from "../../services/uniqueIds";
 import { routeTypeOptions } from "../../data";
 import RouteOptional from "../molecules/RouteOptional";
 import RouteStopsSection from "../molecules/RouteStopsSection";
@@ -115,7 +115,7 @@ export default function RouteContentDetail() {
             const originalId = selectedRoute?.mode === 'edit' ? selectedRoute.id.value : null;
             if (data.route_id !== originalId) {
                 const otherIds = routes.filter(r => !r.edit).map(r => r.id.value);
-                if (await routeIdInUse(data.route_id, otherIds, routesApi.getById)
+                if (await idInUse(data.route_id, otherIds, routesApi.getById)
                     && !window.confirm(`A route with ID "${data.route_id}" already exists in this project. Saving will replace it. Continue?`)) {
                     return;
                 }

@@ -12,6 +12,7 @@ import FormInput from "../molecules/FormInput";
 import ExceptionSection from "../molecules/ExceptionSection";
 import { calendarsApi, calendarDatesApi, errorReason } from "../../services/api";
 import ErrorMessage from "../molecules/ErrorMessage";
+import { idInUse } from "../../services/uniqueIds";
 
 interface CalendarFormData {
     service_id: string;
@@ -55,6 +56,10 @@ export default function CalendarContentDetail() {
 
     const { handleSubmit, reset, watch, setValue } = methods;
     const watchedServiceId = watch("service_id");
+    // Service IDs in use, and the one this calendar had before editing (null for a new calendar)
+    const knownServiceIds = calendars.map(c => c.id.value).filter(id => id !== '');
+    const originalServiceId = selectedCalendar?.mode === 'edit' ? selectedCalendar.id.value : null;
+    const serviceIdTaken = !!watchedServiceId && watchedServiceId !== originalServiceId && knownServiceIds.includes(watchedServiceId);
 
     useEffect(() => {
         if (selectedCalendar && selectedCalendar.mode === 'edit') {
@@ -131,6 +136,16 @@ export default function CalendarContentDetail() {
     const onSubmit = async (data: CalendarFormData) => {
         setSaveError(null);
         try {
+            // Saving a new calendar (or a calendar under a new service ID) with a service ID
+            // that is already used replaces that other calendar: ask first, before anything is saved
+            let replacing = false;
+            if (data.service_id !== originalServiceId) {
+                replacing = await idInUse(data.service_id, knownServiceIds, calendarsApi.getById);
+                if (replacing && !window.confirm(`A calendar with service ID "${data.service_id}" already exists in this project. Saving will replace it. Continue?`)) {
+                    return;
+                }
+            }
+
             // Format dates from YYYY-MM-DD to YYYYMMDD for GTFS
             const formatDate = (dateStr: string) => dateStr.replace(/-/g, '');
 
@@ -164,6 +179,15 @@ export default function CalendarContentDetail() {
             } else {
                 // Create new calendar
                 await calendarsApi.create(calendarApiData);
+            }
+            if (replacing) {
+                // The replaced calendar's exception dates would otherwise be merged into this one's
+                try {
+                    await calendarDatesApi.deleteByServiceId(data.service_id);
+                } catch (e) {
+                    // Ignore error if no exception dates exist
+                    console.log('No existing exception dates to delete');
+                }
             }
 
             // Save exception dates to calendar_dates table
@@ -208,7 +232,13 @@ export default function CalendarContentDetail() {
             } else {
                 // In new mode, update the placeholder calendar that was added
                 const lastIndex = calendars.length - 1;
-                if (lastIndex >= 0) {
+                // A replaced calendar keeps its place in the list; the placeholder
+                // (last, so no other calendar moves) is dropped
+                const replacedIndex = calendars.findIndex((c, i) => i !== lastIndex && c.id.value === data.service_id);
+                if (replacedIndex >= 0) {
+                    dispatch(CalendarActions.updateCalendar({ index: replacedIndex, calendar }));
+                    dispatch(CalendarActions.removeLastCalendar());
+                } else if (lastIndex >= 0) {
                     dispatch(CalendarActions.updateCalendar({ index: lastIndex, calendar }));
                 }
             }
@@ -246,7 +276,14 @@ export default function CalendarContentDetail() {
                 <FormProvider {...methods}>
                     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
                         <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                            <FormInput name="service_id" label="service id" placeholder="service id" rules={{ required: true }} />
+                            <div>
+                                <FormInput name="service_id" label="service id" placeholder="service id" rules={{ required: true }} />
+                                {serviceIdTaken && (
+                                    <p className="mt-1 text-[11px] text-amber-700">
+                                        A calendar with this service ID already exists — saving will replace it.
+                                    </p>
+                                )}
+                            </div>
 
                             {/* Service Operates */}
                             <div className="flex flex-col">

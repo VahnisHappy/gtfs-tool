@@ -22,7 +22,7 @@ import { errorReason, stopsApi, routesApi } from '../../services/api';
 import { PLAN_ROUTE_COLOR, planHasRoute, planRouteDefaults, planStopLabels, savePlan } from '../../services/planSave';
 import type { PlanStopLabel } from '../../services/planSave';
 import ErrorMessage from '../molecules/ErrorMessage';
-import { routeIdInUse } from '../../services/uniqueIds';
+import { idInUse } from '../../services/uniqueIds';
 import type { Route } from '../../types';
 import RouteStopBySIC from '../molecules/RouteStopBySIC';
 import { routeThrough, suggestRoutes } from '../../services/routeSuggestion';
@@ -385,7 +385,7 @@ export default function PolygonResultsPanel() {
         try {
             // Saving under an existing route id replaces that route: ask first, before anything is saved
             if (withRoute
-                && await routeIdInUse(routeId, existingRouteIds, routesApi.getById)
+                && await idInUse(routeId, existingRouteIds, routesApi.getById)
                 && !window.confirm(`A route with ID "${routeId}" already exists in this project. Saving will replace it. Continue?`)) {
                 return;
             }
