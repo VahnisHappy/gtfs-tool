@@ -11,7 +11,7 @@ export type SelectInputProps = {
     searchable?: boolean;
 }
 
-export default function SelectInput({ label, value, onChange, options = [], placeholder = "select", labelClassName = "", error = false, searchable = false }: SelectInputProps) {
+export default function SelectInput({ label, value, onChange, options = [], placeholder = "select", error = false, searchable = false }: SelectInputProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [search, setSearch] = useState("");
     const dropdownRef = useRef<HTMLDivElement>(null);

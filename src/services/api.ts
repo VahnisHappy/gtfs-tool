@@ -13,12 +13,35 @@ export const setApiAgencyId = (id: string | null) => {
 // Generic API error handler
 export class ApiError extends Error {
   status: number;
+  /**
+   * How long the server asked to wait before retrying (its Retry-After
+   * header, see parseRetryAfter), when the error carries it. The OSRM retry
+   * loop (walkingDistanceMatrix.ts) waits this long for a 429 instead of its
+   * backoff. No request sets it yet: osrmApi.table does not read the header.
+   */
+  retryAfterMs?: number;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, retryAfterMs?: number) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.retryAfterMs = retryAfterMs;
   }
+}
+
+/**
+ * A Retry-After header value in milliseconds from `now`: delta-seconds ("7")
+ * or an HTTP date (0 when already past). undefined when the header is missing
+ * or invalid (including negative or fractional seconds).
+ */
+export function parseRetryAfter(value: string | null, now: number = Date.now()): number | undefined {
+  if (value === null) return undefined;
+  const trimmed = value.trim();
+  if (/^\d+$/.test(trimmed)) return Number(trimmed) * 1000;
+  if (/^[-+]?\d*\.?\d+$/.test(trimmed)) return undefined; // a number, but not valid delta-seconds
+  const date = Date.parse(trimmed);
+  if (Number.isNaN(date)) return undefined;
+  return Math.max(0, date - now);
 }
 
 /**

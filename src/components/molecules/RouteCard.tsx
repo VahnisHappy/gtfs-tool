@@ -9,7 +9,7 @@ export type RouteCardProps = {
 
 } 
 
-export default function RouteCard({ route, index, isSelected, onSelect }: RouteCardProps) {
+export default function RouteCard({ route, isSelected, onSelect }: RouteCardProps) {
     const isEmpty = !route.id.value && !route.name.value;
 
     return (

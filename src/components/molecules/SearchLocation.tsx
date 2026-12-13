@@ -4,7 +4,6 @@ import type { GeocodingResult } from '../../services/api'
 
 export type SearchLocationProps = {
   map: mapboxgl.Map | null
-  accessToken: string
   position?: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left'
   placeholder?: string
 }

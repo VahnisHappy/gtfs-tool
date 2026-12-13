@@ -8,7 +8,7 @@ export type StopCardProps = {
     onSelect: () => void;
 }
 
-export default function StopCard({ stop, index, isSelected, onSelect }: StopCardProps) {
+export default function StopCard({ stop, isSelected, onSelect }: StopCardProps) {
     const isEmpty = !stop.id.value && !stop.name.value;
     
     return (

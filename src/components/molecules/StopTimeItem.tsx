@@ -19,8 +19,6 @@ interface StopSequenceItemProps {
     sequence: number;
     stopTime?: StopTimeData;
     onTimeChange?: (arrivalTime: string, departureTime: string) => void;
-    onCopyTime?: () => void;
-    onPasteTime?: () => void;
 }
 
 export default function StopSequenceItem({
@@ -28,19 +26,12 @@ export default function StopSequenceItem({
     stopName,
     stopTime = { arrivalTime: '', departureTime: '' },
     onTimeChange,
-    onCopyTime,
-    onPasteTime
 }: StopSequenceItemProps) {
     const [isExpanded, setIsExpanded] = useState(false);
     const [showOptionalFields, setShowOptionalFields] = useState(false);
-    
+
     const [arrivalTime, setArrivalTime] = useState(stopTime.arrivalTime);
     const [departureTime, setDepartureTime] = useState(stopTime.departureTime);
-    const [stopHeadsign, setStopHeadsign] = useState(stopTime.stopHeadsign || '');
-    const [pickupType, setPickupType] = useState(stopTime.pickupType || '');
-    const [dropOffType, setDropOffType] = useState(stopTime.dropOffType || '');
-    const [shapeDistTraveled, setShapeDistTraveled] = useState(stopTime.shapeDistTraveled || '');
-    const [timepoint, setTimepoint] = useState(stopTime.timepoint || '');
 
     // Sync local state with props when stopTime changes (e.g., from auto-calculation)
     useEffect(() => {
@@ -50,10 +41,7 @@ export default function StopSequenceItem({
         if (stopTime.departureTime !== undefined) {
             setDepartureTime(stopTime.departureTime);
         }
-        if (stopTime.shapeDistTraveled !== undefined) {
-            setShapeDistTraveled(stopTime.shapeDistTraveled);
-        }
-    }, [stopTime.arrivalTime, stopTime.departureTime, stopTime.shapeDistTraveled]);
+    }, [stopTime.arrivalTime, stopTime.departureTime]);
 
     const handleArrivalTimeChange = (value: string) => {
         setArrivalTime(value);

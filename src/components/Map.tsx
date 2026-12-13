@@ -24,7 +24,7 @@ export default function Map() {
   const routes = useSelector((state: RootState) => state.routeState.data)
   const currentRoute = useSelector((state: RootState) => state.routeState.currentRoute)
   const { data: agencies, activeAgencyId } = useSelector((state: RootState) => state.agencyState)
-  const { accessToken, viewState } = useSelector((state: RootState) => state.mapState)
+  const { viewState } = useSelector((state: RootState) => state.mapState)
 
   const activeAgency = useMemo(() => agencies.find(a => a.id.value === activeAgencyId), [agencies, activeAgencyId]);
 

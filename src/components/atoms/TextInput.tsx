@@ -8,7 +8,7 @@ export type TextInputProps = {
     labelClassName?: string
 }
 
-export default function TextInput({ label, value, onChange, placeholder = "", error = false, disabled = false, labelClassName = ""}: TextInputProps) {
+export default function TextInput({ label, value, onChange, placeholder = "", error = false, disabled = false }: TextInputProps) {
     return (
         <div className="flex flex-col">
             <label> {label} </label>

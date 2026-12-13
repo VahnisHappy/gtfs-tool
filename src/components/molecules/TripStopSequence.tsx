@@ -41,18 +41,6 @@ export default function TripStopSequence() {
     
     const stopSequence: StopSequenceItem[] = watch('stopSequence') || [];
 
-    const handleAddStop = () => {
-        if (stops.length > 0) {
-            const firstStop = stops[0];
-            setValue('stopSequence', [...stopSequence, {
-                stopIndex: 0,
-                stopId: firstStop.id.value || '',
-                stopName: firstStop.name.value || '',
-                stopTime: { arrivalTime: '', departureTime: '' }
-            }]);
-        }
-    };
-
     const handleCalculatedTimes = (calculatedTimes: CalculatedStopTime[]) => {
         const updatedSequence = stopSequence.map((stop) => {
             const calculated = calculatedTimes.find(ct => ct.stop_id === stop.stopId);
@@ -100,14 +88,6 @@ export default function TripStopSequence() {
                     disabled={stopSequence.length < 2}
                 />
             )}
-                {/* <button
-                    type="button"
-                    onClick={handleAddStop}
-                    disabled={stops.length === 0}
-                    className="text-xs px-3 py-1 bg-[#00a8e8] text-white rounded-md hover:bg-[#33BFF0] disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                    + Add Stop
-                </button> */}
             </div>
             
             {stops.length === 0 ? (
