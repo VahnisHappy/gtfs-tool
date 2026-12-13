@@ -61,10 +61,11 @@ describe('planner save → reload → trip', () => {
         expect(row.route_path).toEqual(path.slice(1, 9)); // first to last station
         expect(saved.route).toEqual(row);
 
-        // Reload: the backend may return stops in any order; routes map stop ids to indexes
+        // Reload: the backend may return stops in any order; routes refer to them by stop_id
         const reloadedStops = [...db.stops].reverse().map(loadedStop);
-        const route = backendRouteToRoute(row, reloadedStops);
-        expect(route.stopIndexes.map(i => reloadedStops[i].id.value)).toEqual(['station_002', 'station_003', 'station_004']);
+        const route = backendRouteToRoute(row);
+        expect(route.stopIds).toEqual(['station_002', 'station_003', 'station_004']);
+        expect(route.stopIds.map(id => reloadedStops.find(s => s.id.value === id)?.name.value)).toEqual(['station 2', 'station 3', 'station 4']);
         expect(route.color).toBe('#00A8E8');
 
         // Build a trip on the reloaded route, as the trip form does

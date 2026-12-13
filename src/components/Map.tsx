@@ -4,6 +4,7 @@ import { StopActions, AppActions, RouteActions, MapActions } from "../store/acti
 import { addPolygonVertex, setStationPlanPointA, setStationPlanPointB, setMode, setViaPoints } from "../store/slices/appSlice";
 import { insertViaPoint } from "../services/routeSuggestion";
 import { createStop } from "../factory";
+import { nextFreeStopId } from "../services/uniqueIds";
 import type { Point, StopIndex } from "../types";
 import { geoApi } from "../services/api";
 import { useCallback, useEffect, useMemo, useRef } from "react";
@@ -62,23 +63,30 @@ export default function Map() {
       .catch(err => console.error("Error fetching timezone location:", err));
   }, [stops.length, activeAgency, activeAgencyId, dispatch, viewState]);
 
+  const selectedStop = useSelector((state: RootState) => state.appState.selectedStop)
+
   const handleMark = (point: Point) => {
-    // Create empty placeholder stop with only coordinates
-    const placeholderStop = createStop(point);
+    // The new stop gets its free stop_id now (chosen when "new stop" was clicked), so a
+    // route can use it before it is saved
+    const id = selectedStop?.mode === 'new' && selectedStop.id?.value
+      ? selectedStop.id.value
+      : nextFreeStopId(stops.map(s => s.id.value))
+    const placeholderStop = createStop(point, id);
     dispatch(StopActions.addStop(placeholderStop))
     // Store both coordinates and the index of the newly added stop
     dispatch(AppActions.updateStopCoordinates({ lat: point.lat, lng: point.lng, stopIndex: stops.length }))
     dispatch(AppActions.setMode('view'))
   }
 
-  // Fixed: Use addStopToRoute instead of addStop
+  // Add the clicked stop to the route being drawn, by its stop_id
   const handleDrawPath = (stop: StopIndex) => {
-    dispatch(RouteActions.addStopToRoute(stop))
+    const stopId = stops[stop]?.id.value
+    if (stopId) dispatch(RouteActions.addStopToRoute(stopId))
   }
 
   const currentEditedRoute = routes.find(route => route.edit)
 
-  const stopIndexesSerialized = JSON.stringify(currentEditedRoute?.stopIndexes || []);
+  const stopIdsSerialized = JSON.stringify(currentEditedRoute?.stopIds || []);
 
   useEffect(() => {
     if (!currentEditedRoute) {
@@ -87,9 +95,13 @@ export default function Map() {
     }
 
     console.log('Current edited route:', currentEditedRoute)
-    console.log('Stop indexes:', currentEditedRoute.stopIndexes)
+    console.log('Stop ids:', currentEditedRoute.stopIds)
 
-    const points: Point[] = currentEditedRoute.stopIndexes.map(idx => stops[idx])
+    const stopById = new globalThis.Map(stops.map(s => [s.id.value, s]))
+    const points: Point[] = currentEditedRoute.stopIds.flatMap(id => {
+      const stop = stopById.get(id)
+      return stop ? [stop] : []
+    })
     console.log('Points for direction:', points)
 
     if (points.length < 2) {
@@ -104,7 +116,7 @@ export default function Map() {
         console.error('Direction API error:', err)
       })
     }
-  }, [stopIndexesSerialized, stops])
+  }, [stopIdsSerialized, stops])
 
   const stopsGeoJSON = useMemo(() => {
     return {

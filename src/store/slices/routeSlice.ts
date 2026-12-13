@@ -1,6 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit"
 import type { PayloadAction } from "@reduxjs/toolkit";
-import type { Point, Route, RouteIndex, StopIndex } from "../../types";
+import type { Point, Route, RouteIndex } from "../../types";
 import type { RouteState } from "../states";
 import { createRoute as createRouteFactory } from "../../factory";
 
@@ -37,11 +37,12 @@ const routeSlice = createSlice({
             }));
             state.currentRoute = state.data[payload] || null;
         },
-        addStopToRoute: (state, { payload }: PayloadAction<StopIndex>) => {
+        /** Append a stop (by stop_id) to the route being edited, once */
+        addStopToRoute: (state, { payload }: PayloadAction<string>) => {
             const route = state.data.find(r => r.edit);
-            if (!route) return;
-            if (route.stopIndexes.includes(payload)) return;
-            route.stopIndexes = [...route.stopIndexes, payload];
+            if (!route || !payload) return;
+            if (route.stopIds.includes(payload)) return;
+            route.stopIds = [...route.stopIds, payload];
         },
         updateRouteId: (state, { payload }: PayloadAction<string>) => {
             const route = state.data.find(r => r.edit);
@@ -107,23 +108,47 @@ const routeSlice = createSlice({
                 state.data[payload.index] = payload.route;
             }
         },
-        removeStopFromRoute: (state, { payload }: PayloadAction<StopIndex>) => {
+        /** Remove a stop (by stop_id) from the route being edited */
+        removeStopFromRoute: (state, { payload }: PayloadAction<string>) => {
             const route = state.data.find(r => r.edit);
             if (!route) return;
-            route.stopIndexes = route.stopIndexes.filter(idx => idx !== payload);
+            route.stopIds = route.stopIds.filter(id => id !== payload);
         },
+        /** Remove the entry at this position of the edited route's own stop sequence */
         removeStopFromRouteByArrayIndex: (state, { payload }: PayloadAction<number>) => {
             const route = state.data.find(r => r.edit);
             if (!route) return;
-            route.stopIndexes = route.stopIndexes.filter((_, idx) => idx !== payload);
+            route.stopIds = route.stopIds.filter((_, idx) => idx !== payload);
         },
         reorderStopsInRoute: (state, { payload }: PayloadAction<{ fromIndex: number, toIndex: number }>) => {
             const route = state.data.find(r => r.edit);
             if (!route) return;
-            const stops = [...route.stopIndexes];
+            const stops = [...route.stopIds];
             const [removed] = stops.splice(payload.fromIndex, 1);
             stops.splice(payload.toIndex, 0, removed);
-            route.stopIndexes = stops;
+            route.stopIds = stops;
+        },
+        /**
+         * A stop was deleted (the backend did the same in one transaction): the
+         * routes left with < 2 stops are gone, the others no longer serve it
+         */
+        stopDeleted: (state, { payload }: PayloadAction<{ stopId: string, deletedRouteIds: string[] }>) => {
+            state.data = state.data
+                .filter(r => !payload.deletedRouteIds.includes(r.id.value))
+                .map(r => (r.stopIds.includes(payload.stopId)
+                    ? { ...r, stopIds: r.stopIds.filter(id => id !== payload.stopId) }
+                    : r));
+        },
+        /** A new stop was saved under another id than the one it was created with */
+        renameStopInRoutes: (state, { payload }: PayloadAction<{ from: string, to: string }>) => {
+            if (!payload.from || payload.from === payload.to) return;
+            for (const r of state.data) {
+                if (r.stopIds.includes(payload.from)) r.stopIds = r.stopIds.map(id => (id === payload.from ? payload.to : id));
+            }
+        },
+        /** Routes deleted elsewhere, by route_id */
+        removeRoutesById: (state, { payload }: PayloadAction<string[]>) => {
+            state.data = state.data.filter(r => !payload.includes(r.id.value));
         }
     }
 })

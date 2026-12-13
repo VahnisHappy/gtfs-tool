@@ -5,7 +5,7 @@ import type { RootState } from "../../store";
 import { closeRouteDetail } from "../../store/slices/appSlice";
 import { RouteActions } from "../../store/actions";
 import { routesApi, ApiError } from "../../services/api";
-import { idInUse } from "../../services/uniqueIds";
+import { ID_LOCKED_HINT, idInUse } from "../../services/uniqueIds";
 import { routeTypeOptions } from "../../data";
 import RouteOptional from "../molecules/RouteOptional";
 import RouteStopsSection from "../molecules/RouteStopsSection";
@@ -36,7 +36,6 @@ export default function RouteContentDetail() {
     const isOpen = useSelector((state: RootState) => state.appState.isRouteDetailOpen);
     const selectedRoute = useSelector((state: RootState) => state.appState.selectedRoute);
     const routes = useSelector((state: RootState) => state.routeState.data);
-    const stops = useSelector((state: RootState) => state.stopState.data);
 
     // Find the route currently being edited
     const editingRoute = routes.find(r => r.edit);
@@ -121,10 +120,8 @@ export default function RouteContentDetail() {
                 }
             }
 
-            // Convert stopIndexes to stop IDs for saving to database
-            const stopIds = editingRoute.stopIndexes
-                .map(idx => stops[idx]?.id.value)
-                .filter((id): id is string => !!id);
+            // The route's stops, by stop_id (route_stop_ids)
+            const stopIds = editingRoute.stopIds.filter(id => !!id);
 
             // Ensure route_type is a number (select returns string)
             // Include route_path and route_stop_ids from editingRoute
@@ -145,7 +142,6 @@ export default function RouteContentDetail() {
                     name: { value: data.route_short_name, error: false },
                     routeType: Number(data.route_type),
                     color: data.route_color,
-                    stopIndexes: editingRoute.stopIndexes,
                     stopIds: stopIds,
                     path: editingRoute.path,
                     edit: false,
@@ -171,7 +167,6 @@ export default function RouteContentDetail() {
                             name: { value: data.route_short_name, error: false },
                             routeType: Number(data.route_type),
                             color: data.route_color,
-                            stopIndexes: editingRoute.stopIndexes,
                             stopIds: stopIds,
                             path: editingRoute.path,
                             edit: false,
@@ -220,7 +215,8 @@ export default function RouteContentDetail() {
                             {editingRoute ? (
                                 <>
                                     <div className="grid grid-cols-2 gap-3">
-                                        <FormInput name="route_id" label="route id" placeholder="route id"rules={{ required: true }} />
+                                        <FormInput name="route_id" label="route id" placeholder="route id" rules={{ required: true }}
+                                            readOnly={selectedRoute?.mode === 'edit'} hint={selectedRoute?.mode === 'edit' ? ID_LOCKED_HINT : undefined} />
                                         <FormInput name="route_short_name" label="route name" placeholder="route name" rules={{ required: true }}/>
                                     </div>
 
@@ -231,7 +227,7 @@ export default function RouteContentDetail() {
 
                                     <RouteOptional />
 
-                                    <RouteStopsSection stopIndexes={editingRoute.stopIndexes} />
+                                    <RouteStopsSection stopIds={editingRoute.stopIds} />
                                 </>
                             ) : (
                                 <div className="flex items-center justify-center h-full">

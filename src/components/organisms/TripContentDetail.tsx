@@ -12,6 +12,7 @@ import type { Trip, StopTime, Time } from "../../types";
 import { useAddTripMutation, useUpdateTripMutation } from "../../services/gtfsApi";
 import FormInput from "../molecules/FormInput";
 import { routeStopSequence, tripStopTimesPayload } from "../../services/tripStopTimes";
+import { ID_LOCKED_HINT } from "../../services/uniqueIds";
 
 interface StopTimeData {
     arrivalTime: string;
@@ -19,15 +20,16 @@ interface StopTimeData {
 }
 
 interface StopSequenceItem {
-    stopIndex: number;
     stopId: string;
     stopName: string;
     stopTime?: StopTimeData;
 }
 
 interface TripFormData {
-    routeIndex: number;
-    calendarIndex: number;
+    /** route_id of the trip's route ('' = none chosen) */
+    routeId: string;
+    /** service_id of the trip's calendar ('' = none chosen) */
+    serviceId: string;
     tripId: string;
     tripName: string;
     stopSequence: StopSequenceItem[];
@@ -52,13 +54,14 @@ export default function TripContentDetail() {
     
     const isEditMode = selectedTrip?.mode === 'edit';
     
-    const routes_map = new Map(routes.map((route, index) => [index, route.id.value || "<no id>"]));
-    const calendars_map = new Map(calendars.map((calendar, index) => [index, calendar.id.value || "<no id>"]));
+    // Options by ID (items not saved yet have no ID and can't be referenced)
+    const routeOptions = routes.filter(r => r.id.value).map(r => ({ value: r.id.value, label: r.id.value }));
+    const serviceOptions = calendars.filter(c => c.id.value).map(c => ({ value: c.id.value, label: c.id.value }));
 
     const methods = useForm<TripFormData>({
         defaultValues: {
-            routeIndex: -1,
-            calendarIndex: -1,
+            routeId: '',
+            serviceId: '',
             tripId: '',
             tripName: '',
             stopSequence: [],
@@ -74,19 +77,16 @@ export default function TripContentDetail() {
     const { control, handleSubmit, watch, setValue, reset } = methods;
 
     // Watch form values
-    const routeIndex = watch('routeIndex');
+    const routeId = watch('routeId');
 
     // Auto-populate stop sequence when route is selected (only for new trips, not edit mode)
     useEffect(() => {
         // Skip if in edit mode - the edit mode useEffect handles populating stop sequence
         if (isEditMode) return;
         
-        if (routeIndex >= 0 && routes[routeIndex]) {
-            setValue('stopSequence', routeStopSequence(routes[routeIndex], stops));
-        } else {
-            setValue('stopSequence', []);
-        }
-    }, [routeIndex, routes, stops, setValue, isEditMode]);
+        const route = routeId ? routes.find(r => r.id.value === routeId) : undefined;
+        setValue('stopSequence', route ? routeStopSequence(route, stops) : []);
+    }, [routeId, routes, stops, setValue, isEditMode]);
 
     // Reset form when panel closes
     useEffect(() => {
@@ -110,8 +110,8 @@ export default function TripContentDetail() {
             // Set basic fields from Trip type
             setValue('tripId', selectedTrip.id?.value || '');
             setValue('tripName', selectedTrip.id?.value || ''); // Use trip ID as name since tripName doesn't exist
-            setValue('routeIndex', selectedTrip.route?.value ?? -1);
-            setValue('calendarIndex', selectedTrip.calendar?.value ?? -1);
+            setValue('routeId', selectedTrip.routeId ?? '');
+            setValue('serviceId', selectedTrip.serviceId ?? '');
             
             // Optional fields are not stored in Trip type, so we leave them empty for edit
             // They would need to be fetched from the backend if we want to populate them
@@ -119,22 +119,9 @@ export default function TripContentDetail() {
             // Build stop sequence from trip's stopTimes
             if (selectedTrip.stopTimes && selectedTrip.stopTimes.length > 0) {
                 const sequence: StopSequenceItem[] = selectedTrip.stopTimes.map((st: StopTime) => {
-                    // Try to get stop by index first, then by stopId if available
-                    let stop = st.stopIndex >= 0 ? stops[st.stopIndex] : undefined;
-                    let resolvedStopIndex = st.stopIndex;
-                    
-                    // If stop not found by index but we have stopId, find it
-                    if (!stop && st.stopId) {
-                        const foundIndex = stops.findIndex(s => s.id.value === st.stopId);
-                        if (foundIndex >= 0) {
-                            stop = stops[foundIndex];
-                            resolvedStopIndex = foundIndex;
-                        }
-                    }
-                    
+                    const stop = stops.find(s => s.id.value === st.stopId);
                     return {
-                        stopIndex: resolvedStopIndex,
-                        stopId: stop?.id.value || st.stopId || '',
+                        stopId: st.stopId,
                         stopName: stop?.name.value || '',
                         stopTime: {
                             arrivalTime: formatTime(st.arrivalTime?.value),
@@ -170,11 +157,11 @@ export default function TripContentDetail() {
                 alert('Trip ID is required');
                 return;
             }
-            if (data.routeIndex < 0) {
+            if (!data.routeId) {
                 alert('Route selection is required');
                 return;
             }
-            if (data.calendarIndex < 0) {
+            if (!data.serviceId) {
                 alert('Service selection is required');
                 return;
             }
@@ -182,8 +169,8 @@ export default function TripContentDetail() {
             // Convert to API format
             const apiData = {
                 trip_id: data.tripId.trim(),
-                route_id: routes[data.routeIndex]?.id.value,
-                service_id: calendars[data.calendarIndex]?.id.value,
+                route_id: data.routeId,
+                service_id: data.serviceId,
                 trip_headsign: data.headsign?.trim() || undefined,
                 trip_short_name: data.shortName?.trim() || undefined,
                 direction_id: data.direction ? parseInt(data.direction) : undefined,
@@ -213,12 +200,12 @@ export default function TripContentDetail() {
                     const stopTimesData: StopTime[] = data.stopSequence.map((s) => ({
                         arrivalTime: { value: parseTimeString(s.stopTime?.arrivalTime || '') },
                         departureTime: { value: parseTimeString(s.stopTime?.departureTime || '') },
-                        stopIndex: s.stopIndex
+                        stopId: s.stopId
                     }));
                     const tripData: Trip = {
                         id: { value: data.tripId },
-                        route: { value: data.routeIndex >= 0 ? data.routeIndex : null },
-                        calendar: { value: data.calendarIndex >= 0 ? data.calendarIndex : null },
+                        routeId: data.routeId || null,
+                        serviceId: data.serviceId || null,
                         stopTimes: stopTimesData
                     };
                     dispatch(tripSlice.actions.updateTrip({ index: tripIndex, trip: tripData }));
@@ -231,13 +218,13 @@ export default function TripContentDetail() {
                 const stopTimesData: StopTime[] = data.stopSequence.map((s) => ({
                     arrivalTime: { value: parseTimeString(s.stopTime?.arrivalTime || '') },
                     departureTime: { value: parseTimeString(s.stopTime?.departureTime || '') },
-                    stopIndex: s.stopIndex
+                    stopId: s.stopId
                 }));
 
                 const tripData: Trip = {
                     id: { value: data.tripId },
-                    route: { value: data.routeIndex >= 0 ? data.routeIndex : null },
-                    calendar: { value: data.calendarIndex >= 0 ? data.calendarIndex : null },
+                    routeId: data.routeId || null,
+                    serviceId: data.serviceId || null,
                     stopTimes: stopTimesData
                 };
                 
@@ -278,22 +265,16 @@ export default function TripContentDetail() {
                 <div className="flex-1 overflow-y-auto p-4 space-y-4">
                     <div className="grid grid-cols-2 gap-3">
                         <FormSelectInput
-                            name="routeIndex"
+                            name="routeId"
                             label="route id"
-                            options={Array.from(routes_map.entries()).map(([index, id]) => ({
-                                value: index,
-                                label: id
-                            }))}
+                            options={routeOptions}
                             placeholder="select route"
                             rules={{ required: true }}
                         />
                         <FormSelectInput
-                            name="calendarIndex"
+                            name="serviceId"
                             label="service id"
-                            options={Array.from(calendars_map.entries()).map(([index, id]) => ({
-                                value: index,
-                                label: id
-                            }))}
+                            options={serviceOptions}
                             placeholder="select"
                             rules={{ required: true }}
                         />
@@ -305,6 +286,7 @@ export default function TripContentDetail() {
                             control={control}
                             render={({ field }) => (
                                <FormInput label="trip id" {...field} placeholder="trip id"
+                                    readOnly={isEditMode} hint={isEditMode ? ID_LOCKED_HINT : undefined}
                                     rules={{ required: true }}  
                                 />
                             )}

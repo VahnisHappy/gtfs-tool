@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState } from '../../store';
 import { closeStopDetail } from '../../store/slices/appSlice';
 import type { Stop } from '../../types';
-import { StopActions } from '../../store/actions';
+import { RouteActions, StopActions } from '../../store/actions';
 import StopOptional from '../molecules/StopOptional';
 import CancelSaveButton from '../molecules/CancelSaveButton';
 import { errorReason, stopsApi } from '../../services/api';
+import { ID_LOCKED_HINT, idInUse } from '../../services/uniqueIds';
 import ErrorMessage from '../molecules/ErrorMessage';
 import { roundCoord } from '../../factory';
 import { FormProvider, useForm } from 'react-hook-form';
@@ -58,7 +59,13 @@ export default function StopContentDetail() {
     setSaveError(null);
   }, [isOpen, selectedStopKey]);
 
+  // Reset the form only when another stop (or a new one) is opened, not on every change of
+  // the selected stop (dragging or placing the marker updates it and must keep typed values)
+  const formKey = selectedStop ? `${selectedStop.mode}:${selectedStop.id?.value ?? ''}` : null;
+  const lastFormKey = useRef<string | null>(null);
   useEffect(() => {
+    if (formKey === lastFormKey.current) return;
+    lastFormKey.current = formKey;
     if (selectedStop) {
       if (selectedStop.mode === 'edit') {
         reset({
@@ -72,14 +79,15 @@ export default function StopContentDetail() {
         });
       } else if (selectedStop.mode === 'new') {
         reset({
-          stop_id: '',
+          // The free stop_id generated when the stop was created
+          stop_id: selectedStop.id?.value ?? '',
           stop_name: '',
           stop_lat: typeof selectedStop.lat === 'number' ? roundCoord(selectedStop.lat) : 0,
           stop_lon: typeof selectedStop.lng === 'number' ? roundCoord(selectedStop.lng) : 0
         });
       }
     }
-  }, [selectedStop, reset]);
+  }, [formKey, selectedStop, reset]);
 
   // Sync lat/lng form fields when coordinates change (from map drag or initial placement)
   useEffect(() => {
@@ -117,21 +125,31 @@ export default function StopContentDetail() {
       };
 
       if (selectedStop?.mode === 'new') {
+        // The new stop's own placeholder (placed on the map) is not a clash
+        const placeholderIndex = selectedStop.stopIndex;
+        const otherIds = stops.filter((_, i) => i !== placeholderIndex).map(s => s.id.value);
+        if (await idInUse(data.stop_id, otherIds, stopsApi.getById)) {
+          setSaveError(`Stop ID "${data.stop_id}" is already used by another stop. Choose another ID.`);
+          return;
+        }
         await stopsApi.create(cleanData);
 
-        // Update the temporary marker with proper data instead of removing it
-        const lastStopIndex = stops.length - 1;
-        if (lastStopIndex >= 0) {
-          const savedStop: Stop = {
-            id: { value: data.stop_id, error: undefined },
-            name: { value: data.stop_name, error: undefined },
-            lat: roundCoord(data.stop_lat),
-            lng: roundCoord(data.stop_lon),
-            ...(data.stop_code && { code: { value: data.stop_code, error: undefined } }),
-            ...(data.stop_desc && { description: { value: data.stop_desc, error: undefined } }),
-          };
-          dispatch(StopActions.updateStop({ index: lastStopIndex, stop: savedStop }));
+        const savedStop: Stop = {
+          id: { value: data.stop_id, error: undefined },
+          name: { value: data.stop_name, error: undefined },
+          lat: roundCoord(data.stop_lat),
+          lng: roundCoord(data.stop_lon),
+          ...(data.stop_code && { code: { value: data.stop_code, error: undefined } }),
+          ...(data.stop_desc && { description: { value: data.stop_desc, error: undefined } }),
+        };
+        // Replace the placeholder placed on the map; without one (coordinates typed in), add the stop
+        if (placeholderIndex !== undefined && stops[placeholderIndex]) {
+          dispatch(StopActions.updateStop({ index: placeholderIndex, stop: savedStop }));
+        } else {
+          dispatch(StopActions.addStop(savedStop));
         }
+        // Routes that already use the new stop keep it if it was saved under another ID
+        dispatch(RouteActions.renameStopInRoutes({ from: selectedStop.id?.value ?? '', to: data.stop_id }));
       } else {
         await stopsApi.update(data.stop_id, cleanData);
 
@@ -158,9 +176,10 @@ export default function StopContentDetail() {
   };
 
   const handleCancel = () => {
-    // If it's a new stop that hasn't been saved, remove the placeholder by its index
+    // If it's a new stop that hasn't been saved, remove the placeholder (and any route's use of it)
     if (selectedStop?.mode === 'new' && selectedStop.stopIndex !== undefined) {
       dispatch(StopActions.removeStopByIndex(selectedStop.stopIndex));
+      if (selectedStop.id?.value) dispatch(RouteActions.stopDeleted({ stopId: selectedStop.id.value, deletedRouteIds: [] }));
     }
     dispatch(closeStopDetail());
   };
@@ -185,7 +204,8 @@ export default function StopContentDetail() {
           <div className="flex-1 overflow-y-auto p-4 space-y-4 mb-5">
 
             <div className="grid grid-cols-2 gap-3">
-              <FormInput name="stop_id" label="stop id" placeholder="stop id"  rules={{ required: true }}/>
+              <FormInput name="stop_id" label="stop id" placeholder="stop id"  rules={{ required: true }}
+                readOnly={selectedStop?.mode === 'edit'} hint={selectedStop?.mode === 'edit' ? ID_LOCKED_HINT : undefined} />
               <FormInput name="stop_name" label="stop name" placeholder="stop name" rules={{ required: true }} />
             </div>
 

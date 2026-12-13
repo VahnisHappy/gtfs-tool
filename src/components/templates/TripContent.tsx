@@ -12,8 +12,6 @@ import { indexesSortedById } from "../../services/naturalSort";
 
 export default function TripContent() {
     const trips = useSelector((state: RootState) => state.tripState.data);
-    const routes = useSelector((state: RootState) => state.routeState.data);
-    const calendars = useSelector((state: RootState) => state.calendarState.data);
 
     const dispatch = useDispatch();
     // const isTripDetailOpen = useSelector((state: RootState) => state.appState.isTripDetailOpen);
@@ -76,9 +74,9 @@ export default function TripContent() {
                         {/* Sorted by trip ID for display; each card keeps its position in the trip list */}
                         {displayOrder.map(index => {
                             const trip = trips[index];
-                            const routeName = trip.route.value !== null ? routes[trip.route.value]?.id.value : undefined;
-                            const calendarId = trip.calendar.value !== null ? calendars[trip.calendar.value]?.id.value : undefined;
-                            
+                            const routeName = trip.routeId ?? undefined;
+                            const calendarId = trip.serviceId ?? undefined;
+
                             return (
                                 <TripCard
                                     key={index}

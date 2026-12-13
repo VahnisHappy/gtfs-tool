@@ -8,7 +8,7 @@ import { useMemo, useRef, useState } from "react"
 import EditDeleteButton from "../molecules/EditDeleteButton"
 import RouteCard from "../molecules/RouteCard"
 import ScrollArea from "../molecules/ScrollArea"
-import { ApiError, routesApi } from "../../services/api"
+import { ApiError, deleteConflict, routesApi } from "../../services/api"
 import { indexesSortedById } from "../../services/naturalSort"
 
 export default function RouteContent() {
@@ -64,7 +64,10 @@ export default function RouteContent() {
             } catch (err) {
                 console.error('Failed to delete route:', err);
                 
-                if (err instanceof ApiError) {
+                const conflict = deleteConflict(err)
+                if (conflict) {
+                    alert(`Route ${route.id.value} is used by trips: ${conflict.tripIds.join(', ')}. Remove it from these trips first.`)
+                } else if (err instanceof ApiError) {
                     alert(`Failed to delete route: ${err.message}`)
                 } else alert
                     ('An unexpected error occurred. Please try again.')

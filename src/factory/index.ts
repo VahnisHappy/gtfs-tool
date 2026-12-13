@@ -13,12 +13,14 @@ export function roundCoord(val: number, decimals = 6): number {
     return Math.round(val * factor) / factor;
 }
 
-export function createStop(point: Point): Stop {
+/** A new, unsaved stop at `point`; `id` is a free stop_id generated at creation (uniqueIds.ts) */
+export function createStop(point: Point, id = ""): Stop {
     return {
         lat: roundCoord(point.lat),
         lng: roundCoord(point.lng),
-        id: createField(""),
-        name: createField("")
+        id: createField(id),
+        name: createField(""),
+        isNew: true,
     }
 }
 
@@ -27,7 +29,6 @@ export function createRoute(color: string): Route {
         id: createField(""),
         name: createField(""),
         path: [],
-        stopIndexes: [],
         color,
         routeType: 3, // Default to bus
         stopIds: [],
@@ -49,8 +50,8 @@ export function createCalendar(): Calendar {
 export function createTrip(): Trip {
     return {
         id: createField(""),
-        route: createField<number | null>(null),
-        calendar: createField<number | null>(null),
+        routeId: null,
+        serviceId: null,
         stopTimes: []
     }
 }
@@ -59,7 +60,7 @@ export function createStopTime(): StopTime {
     return {
         arrivalTime: createField<Time | null>(null),
         departureTime: createField<Time | null>(null),
-        stopIndex: -1
+        stopId: ""
     }
 }
 

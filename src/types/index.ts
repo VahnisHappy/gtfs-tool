@@ -31,6 +31,8 @@ export type Stop = {
     platformCode?: Field<string>,
     access?: Field<string>,
     description?: Field<string>,
+    /** Created in the app and not saved yet (its id is already a free stop_id, so routes can use it) */
+    isNew?: boolean,
 }
 
 export type StopFormState = {
@@ -59,8 +61,8 @@ export type Route = {
     id: Field<string>,
     name: Field<string>,
     routeType: number,
-    stopIndexes: StopIndex[],
-    stopIds?: string[], // For saving to database - actual stop IDs
+    /** The stops the route serves, in order, by stop_id (route_stop_ids in the backend) */
+    stopIds: string[],
     path: Point[],
     color: string,
     edit: boolean,
@@ -122,14 +124,15 @@ export type Time = {
 export type StopTime = {
     arrivalTime: Field<Time | null>,
     departureTime: Field<Time | null>,
-    stopIndex: number,
-    stopId?: string  // Optional: used for backend mapping
+    stopId: string,
 }
 
 export type Trip = {
     id: Field<string>,
-    route: Field<RouteIndex | null>,
-    calendar: Field<CalendarIndex | null>,
+    /** route_id of the trip's route, null if none chosen */
+    routeId: string | null,
+    /** service_id of the trip's calendar, null if none chosen */
+    serviceId: string | null,
     stopTimes: StopTime[],
 }
 

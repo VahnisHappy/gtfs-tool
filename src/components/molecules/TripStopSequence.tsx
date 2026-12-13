@@ -27,7 +27,6 @@ interface CalculatedStopTime {
 }
 
 interface StopSequenceItem {
-    stopIndex: number;
     stopId: string;
     stopName: string;
     stopTime?: StopTimeData;
@@ -106,7 +105,7 @@ export default function TripStopSequence() {
                     <div className="max-h-96 overflow-y-auto">
                         {stopSequence.map((stop, index) => (
                             <StopTimeItem
-                                key={`${stop.stopIndex}-${index}-${calculatedTimesKey}`}
+                                key={`${stop.stopId}-${index}-${calculatedTimesKey}`}
                                 stopId={stop.stopId}
                                 stopName={stop.stopName}
                                 sequence={index + 1}

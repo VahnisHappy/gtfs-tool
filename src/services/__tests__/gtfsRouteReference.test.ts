@@ -25,7 +25,7 @@ const dir1: RouteVariant = {
 
 function route(overrides: Partial<Route> = {}): Route {
     return {
-        id: { value: 'R1' }, name: { value: '12' }, routeType: 3, stopIndexes: [], path: dir0.path,
+        id: { value: 'R1' }, name: { value: '12' }, routeType: 3, path: dir0.path,
         stopIds: dir0.stopIds, color: '#000', edit: false, variants: [dir1, dir0], ...overrides,
     };
 }
@@ -97,7 +97,7 @@ describe('lat/lon order', () => {
             route_path: dir0.path,
             route_stop_ids: dir0.stopIds,
             route_variants: [{ direction_id: 0, shape_id: 'S0', trip_id: 'T1', trip_count: 12, headsign: null, path: dir0.path, stop_ids: dir0.stopIds }],
-        }, stops);
+        });
         expect(mapped.path[0]).toEqual({ lat: 1.30, lng: 103.80 });
         expect(mapped.variants?.[0].path[2]).toEqual({ lat: 1.32, lng: 103.82 });
 

@@ -27,6 +27,17 @@ export function freeNumbers(prefix: string, count: number, taken: Iterable<strin
     return numbers;
 }
 
+/** Hint on an ID field that is read-only because the item exists (other items refer to it by this ID) */
+export const ID_LOCKED_HINT = "ID can't be changed after creation";
+
+/** Prefix of the stop_ids generated for new stops */
+export const NEW_STOP_ID_PREFIX = 'stop';
+
+/** The first free `stop_NNN` among the project's stop ids: a new stop's id from the moment it is created */
+export function nextFreeStopId(existingIds: Iterable<string>): string {
+    return numberedId(NEW_STOP_ID_PREFIX, freeNumbers(NEW_STOP_ID_PREFIX, 1, existingIds)[0]);
+}
+
 /**
  * Whether an ID (route_id, service_id, …) is in use: among the items loaded
  * for the project, or on the server via `lookup` (covers items that failed to

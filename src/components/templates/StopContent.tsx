@@ -7,14 +7,14 @@ import ButtonAction from "../atoms/ButtonAction";
 import StopContentDetail from "../organisms/StopContentDetail";
 import EditDeleteButton from "../molecules/EditDeleteButton";
 import StopCard from "../molecules/StopCard";
-import { stopsApi, ApiError } from "../../services/api";
+import { stopsApi, ApiError, deleteConflict } from "../../services/api";
 import PolygonToolbar from "../molecules/PolygonToolbar";
 import ScrollArea from "../molecules/ScrollArea";
 import { indexesSortedById } from "../../services/naturalSort";
+import { nextFreeStopId } from "../../services/uniqueIds";
 
 export default function StopContent() {
     const stops = useSelector((state: RootState) => state.stopState.data);
-    const routes = useSelector((state: RootState) => state.routeState.data);
     const selectedStopIndex = useSelector((state: RootState) => state.stopState.selectedIndex);
     const selectedStop = useSelector((state: RootState) => state.appState.selectedStop);
     const dispatch = useDispatch();
@@ -26,6 +26,8 @@ export default function StopContent() {
         // Open detail panel in 'new' mode, which also sets mode to 'mark'
         dispatch(openStopDetail({
             mode: 'new',
+            // A free stop_id from the start, so routes can use the stop before it is saved
+            id: { value: nextFreeStopId(stops.map(s => s.id.value)), error: undefined },
             lat: null,
             lng: null
         }));
@@ -55,36 +57,18 @@ export default function StopContent() {
                 };
                 console.log('Stop deleted from backend successfully');
 
-                // Remove from local state
+                // Remove from local state: the stop, the routes the backend deleted with it
+                // (left with < 2 stops), and the stop from the other routes (by stop_id)
                 dispatch(StopActions.removeStopByIndex(selectedStopIndex));
                 dispatch(StopActions.selectStop(null));
-
-                // Remove auto-deleted routes from local state
-                if (result.deletedRouteIds && result.deletedRouteIds.length > 0) {
-                    const currentRoutes = routes.filter(
-                        r => !result.deletedRouteIds!.includes(r.id.value)
-                    );
-                    dispatch(RouteActions.setRoutes(currentRoutes));
-                }
-
-                // Update routes that had the stop removed: filter the deleted stop index
-                // from their stopIndexes, and adjust remaining indices for the removed stop
-                if (result.updatedRouteIds && result.updatedRouteIds.length > 0) {
-                    const updatedRoutes = routes.map(r => {
-                        if (!result.updatedRouteIds!.includes(r.id.value)) return r;
-                        return {
-                            ...r,
-                            stopIndexes: r.stopIndexes
-                                .filter(idx => idx !== selectedStopIndex)
-                                .map(idx => idx > selectedStopIndex ? idx - 1 : idx),
-                        };
-                    });
-                    dispatch(RouteActions.setRoutes(updatedRoutes));
-                }
+                dispatch(RouteActions.stopDeleted({ stopId: stop.id.value, deletedRouteIds: result.deletedRouteIds ?? [] }));
             } catch (err) {
                 console.error('Failed to delete stop:', err);
 
-                if (err instanceof ApiError) {
+                const conflict = deleteConflict(err);
+                if (conflict) {
+                    alert(`Stop ${stop.id.value} is used by trips: ${conflict.tripIds.join(', ')}. Remove it from these trips first.`);
+                } else if (err instanceof ApiError) {
                     alert(`Failed to delete stop: ${err.message}`);
                 } else {
                     alert('An unexpected error occurred. Please try again.');

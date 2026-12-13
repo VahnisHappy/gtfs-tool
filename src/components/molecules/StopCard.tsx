@@ -4,6 +4,8 @@ export type StopCardProps = {
     stop: {
         id: { value: string };
         name: { value: string };
+        /** Created in the app, not saved yet */
+        isNew?: boolean;
     };
     index: number;
     isSelected: boolean;
@@ -33,6 +35,7 @@ export default function StopCard({ stop, isSelected, onSelect }: StopCardProps) 
                                 <span className="text-ink">
                                     {stop.name.value}
                                 </span>
+                                {stop.isNew && <span className="text-ink-muted italic">(unsaved)</span>}
                             </>
                         )}
                     </div>

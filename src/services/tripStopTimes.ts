@@ -6,7 +6,6 @@
 import type { Route, Stop } from '../types';
 
 export type TripStopSequenceItem = {
-    stopIndex: number;
     stopId: string;
     stopName: string;
     stopTime?: { arrivalTime: string; departureTime: string };
@@ -19,16 +18,13 @@ export type TripStopTimePayload = {
     departure_time: string;
 };
 
-/** The route's stops in order (stops whose index no longer resolves are left out) */
+/** The route's stops in order, by stop_id (ids that match no stop are left out) */
 export function routeStopSequence(route: Route, stops: readonly Stop[]): TripStopSequenceItem[] {
-    return route.stopIndexes.map(stopIdx => {
-        const stop = stops[stopIdx];
-        return {
-            stopIndex: stopIdx,
-            stopId: stop?.id.value || '',
-            stopName: stop?.name.value || '',
-        };
-    }).filter(item => item.stopId);
+    const byId = new Map(stops.map(s => [s.id.value, s]));
+    return route.stopIds.flatMap(stopId => {
+        const stop = byId.get(stopId);
+        return stop ? [{ stopId, stopName: stop.name.value || '' }] : [];
+    });
 }
 
 /**

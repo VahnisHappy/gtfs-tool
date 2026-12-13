@@ -20,13 +20,35 @@ export class ApiError extends Error {
    * backoff. Set by osrmApi.table for a 429.
    */
   retryAfterMs?: number;
+  /** The server's parsed JSON error body, when it sent one (e.g. a 409's tripIds) */
+  details?: unknown;
 
-  constructor(status: number, message: string, retryAfterMs?: number) {
+  constructor(status: number, message: string, retryAfterMs?: number, details?: unknown) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.retryAfterMs = retryAfterMs;
+    this.details = details;
   }
+}
+
+/** A delete the backend refused (409) because trips depend on the item */
+export type DeleteConflict = {
+  message: string;
+  /** Trips that use the item */
+  tripIds: string[];
+  /** Stops only: routes the delete would have removed (left with < 2 stops) */
+  routesToDelete: string[];
+};
+
+const stringList = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+
+/** The trips (and routes) that blocked a delete, when `err` is the backend's 409; else null */
+export function deleteConflict(err: unknown): DeleteConflict | null {
+  if (!(err instanceof ApiError) || err.status !== 409) return null;
+  const body = (typeof err.details === 'object' && err.details !== null ? err.details : {}) as Record<string, unknown>;
+  return { message: err.message, tripIds: stringList(body.tripIds), routesToDelete: stringList(body.routesToDelete) };
 }
 
 /**
@@ -76,14 +98,18 @@ async function authFetch(url: string, init?: RequestInit): Promise<Response> {
 async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     let errorMessage = `HTTP ${response.status}`;
+    let errorData: unknown;
     try {
-      const errorData = await response.json();
-      errorMessage = errorData.message || JSON.stringify(errorData);
+      errorData = await response.json();
+      const body = errorData as { message?: unknown };
+      errorMessage = typeof body.message === 'string' ? body.message
+        : Array.isArray(body.message) ? body.message.join(', ') // validation errors
+        : JSON.stringify(errorData);
       console.error('API Error Details:', errorData);
     } catch (e) {
       errorMessage = await response.text();
     }
-    throw new ApiError(response.status, errorMessage);
+    throw new ApiError(response.status, errorMessage, undefined, errorData);
   }
 
   // Handle empty responses (e.g., 204 No Content)

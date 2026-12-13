@@ -12,7 +12,7 @@ import FormInput from "../molecules/FormInput";
 import ExceptionSection from "../molecules/ExceptionSection";
 import { calendarsApi, calendarDatesApi, errorReason } from "../../services/api";
 import ErrorMessage from "../molecules/ErrorMessage";
-import { idInUse } from "../../services/uniqueIds";
+import { ID_LOCKED_HINT, idInUse } from "../../services/uniqueIds";
 
 interface CalendarFormData {
     service_id: string;
@@ -277,7 +277,8 @@ export default function CalendarContentDetail() {
                     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
                         <div className="flex-1 overflow-y-auto p-4 space-y-4">
                             <div>
-                                <FormInput name="service_id" label="service id" placeholder="service id" rules={{ required: true }} />
+                                <FormInput name="service_id" label="service id" placeholder="service id" rules={{ required: true }}
+                                    readOnly={originalServiceId !== null} hint={originalServiceId !== null ? ID_LOCKED_HINT : undefined} />
                                 {serviceIdTaken && (
                                     <p className="mt-1 text-[11px] text-amber-700">
                                         A calendar with this service ID already exists — saving will replace it.

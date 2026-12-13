@@ -22,7 +22,7 @@ const stops: Stop[] = loop
     .map((p, k) => ({ id: { value: `s${k}` }, name: { value: `s${k}` }, lat: p.lat, lng: p.lng }));
 
 const gtfsRoute: Route = {
-    id: { value: 'L1' }, name: { value: 'Loop' }, routeType: 3, stopIndexes: [], color: '#000', edit: false,
+    id: { value: 'L1' }, name: { value: 'Loop' }, routeType: 3, color: '#000', edit: false,
     path: loop, stopIds: stops.map(s => s.id.value),
     variants: [{ directionId: 0, shapeId: 'loop', tripId: 'T1', tripCount: 40, headsign: 'clockwise', path: loop, stopIds: stops.map(s => s.id.value) }],
 };

@@ -9,7 +9,7 @@ import CalendarCard from "../molecules/CalendarCard"
 import ScrollArea from "../molecules/ScrollArea"
 import { indexesSortedById } from "../../services/naturalSort"
 import { CalendarActions } from "../../store/actions"
-import { calendarsApi, calendarDatesApi } from "../../services/api"
+import { calendarsApi, deleteConflict } from "../../services/api"
 import { createCalendar } from "../../factory"
 
 export default function CalendarContent() {
@@ -45,20 +45,17 @@ export default function CalendarContent() {
         const calendar = calendars[selectedCalendarIndex]
         if (window.confirm(`Are you sure you want to delete calendar "${calendar.id.value}"?`)) {
             try {
-                // Delete from database
+                // Delete from database (the backend removes its exception dates in the same transaction)
                 await calendarsApi.delete(calendar.id.value);
-                // Also delete any associated exception dates
-                try {
-                    await calendarDatesApi.deleteByServiceId(calendar.id.value);
-                } catch (e) {
-                    // Ignore if no exception dates exist
-                }
                 // Remove from Redux state
                 dispatch(CalendarActions.removeCalendar(selectedCalendarIndex));
                 setSelectedCalendarIndex(null);
             } catch (error) {
                 console.error('Failed to delete calendar:', error);
-                alert('Failed to delete calendar from database');
+                const conflict = deleteConflict(error);
+                alert(conflict
+                    ? `Calendar ${calendar.id.value} is used by trips: ${conflict.tripIds.join(', ')}. Remove it from these trips first.`
+                    : 'Failed to delete calendar from database');
             }
         }
     }

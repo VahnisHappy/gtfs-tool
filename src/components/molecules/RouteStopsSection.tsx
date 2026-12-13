@@ -4,17 +4,19 @@ import type { RootState } from '../../store';
 import { RouteActions } from '../../store/actions';
 
 interface RouteStopsSectionProps {
-    stopIndexes: number[];
+    /** The route's stops in order, by stop_id */
+    stopIds: string[];
 }
 
-export default function RouteStopsSection({ stopIndexes }: RouteStopsSectionProps) {
+export default function RouteStopsSection({ stopIds }: RouteStopsSectionProps) {
     const dispatch = useDispatch();
     const stops = useSelector((state: RootState) => state.stopState.data);
     const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
     const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
 
-    // Use the actual stopIndexes array (preserving order and allowing duplicates)
-    const orderedStops = stopIndexes;
+    // The route's own order (duplicates allowed, e.g. a loop), resolved by stop_id
+    const orderedStops = stopIds;
+    const stopById = new Map(stops.map(s => [s.id.value, s]));
 
     const handleRemoveStop = (arrayIndex: number) => {
         dispatch(RouteActions.removeStopFromRouteByArrayIndex(arrayIndex));
@@ -54,13 +56,13 @@ export default function RouteStopsSection({ stopIndexes }: RouteStopsSectionProp
             
             {orderedStops.length > 0 ? (
                 <div className="space-y-1 border border-gray-200 rounded-md overflow-hidden">
-                    {orderedStops.map((stopIdx, idx) => {
-                        const stop = stops[stopIdx];
+                    {orderedStops.map((stopId, idx) => {
+                        const stop = stopById.get(stopId);
                         const isDragging = draggedIdx === idx;
                         const isDragOver = dragOverIdx === idx;
                         return (
                             <div 
-                                key={`${stopIdx}-${idx}`} 
+                                key={`${stopId}-${idx}`} 
                                 draggable
                                 onDragStart={() => handleDragStart(idx)}
                                 onDragOver={(e) => handleDragOver(e, idx)}
@@ -76,10 +78,10 @@ export default function RouteStopsSection({ stopIndexes }: RouteStopsSectionProp
                                 </svg>
                                 <span className="text-xs font-medium text-gray-400 w-5">{idx + 1}</span>
                                 <span className="text-sm font-semibold text-gray-600 min-w-[60px]">
-                                    {stop?.id.value || stopIdx}
+                                    {stopId}
                                 </span>
                                 <span className="text-sm flex-1">
-                                    {stop?.name.value || `Stop ${stopIdx}`}
+                                    {stop ? (stop.name.value || 'unnamed stop') : 'stop not found'}
                                 </span>
                                 <button
                                     type="button"

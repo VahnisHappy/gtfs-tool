@@ -373,7 +373,6 @@ export default function PolygonResultsPanel() {
     const handleSaveAllStops = async () => {
         setSaving(true);
         setSaveError(null);
-        const existingStopCount = stops.length;
         const resume = partialSave?.stations === plannedStations ? partialSave : null;
         const stopLabels = resume?.labels
             ?? planStopLabels(idPrefix, namePrefix, plannedStations.length, stops.map(s => s.id.value));
@@ -407,16 +406,11 @@ export default function PolygonResultsPanel() {
             );
 
             if (saved.route) {
-                // Stops saved by an earlier attempt are already in the list; this attempt's were appended
-                const stopIndexOf = new Map(stops.map((s, i) => [s.id.value, i]));
                 const route: Route = {
                     id: { value: saved.route.route_id, error: false },
                     name: { value: saved.route.route_short_name, error: false },
                     routeType: saved.route.route_type,
                     color: PLAN_ROUTE_COLOR,
-                    stopIndexes: saved.stops
-                        .map((s, i) => (i < alreadySaved ? stopIndexOf.get(s.id.value) ?? -1 : existingStopCount + i - alreadySaved))
-                        .filter(i => i >= 0),
                     stopIds: saved.route.route_stop_ids ?? [],
                     path: saved.route.route_path ?? [],
                     edit: false,

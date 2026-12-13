@@ -1,4 +1,4 @@
-import type { Point, Route, RouteFormData, Stop } from "../types";
+import type { Point, Route, RouteFormData } from "../types";
 import type { CreateRoutePayload, UpdateRoutePayload } from "./api";
 
 export function routeToCreatePayload(route: RouteFormData, path?: Point[]): CreateRoutePayload {
@@ -54,8 +54,8 @@ export interface BackendRoute {
   }[];
 }
 
-/** Backend route → frontend Route (path points stay {lat, lng}; stop ids → indexes into `stops`) */
-export function backendRouteToRoute(backendRoute: BackendRoute, stops: Stop[]): Route {
+/** Backend route → frontend Route (path points stay {lat, lng}; stops stay referenced by stop_id) */
+export function backendRouteToRoute(backendRoute: BackendRoute): Route {
   // Handle color - might already have # or not
   let color = '#3b82f6'; // default
   if (backendRoute.route_color) {
@@ -64,19 +64,12 @@ export function backendRouteToRoute(backendRoute: BackendRoute, stops: Stop[]): 
       : `#${backendRoute.route_color}`;
   }
 
-  // Convert stop IDs back to indices (using current stops state)
-  const stopIds = backendRoute.route_stop_ids || [];
-  const stopIndexes = stopIds
-    .map(stopId => stops.findIndex(s => s.id.value === stopId))
-    .filter(idx => idx !== -1);
-
   return {
     id: { value: backendRoute.route_id, error: false },
     name: { value: backendRoute.route_short_name, error: false },
     routeType: backendRoute.route_type,
     color,
-    stopIndexes,
-    stopIds,
+    stopIds: backendRoute.route_stop_ids || [],
     path: backendRoute.route_path || [],
     edit: false,
     isNew: false,
