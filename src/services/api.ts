@@ -266,14 +266,24 @@ export const geoApi = {
   },
 
   /**
-   * Get a driving route between two points via the backend OSRM proxy.
+   * Get a driving route via the backend OSRM proxy: from → via… → to.
    * @param from [lon, lat]
    * @param to [lon, lat]
+   * @param options.via [lon, lat] points the route passes through, in order
+   * (the backend accepts up to 10)
+   * @param options.alternatives routes to ask for in total (0–3); OSRM only
+   * returns alternatives when there are no via points
    */
-  async route(from: [number, number], to: [number, number]): Promise<OsrmRouteResponse> {
-    const response = await authFetch(
-      `${API_BASE_URL}/geo/route?from=${from[0]},${from[1]}&to=${to[0]},${to[1]}`,
-    );
+  async route(
+    from: [number, number],
+    to: [number, number],
+    options: { via?: [number, number][]; alternatives?: number } = {},
+  ): Promise<OsrmRouteResponse> {
+    const lonLat = ([lon, lat]: [number, number]) => `${lon},${lat}`;
+    let url = `${API_BASE_URL}/geo/route?from=${lonLat(from)}&to=${lonLat(to)}`;
+    if (options.via && options.via.length > 0) url += `&via=${options.via.map(lonLat).join(';')}`;
+    if (options.alternatives) url += `&alternatives=${options.alternatives}`;
+    const response = await authFetch(url);
     return handleResponse<OsrmRouteResponse>(response);
   },
 };
