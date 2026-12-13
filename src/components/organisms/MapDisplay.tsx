@@ -71,7 +71,8 @@ export default function MapDisplay(props: MapDisplayProps) {
     ] as const;
 
     return (
-        <div className="w-full h-screen relative overflow-hidden">
+        // The zoom control sits 45 px down, below the search button (both top-right)
+        <div className="w-full h-screen relative overflow-hidden [&_.mapboxgl-ctrl-top-right_.mapboxgl-ctrl-group]:mt-[45px]">
             <Mapbox
                 id="default"
                 mapboxAccessToken={accessToken}
@@ -89,12 +90,13 @@ export default function MapDisplay(props: MapDisplayProps) {
                         map={mapRef.current?.getMap() || null}
                     />
                 )}
-                <NavigationControl position="top-right" style={{ marginTop: '45px' }} />
+                <NavigationControl position="top-right" />
                 {props.children}
             </Mapbox>
 
             {/* Map style selector */}
-            <div className="absolute top-3 left-1/2 z-10 flex -translate-x-1/2 gap-1 bg-white rounded-lg border border-gray-200 p-1 shadow-lg">
+            {/* Centred in the map area right of the floating editor panel (12 + 320 + 12 px), so the panel never covers it */}
+            <div className="absolute top-3 left-[calc(50%+172px)] z-10 flex -translate-x-1/2 gap-1 bg-white rounded-lg border border-gray-200 p-1 shadow-lg">
                 {MAP_STYLES.map((style) => (
                     <button
                         key={style.id}

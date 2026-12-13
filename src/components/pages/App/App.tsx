@@ -18,12 +18,14 @@ export default function App() {
   const isDetailOpen = useSelector((state: RootState) => state.appState.isStopDetailOpen || 
       state.appState.isRouteDetailOpen || state.appState.isCalendarDetailOpen || state.appState.isTripDetailOpen);
 
+  // The map fills the screen (minus an open 350 px detail panel on the right);
+  // the editor panel (Content) floats over it
   return (
-    <div className="flex h-screen">
-      <Content />
-      <div className={`flex flex-1 duration-300 ${isDetailOpen ? 'mr-[350px]' : 'mr-0'}`}>
+    <div className="relative h-screen overflow-hidden">
+      <div className={`absolute inset-y-0 left-0 flex ${isDetailOpen ? 'right-[350px]' : 'right-0'}`}>
         <Map/>
       </div>
+      <Content />
     </div>
   )
 }

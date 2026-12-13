@@ -105,22 +105,22 @@ export default function StopContent() {
 
     return ( // TODO Can search stops by name or id (searchbox)
         
-        <div className="flex h-full w-full">
+        <div className="flex h-full min-h-0 w-full">
             <div
-                className="flex-1 flex flex-col transition-all duration-300 ease-in-out h-full"
+                className="flex-1 flex flex-col min-h-0 transition-all duration-300 ease-in-out h-full"
                 ref={stopListRef}
             >
                 <div className="flex items-end justify-end flex-row gap-2 pb-2 border-b border-gray-300">
                     <PolygonToolbar />
                     <ButtonAction label="new stop" onClick={handleNewStop} />
                 </div>
-                <div className="flex-1 overflow-y-auto">
+                <div className="flex-1 min-h-0 overflow-y-auto">
                     <div className="py-2 flex justify-between">
                         <h3 className="font-semibold">stop list ({stops.length})</h3>
                             <EditDeleteButton onEdit={handleEditStop} onDelete={handleDeleteStop} disabled={selectedStopIndex === null} isEditing={selectedStop?.mode === 'edit'} />
                     </div>
                     {stops.length === 0 ? (
-                        <p className="text-gray-500 text-sm px-4 py-4 text-center">no stops created yet. click "new stop" to add one.</p>
+                        <p className="text-gray-600 text-sm px-4 py-4 text-center">no stops created yet. click "new stop" to add one.</p>
                     ) : (
                         <ul className="space-y-0">
                             {stops.map((stop, index) => (

@@ -10,11 +10,6 @@ import EditorTabs from "../organisms/EditorTabs";
 import { EDITOR_TABPANEL_ID, EDITOR_TAB_ID_PREFIX } from "../organisms/editorTabIds";
 
 
-/**
- * The editor's left column: the section tabs on top, the active section's
- * list below. 304 px = the former 64 px icon rail + 240 px list panel, so the
- * map keeps its size.
- */
 export default function Content () {
     const renderSidebarContent = (panel: ContentType) => {
         switch(panel) {
@@ -27,13 +22,19 @@ export default function Content () {
     }
     const {content} = useSelector((state: RootState) => state.appState)
     return (
-        <div className="relative flex h-screen w-[304px] shrink-0 flex-col bg-[#F5F7F9] bg-clip-border text-gray-700 shadow-xl">
+        // Floats over the map: 12 px from the top and left, and at least 48 px clear of the
+        // bottom so the Mapbox logo and attribution stay visible. Grows with its content; the
+        // list scrolls inside it.
+        <div className="absolute left-3 top-3 z-20 flex max-h-[calc(100vh-60px)] w-80 flex-col rounded-xl border border-white/60 text-gray-700 shadow-lg">
+            {/* The frosted glass is its own layer: a backdrop filter on the panel itself would make
+                it the containing block of the detail panels (position: fixed) rendered in the lists */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 rounded-xl bg-white/80 backdrop-blur-xl" />
             <EditorTabs />
             <div
                 id={EDITOR_TABPANEL_ID}
                 role="tabpanel"
                 aria-labelledby={`${EDITOR_TAB_ID_PREFIX}-${content}`}
-                className="flex min-h-0 flex-1 flex-col p-2"
+                className="flex min-h-0 flex-col p-2"
             >
                 {renderSidebarContent(content)}
             </div>

@@ -1,4 +1,5 @@
 import type { Trip } from "../../types";
+import { listRowClass } from "./listRow";
 
 export type TripCardProps = {
     trip: Trip;
@@ -15,16 +16,12 @@ export default function TripCard({ trip, routeName, calendarId, isSelected, onSe
     return (
         <li
             onClick={onSelect}
-            className={`px-2 py-1 cursor-pointer transition-colors border-b border-gray-200 ${
-                isSelected
-                    ? 'bg-blue-50'
-                    : 'bg-white hover:bg-gray-50'
-            }`}
+            className={listRowClass(isSelected)}
         >
             <div className="space-y-1">
                 <div className="flex items-center justify-between">
                     {isEmpty ? (
-                        <span className="text-gray-400 italic">
+                        <span className="text-gray-600 italic">
                             New Trip (unsaved)
                         </span>
                     ) : (

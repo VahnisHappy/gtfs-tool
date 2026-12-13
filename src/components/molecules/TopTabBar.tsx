@@ -1,11 +1,10 @@
 import { useRef } from 'react';
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent } from 'react';
 import { tabIndexForKey } from './tabKeys';
 
 export type TopTab<T extends string> = {
     id: T;
     label: string;
-    icon: ReactNode;
 };
 
 export type TopTabBarProps<T extends string> = {
@@ -22,13 +21,7 @@ export type TopTabBarProps<T extends string> = {
     idPrefix: string;
 };
 
-/**
- * Horizontal, equal-width tabs: an icon with a short label underneath.
- *
- * Keyboard: Left/Right (and Home/End) move focus between tabs; Enter or Space
- * activates the focused one. Activation is manual rather than on focus, since
- * activating a tab can navigate away (the editor's "project" tab).
- */
+
 export default function TopTabBar<T extends string>({ tabs, value, onChange, label, panelId, idPrefix }: TopTabBarProps<T>) {
     const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -43,7 +36,7 @@ export default function TopTabBar<T extends string>({ tabs, value, onChange, lab
     const tabStop = Math.max(0, tabs.findIndex(t => t.id === value));
 
     return (
-        <div role="tablist" aria-label={label} className="flex gap-1 border-b border-gray-200 bg-white p-1">
+        <div role="tablist" aria-label={label} className="flex shrink-0 gap-0.5 border-b border-black/5 p-1">
             {tabs.map((tab, index) => {
                 const selected = tab.id === value;
                 return (
@@ -58,14 +51,14 @@ export default function TopTabBar<T extends string>({ tabs, value, onChange, lab
                         tabIndex={index === tabStop ? 0 : -1}
                         onClick={() => onChange(tab.id)}
                         onKeyDown={e => handleKeyDown(e, index)}
-                        className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-md px-0.5 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E8] ${
+                        // Equal widths where the labels allow; a longer label ("calendar") widens its tab rather than being cut
+                        className={`flex-1 whitespace-nowrap rounded-full px-1 py-1.5 text-center text-[11px] font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 ${
                             selected
-                                ? 'bg-[#B6EBFF] text-[#00A8E8]'
-                                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                                ? 'bg-[#B6EBFF] text-sky-800'
+                                : 'text-gray-700 hover:bg-white/60 hover:text-gray-900'
                         }`}
                     >
-                        <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center">{tab.icon}</span>
-                        <span className="w-full truncate text-center text-[11px] font-semibold leading-tight">{tab.label}</span>
+                        {tab.label}
                     </button>
                 );
             })}

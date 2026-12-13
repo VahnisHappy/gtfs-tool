@@ -70,21 +70,21 @@ export default function RouteContent() {
     }
 
     return (
-        <div className="flex h-full w-full">
+        <div className="flex h-full min-h-0 w-full">
             <div 
-                className="flex-1 flex flex-col transition-all duration-300 ease-in-out h-full"
+                className="flex-1 flex flex-col min-h-0 transition-all duration-300 ease-in-out h-full"
                 ref={routeListRef}
             >
                 <div className="flex items-center gap-2 justify-end pb-2 border-b border-gray-300">
                         <ButtonAction label="new route" onClick={handleNewRoute} />
                 </div>
-                <div className="flex-1 overflow-y-auto">
+                <div className="flex-1 min-h-0 overflow-y-auto">
                     <div className="py-2 flex justify-between">
                         <h3 className="font-semibold">route list ({routes.length})</h3>
                          <EditDeleteButton onEdit={handEditRoute} onDelete={handleDelteRoute} disabled={selectedRouteIndex === null} isEditing={selectedRoute?.mode === 'edit'} />
                     </div>
                     {routes.length === 0 ? (
-                        <p className="text-gray-500 text-sm px-4 py-4 text-center">no route created yet. click "new route" and select at least 2 stops to add one.</p>
+                        <p className="text-gray-600 text-sm px-4 py-4 text-center">no route created yet. click "new route" and select at least 2 stops to add one.</p>
                     ) : (
                         <ul className="space-y-0">
                             {routes.map((route) => (

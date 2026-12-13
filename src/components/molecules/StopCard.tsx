@@ -1,3 +1,5 @@
+import { listRowClass } from "./listRow";
+
 export type StopCardProps = {
     stop: {
         id: { value: string };
@@ -14,17 +16,13 @@ export default function StopCard({ stop, isSelected, onSelect }: StopCardProps) 
     return (
         <li
             onClick={onSelect}
-            className={`px-2 py-1 cursor-pointer transition-colors border-b border-gray-200  ${
-                isSelected
-                    ? 'bg-blue-50'
-                    : 'bg-white hover:bg-gray-50'
-            }`}
+            className={listRowClass(isSelected)}
         >
             <div className="flex items-center gap-4">
                 <div className="flex-1">
                     <div className="flex items-baseline gap-4">
                         {isEmpty ? (
-                            <span className="text-gray-400 italic">
+                            <span className="text-gray-600 italic">
                                 New Stop (unsaved)
                             </span>
                         ) : (
