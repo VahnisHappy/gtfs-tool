@@ -19,7 +19,8 @@
  *     (VITE_OSRM_INTER_CHUNK_PAUSE_MS, default 300 ms), 15 s timeout.
  *     A network error, timeout, HTTP 429 or 5xx is retried up to 5 times,
  *     waiting 1, 2, 4, 8, 16 s plus up to 250 ms of random jitter — or, for
- *     a 429 with a Retry-After header, as long as the server asks. Only
+ *     a 429 with a Retry-After header, as long as the server asks (at most
+ *     OSRM_MAX_RETRY_AFTER_MS = 60 s, no jitter). Only
  *     after every retry failed does that chunk fall back; the remaining
  *     chunks are still requested (and retried) on their own.
  *   - Snap distance: OSRM measures between snapped network points, so the
@@ -52,8 +53,12 @@ const OSRM_BACKOFF_MS = [1000, 2000, 4000, 8000, 16000];
 const OSRM_BACKOFF_JITTER_MS = 250;
 /** Pause after every chunk request, on top of OSRM_MIN_DELAY_MS */
 const OSRM_INTER_CHUNK_PAUSE_MS: number = parseNonNegative(import.meta.env.VITE_OSRM_INTER_CHUNK_PAUSE_MS, 300);
-/** Upper bound on a server's Retry-After, so a bad header can't stall planning */
-const OSRM_MAX_RETRY_AFTER_MS = 5 * 60 * 1000;
+/**
+ * Upper bound on a server's Retry-After, so a bad header can't stall planning.
+ * 60 s covers per-minute rate limits; with 5 retries a chunk falls back after
+ * at most ~5 min instead of ~25 min, which matters in the interactive planner.
+ */
+export const OSRM_MAX_RETRY_AFTER_MS = 60 * 1000;
 /** Matrices kept in memory (least recently used evicted first) */
 const MATRIX_CACHE_SIZE = 16;
 /** Matrices kept in IndexedDB (oldest evicted first) */

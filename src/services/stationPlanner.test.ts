@@ -13,6 +13,7 @@ import {
     simulatedAnnealingSIC,
 } from './stationPlanner';
 import type { PrecomputedData } from './stationPlanner';
+import { OSRM_MAX_RETRY_AFTER_MS } from './walkingDistanceMatrix';
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -497,6 +498,16 @@ describe('fetchWalkingDistanceMatrix — cutoff, retry, cache', () => {
 
             expect(result.fallbackCellCount).toBe(0);
             expect(at[1] - at[0]).toBe(7000); // not the 1 s default, and no jitter
+        });
+
+        it('a Retry-After longer than the cap waits only OSRM_MAX_RETRY_AFTER_MS', async () => {
+            const ok = mockOsrm();
+            const { at } = timedFetch((call, input) => (call === 1 ? Promise.resolve(tooMany('600')) : ok(input)));
+            const result = await settle(fetchWalkingDistanceMatrix(candidates.slice(0, 2), pois.slice(0, 3)));
+
+            expect(result.fallbackCellCount).toBe(0);
+            expect(OSRM_MAX_RETRY_AFTER_MS).toBe(60_000);
+            expect(at[1] - at[0]).toBe(OSRM_MAX_RETRY_AFTER_MS);
         });
 
         it('falls back only after 5 retries (1, 2, 4, 8, 16 s + jitter)', async () => {

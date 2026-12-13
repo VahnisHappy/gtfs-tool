@@ -17,7 +17,7 @@ export class ApiError extends Error {
    * How long the server asked to wait before retrying (its Retry-After
    * header, see parseRetryAfter), when the error carries it. The OSRM retry
    * loop (walkingDistanceMatrix.ts) waits this long for a 429 instead of its
-   * backoff. No request sets it yet: osrmApi.table does not read the header.
+   * backoff. Set by osrmApi.table for a 429.
    */
   retryAfterMs?: number;
 
@@ -405,7 +405,11 @@ export const osrmApi = {
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) {
-      throw new ApiError(response.status, `OSRM returned HTTP ${response.status}: ${response.statusText}`);
+      // A 429 may say how long to wait (the retry loop caps it, see walkingDistanceMatrix.ts).
+      // In a browser the header is only readable if the server exposes it (CORS); otherwise
+      // get() returns null and the normal backoff applies.
+      const retryAfterMs = response.status === 429 ? parseRetryAfter(response.headers.get('Retry-After')) : undefined;
+      throw new ApiError(response.status, `OSRM returned HTTP ${response.status}: ${response.statusText}`, retryAfterMs);
     }
     return response.json();
   },
