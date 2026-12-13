@@ -11,6 +11,7 @@ import { useForm, Controller, FormProvider } from "react-hook-form";
 import type { Trip, StopTime, Time } from "../../types";
 import { useAddTripMutation, useUpdateTripMutation } from "../../services/gtfsApi";
 import FormInput from "../molecules/FormInput";
+import { routeStopSequence, tripStopTimesPayload } from "../../services/tripStopTimes";
 
 interface StopTimeData {
     arrivalTime: string;
@@ -81,17 +82,7 @@ export default function TripContentDetail() {
         if (isEditMode) return;
         
         if (routeIndex >= 0 && routes[routeIndex]) {
-            const route = routes[routeIndex];
-            const sequence = route.stopIndexes.map(stopIdx => {
-                const stop = stops[stopIdx];
-                return {
-                    stopIndex: stopIdx,
-                    stopId: stop?.id.value || '',
-                    stopName: stop?.name.value || ''
-                };
-            }).filter(item => item.stopId);
-            
-            setValue('stopSequence', sequence);
+            setValue('stopSequence', routeStopSequence(routes[routeIndex], stops));
         } else {
             setValue('stopSequence', []);
         }
@@ -199,14 +190,7 @@ export default function TripContentDetail() {
                 block_id: data.blockId?.trim() || undefined,
                 wheelchair_accessible: data.wheelchairAccessible ? parseInt(data.wheelchairAccessible) : undefined,
                 bikes_allowed: data.bikesAllowed ? parseInt(data.bikesAllowed) : undefined,
-                stop_times: data.stopSequence
-                    .filter(s => s.stopId && (s.stopTime?.arrivalTime || s.stopTime?.departureTime))
-                    .map((s, index) => ({
-                        stop_sequence: index + 1,
-                        stop_id: s.stopId,
-                        arrival_time: s.stopTime?.arrivalTime || s.stopTime?.departureTime || '00:00:00',
-                        departure_time: s.stopTime?.departureTime || s.stopTime?.arrivalTime || '00:00:00'
-                    }))
+                stop_times: tripStopTimesPayload(data.stopSequence)
             };
 
             // Validate that we have stop times

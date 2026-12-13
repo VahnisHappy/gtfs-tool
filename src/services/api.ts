@@ -417,6 +417,8 @@ export interface CreateRoutePayload {
   network_id?: string;
   cemv_support?: string;
   route_path?: { lat: number; lng: number }[];
+  /** The stops the route serves, in order (rebuilds the route's stop sequence on load) */
+  route_stop_ids?: string[];
 }
 
 export interface UpdateStopPayload extends Partial<CreateStopPayload> { }

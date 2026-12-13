@@ -1,0 +1,110 @@
+/**
+ * Planner save → reload → trip stop_times.
+ *
+ * A planned route is saved with its stops, read back the way the app loads a
+ * project (stops and routes come back separately; routes refer to stops by
+ * id), and used to build a trip. The stop_times built here are what the trips
+ * API stores; the backend test gtfs.service.spec.ts checks that the export
+ * writes them as a valid stop_times.txt.
+ */
+
+import { describe, expect, it } from 'vitest';
+import type { CreateRoutePayload, CreateStopPayload } from '../api';
+import { planHasRoute, savePlan, stationRoutePath } from '../planSave';
+import type { PlanSaveApi } from '../planSave';
+import { backendRouteToRoute } from '../routeMapper';
+import { routeStopSequence, tripStopTimesPayload } from '../tripStopTimes';
+import type { PlannedStation, Point, Stop } from '../../types';
+
+// A straight path east, ~100 m between points
+const path: Point[] = Array.from({ length: 10 }, (_, i) => ({ lat: 60.17, lng: 24.93 + i * 0.0018 }));
+
+const station = (index: number, at: number): PlannedStation => ({ index, position: path[at], nearbyPOIs: [] });
+const stations = [station(1, 1), station(2, 4), station(3, 8)];
+
+/** The backend's stop and route rows, filled by the save */
+function fakeBackend(existingStops: CreateStopPayload[] = []) {
+    const db = { stops: [...existingStops], routes: [] as CreateRoutePayload[] };
+    const api: PlanSaveApi = {
+        createStop: async payload => { db.stops.push(payload); },
+        createRoute: async payload => { db.routes.push(payload); },
+    };
+    return { db, api };
+}
+
+/** A stop row as useLoadStops turns it into a Stop */
+const loadedStop = (row: CreateStopPayload): Stop => ({
+    id: { value: row.stop_id, error: undefined },
+    name: { value: row.stop_name, error: undefined },
+    lat: row.stop_lat,
+    lng: row.stop_lon,
+});
+
+const labels = [
+    { id: 'station_002', name: 'station 2' },
+    { id: 'station_003', name: 'station 3' },
+    { id: 'station_004', name: 'station 4' },
+];
+
+describe('planner save → reload → trip', () => {
+    it('saves the route with its stops in route order, and a reloaded route rebuilds them', async () => {
+        const existing = { stop_id: 'old_1', stop_name: 'old', stop_lat: 60.2, stop_lon: 24.9 };
+        const { db, api } = fakeBackend([existing]);
+
+        const saved = await savePlan({ stations, routePath: path, stopLabels: labels, route: { id: 'route_007', name: 'Route 7' } }, api);
+
+        expect(db.stops.map(s => s.stop_id)).toEqual(['old_1', 'station_002', 'station_003', 'station_004']);
+        expect(db.routes).toHaveLength(1);
+        const row = db.routes[0];
+        expect(row.route_stop_ids).toEqual(['station_002', 'station_003', 'station_004']);
+        expect(row.route_color).toBe('00A8E8'); // GTFS route_color has no '#'
+        expect(row.route_path).toEqual(path.slice(1, 9)); // first to last station
+        expect(saved.route).toEqual(row);
+
+        // Reload: the backend may return stops in any order; routes map stop ids to indexes
+        const reloadedStops = [...db.stops].reverse().map(loadedStop);
+        const route = backendRouteToRoute(row, reloadedStops);
+        expect(route.stopIndexes.map(i => reloadedStops[i].id.value)).toEqual(['station_002', 'station_003', 'station_004']);
+        expect(route.color).toBe('#00A8E8');
+
+        // Build a trip on the reloaded route, as the trip form does
+        const sequence = routeStopSequence(route, reloadedStops).map((s, i) => ({
+            ...s, stopTime: { arrivalTime: `08:0${i * 2}:00`, departureTime: `08:0${i * 2}:30` },
+        }));
+        const stopTimes = tripStopTimesPayload(sequence);
+        expect(stopTimes).toEqual([
+            { stop_sequence: 1, stop_id: 'station_002', arrival_time: '08:00:00', departure_time: '08:00:30' },
+            { stop_sequence: 2, stop_id: 'station_003', arrival_time: '08:02:00', departure_time: '08:02:30' },
+            { stop_sequence: 3, stop_id: 'station_004', arrival_time: '08:04:00', departure_time: '08:04:30' },
+        ]);
+        // Every stop_time refers to a saved stop
+        const savedIds = new Set(db.stops.map(s => s.stop_id));
+        expect(stopTimes.every(st => savedIds.has(st.stop_id))).toBe(true);
+    });
+
+    it('without a route, only the stops are saved', async () => {
+        const { db, api } = fakeBackend();
+        const saved = await savePlan({ stations, routePath: path, stopLabels: labels, route: null }, api);
+        expect(db.stops).toHaveLength(3);
+        expect(db.routes).toHaveLength(0);
+        expect(saved.route).toBeNull();
+    });
+
+    it('a single station or a missing path saves no route', () => {
+        const route = { id: 'r', name: 'r' };
+        expect(planHasRoute({ stations: stations.slice(0, 1), routePath: path, route })).toBe(false);
+        expect(planHasRoute({ stations, routePath: path.slice(0, 1), route })).toBe(false);
+        expect(planHasRoute({ stations, routePath: path, route })).toBe(true);
+    });
+
+    it('a failing request rejects with its error', async () => {
+        const { api } = fakeBackend();
+        const failing: PlanSaveApi = { ...api, createRoute: async () => { throw new Error('HTTP 500'); } };
+        await expect(savePlan({ stations, routePath: path, stopLabels: labels, route: { id: 'r', name: 'r' } }, failing))
+            .rejects.toThrow('HTTP 500');
+    });
+
+    it('stationRoutePath runs from the first to the last station along the path', () => {
+        expect(stationRoutePath(stations, path)).toEqual(path.slice(1, 9));
+    });
+});

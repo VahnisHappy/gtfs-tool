@@ -1,0 +1,146 @@
+/**
+ * Saving a station plan: the planned stations become stops and, optionally,
+ * one route along the accepted road path that links them in route order.
+ *
+ * The route is saved with route_stop_ids, the same field a route built by
+ * hand saves (RouteContentDetail), so after a reload routeMapper turns it back
+ * into stop indexes and the route can be used to build trips (stop_times).
+ */
+
+import type { CreateRoutePayload, CreateStopPayload } from './api';
+import { roundCoord } from '../factory';
+import type { PlannedStation, Point, Stop } from '../types';
+
+/** Colour and GTFS route_type of a planned route (bus) */
+export const PLAN_ROUTE_COLOR = '#00A8E8';
+export const PLAN_ROUTE_TYPE = 3;
+
+/**
+ * The road-following path from the first to the last station: each station
+ * is snapped to the nearest point of the accepted path at or after the
+ * previous station's, and the path segments between them are stitched
+ * together. No overflow beyond the first and last station.
+ */
+export function stationRoutePath(stations: readonly PlannedStation[], routePath: readonly Point[]): Point[] {
+    const distSq = (a: Point, b: Point) => (a.lat - b.lat) ** 2 + (a.lng - b.lng) ** 2;
+
+    // Find the closest road path index for each station (in order)
+    let searchStart = 0;
+    const snapIndices: number[] = [];
+    for (const station of stations) {
+        let bestIdx = searchStart;
+        let bestDist = Infinity;
+        for (let j = searchStart; j < routePath.length; j++) {
+            const d = distSq(station.position, routePath[j]);
+            if (d < bestDist) {
+                bestDist = d;
+                bestIdx = j;
+            }
+        }
+        snapIndices.push(bestIdx);
+        searchStart = bestIdx; // next station must be further along the path
+    }
+
+    // Build the road-following path by stitching road segments
+    const path: Point[] = [];
+    for (let i = 0; i < snapIndices.length; i++) {
+        if (i === 0) {
+            path.push(routePath[snapIndices[0]]);
+        } else {
+            for (let j = snapIndices[i - 1] + 1; j <= snapIndices[i]; j++) {
+                path.push(routePath[j]);
+            }
+        }
+    }
+    return path;
+}
+
+/** One stop per planned station: its id and name (same order as the stations) */
+export type PlanStopLabel = { id: string; name: string };
+
+export type PlanSaveInput = {
+    /** Planned stations, in route order */
+    stations: readonly PlannedStation[];
+    /** The accepted A→B path (or the imported route's shape) */
+    routePath: readonly Point[];
+    stopLabels: readonly PlanStopLabel[];
+    /** null: save the stops only */
+    route: { id: string; name: string } | null;
+};
+
+export type PlanSaveApi = {
+    createStop: (payload: CreateStopPayload) => Promise<unknown>;
+    createRoute: (payload: CreateRoutePayload) => Promise<unknown>;
+};
+
+export type PlanSaveResult = {
+    /** The saved stops, in station order */
+    stops: Stop[];
+    /** The saved route's payload; null when no route was saved */
+    route: CreateRoutePayload | null;
+};
+
+export function planStopPayload(station: PlannedStation, label: PlanStopLabel): CreateStopPayload {
+    return {
+        stop_id: label.id,
+        stop_name: label.name,
+        stop_lat: roundCoord(station.position.lat),
+        stop_lon: roundCoord(station.position.lng),
+    };
+}
+
+/** The route row: path between the first and last station, and the stops it serves in route order */
+export function planRoutePayload(
+    route: { id: string; name: string },
+    stopIds: readonly string[],
+    path: Point[],
+): CreateRoutePayload {
+    return {
+        route_id: route.id,
+        route_short_name: route.name,
+        route_type: PLAN_ROUTE_TYPE,
+        // Stored without '#', as RouteContentDetail does (GTFS route_color is bare hex)
+        route_color: PLAN_ROUTE_COLOR.replace('#', ''),
+        route_path: path,
+        route_stop_ids: [...stopIds],
+    };
+}
+
+/** Whether a route is saved with the stops (it needs 2 stations and a path) */
+export function planHasRoute(input: Pick<PlanSaveInput, 'stations' | 'routePath' | 'route'>): boolean {
+    return input.route !== null && input.stations.length >= 2 && input.routePath.length >= 2;
+}
+
+/**
+ * Save the stops one by one (onStopSaved after each), then the route.
+ * Rejects with the API error of the first request that fails.
+ */
+export async function savePlan(
+    input: PlanSaveInput,
+    api: PlanSaveApi,
+    onStopSaved?: (stop: Stop, stationIndex: number) => void,
+): Promise<PlanSaveResult> {
+    if (input.stopLabels.length !== input.stations.length) {
+        throw new Error(`savePlan: ${input.stopLabels.length} stop labels for ${input.stations.length} stations`);
+    }
+    const stops: Stop[] = [];
+    for (let i = 0; i < input.stations.length; i++) {
+        const payload = planStopPayload(input.stations[i], input.stopLabels[i]);
+        await api.createStop(payload);
+        const stop: Stop = {
+            id: { value: payload.stop_id, error: undefined },
+            name: { value: payload.stop_name, error: undefined },
+            lat: payload.stop_lat,
+            lng: payload.stop_lon,
+        };
+        stops.push(stop);
+        onStopSaved?.(stop, i);
+    }
+
+    let route: CreateRoutePayload | null = null;
+    if (input.route && planHasRoute(input)) {
+        route = planRoutePayload(input.route, stops.map(s => s.id.value), stationRoutePath(input.stations, input.routePath));
+        await api.createRoute(route);
+    }
+    return { stops, route };
+}

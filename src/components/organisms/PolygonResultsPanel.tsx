@@ -19,8 +19,8 @@ import {
 } from '../../services/stationPlanRunner';
 import type { PlanRunResult } from '../../services/stationPlanRunner';
 import { stopsApi, routesApi } from '../../services/api';
-import { roundCoord } from '../../factory';
-import type { Stop, Route } from '../../types';
+import { PLAN_ROUTE_COLOR, savePlan } from '../../services/planSave';
+import type { Route } from '../../types';
 import RouteStopBySIC from '../molecules/RouteStopBySIC';
 import { routeThrough, suggestRoutes } from '../../services/routeSuggestion';
 import RouteReviewPanel from '../molecules/RouteReviewPanel';
@@ -352,99 +352,34 @@ export default function PolygonResultsPanel() {
     const handleSaveAllStops = async () => {
         setSaving(true);
         const existingStopCount = stops.length;
-        const savedStopIds: string[] = [];
 
         try {
-            // 1. Save all planned stations as stops
-            for (let i = 0; i < plannedStations.length; i++) {
-                const station = plannedStations[i];
+            // Stops first (each added to Redux as it is saved), then the route linking them
+            const stopLabels = plannedStations.map((_, i) => {
                 const stopNumber = existingStopCount + i + 1;
-                const stopId = `${idPrefix}_${String(stopNumber).padStart(3, '0')}`;
-                const stopName = `${namePrefix} ${stopNumber}`;
+                return { id: `${idPrefix}_${String(stopNumber).padStart(3, '0')}`, name: `${namePrefix} ${stopNumber}` };
+            });
+            const saved = await savePlan(
+                {
+                    stations: plannedStations,
+                    routePath: stationPlanRoutePath,
+                    stopLabels,
+                    route: saveRoute ? { id: routeId, name: routeName } : null,
+                },
+                { createStop: stopsApi.create, createRoute: routesApi.create },
+                stop => dispatch(StopActions.addStop(stop)),
+            );
 
-                // Save to backend
-                await stopsApi.create({
-                    stop_id: stopId,
-                    stop_name: stopName,
-                    stop_lat: roundCoord(station.position.lat),
-                    stop_lon: roundCoord(station.position.lng),
-                });
-
-                // Add to Redux with filled fields
-                const stop: Stop = {
-                    id: { value: stopId, error: undefined },
-                    name: { value: stopName, error: undefined },
-                    lat: roundCoord(station.position.lat),
-                    lng: roundCoord(station.position.lng),
-                };
-                dispatch(StopActions.addStop(stop));
-                savedStopIds.push(stopId);
-            }
-
-            // 2. Optionally save the route path with linked stops
-            if (saveRoute && plannedStations.length >= 2 && stationPlanRoutePath.length >= 2) {
-                // Build stop indexes referencing the newly added stops
-                const newStopIndexes = savedStopIds.map((_, i) => existingStopCount + i);
-
-                // Extract road-following path between SIC stations.
-                // For each station, find the nearest point index on the full road path,
-                // then stitch together the road segments between consecutive stations.
-                const distSq = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) =>
-                    (a.lat - b.lat) ** 2 + (a.lng - b.lng) ** 2;
-
-                // Find the closest road path index for each station (in order)
-                let searchStart = 0;
-                const snapIndices: number[] = [];
-                for (const station of plannedStations) {
-                    let bestIdx = searchStart;
-                    let bestDist = Infinity;
-                    for (let j = searchStart; j < stationPlanRoutePath.length; j++) {
-                        const d = distSq(station.position, stationPlanRoutePath[j]);
-                        if (d < bestDist) {
-                            bestDist = d;
-                            bestIdx = j;
-                        }
-                    }
-                    snapIndices.push(bestIdx);
-                    searchStart = bestIdx; // next station must be further along the path
-                }
-
-                // Build the road-following path by stitching road segments
-                // Start at first station, end at last station — no overflow beyond endpoints
-                const routePath: { lat: number; lng: number }[] = [];
-                for (let i = 0; i < snapIndices.length; i++) {
-                    if (i === 0) {
-                        // Start exactly at first station snap point
-                        routePath.push(stationPlanRoutePath[snapIndices[0]]);
-                    } else {
-                        // Add road points between consecutive stations
-                        const startIdx = snapIndices[i - 1] + 1;
-                        const endIdx = snapIndices[i];
-                        for (let j = startIdx; j <= endIdx; j++) {
-                            routePath.push(stationPlanRoutePath[j]);
-                        }
-                    }
-                }
-                // Route path ends exactly at last station — no tail beyond
-
-                // Save route to backend
-                await routesApi.create({
-                    route_id: routeId,
-                    route_short_name: routeName,
-                    route_type: 3, // Bus
-                    route_color: '#00A8E8',
-                    route_path: routePath,
-                });
-
-                // Add route to Redux
+            if (saved.route) {
                 const route: Route = {
-                    id: { value: routeId, error: false },
-                    name: { value: routeName, error: false },
-                    routeType: 3,
-                    color: '#00A8E8',
-                    stopIndexes: newStopIndexes,
-                    stopIds: savedStopIds,
-                    path: routePath,
+                    id: { value: saved.route.route_id, error: false },
+                    name: { value: saved.route.route_short_name, error: false },
+                    routeType: saved.route.route_type,
+                    color: PLAN_ROUTE_COLOR,
+                    // The new stops were appended after the existing ones
+                    stopIndexes: saved.stops.map((_, i) => existingStopCount + i),
+                    stopIds: saved.route.route_stop_ids ?? [],
+                    path: saved.route.route_path ?? [],
                     edit: false,
                     isNew: false,
                 };
