@@ -89,6 +89,16 @@ export const poi_categories = [
     },
 ];
 
+/** The dark map style: choosing it switches the UI theme to dark (the `dark` class, App.tsx) */
+export const DARK_MAP_STYLE = 'mapbox://styles/mapbox/dark-v11';
+
+/** Map styles of the style switcher (MapDisplay) */
+export const MAP_STYLES = [
+    { id: 'mapbox://styles/mapbox/streets-v12', label: 'streets' },
+    { id: 'mapbox://styles/mapbox/light-v11', label: 'light', },
+    { id: DARK_MAP_STYLE, label: 'dark' },
+] as const;
+
 // mode mark will map to new stop in stop state
 
 /** Colors of the station-plan map layers, shared by StationPlanDisplay and RouteLegend */

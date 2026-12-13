@@ -7,6 +7,8 @@ import { useLoadStops } from '../../../services/useLoadStops'
 import { useLoadRoutes } from '../../../services/useLoadRoutes'
 import { useLoadCalendars } from '../../../services/useLoadCalendars'
 import { useLoadTrips } from '../../../services/useLoadTrips'
+import useDarkClass from '../../../hooks/useDarkClass'
+import { DARK_MAP_STYLE } from '../../../data'
 
 export default function App() {
   // Load stops, routes, calendars, and trips from backend on app initialization
@@ -15,8 +17,12 @@ export default function App() {
   useLoadCalendars();
   useLoadTrips();
 
-  const isDetailOpen = useSelector((state: RootState) => state.appState.isStopDetailOpen || 
+  const isDetailOpen = useSelector((state: RootState) => state.appState.isStopDetailOpen ||
       state.appState.isRouteDetailOpen || state.appState.isCalendarDetailOpen || state.appState.isTripDetailOpen);
+
+  // The dark map style switches the editor to its dark theme (the dashboard stays light)
+  const mapStyle = useSelector((state: RootState) => state.mapState.mapStyle);
+  useDarkClass(mapStyle === DARK_MAP_STYLE);
 
   // The map fills the screen (minus an open 350 px detail panel on the right);
   // the editor panel (Content) floats over it

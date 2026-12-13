@@ -25,10 +25,10 @@ export default function Content () {
         // Floats over the map: 12 px from the top and left, and at least 48 px clear of the
         // bottom so the Mapbox logo and attribution stay visible. Grows with its content; the
         // list scrolls inside it.
-        <div className="absolute left-3 top-3 z-20 flex max-h-[calc(100vh-60px)] w-80 flex-col rounded-xl border border-white/60 text-gray-700 shadow-lg">
+        <div className="absolute left-3 top-3 z-20 flex max-h-[calc(100vh-60px)] w-80 flex-col rounded-xl border border-glass-border text-ink-soft shadow-lg">
             {/* The frosted glass is its own layer: a backdrop filter on the panel itself would make
                 it the containing block of the detail panels (position: fixed) rendered in the lists */}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 rounded-xl bg-white/80 backdrop-blur-xl" />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 rounded-xl bg-glass backdrop-blur-xl" />
             <EditorTabs />
             <div
                 id={EDITOR_TABPANEL_ID}

@@ -19,7 +19,7 @@ export default function CalendarCard({ calendar, isSelected, onSelect }: Calenda
         >
             <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                    <span className="font-semibold text-gray-900">
+                    <span className="font-semibold text-ink">
                         {calendar.id.value}
                     </span>
                 </div>

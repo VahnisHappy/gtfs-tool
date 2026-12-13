@@ -1,7 +1,56 @@
 @import "tailwindcss";
 
+/* One theme switch: the `dark` class (on <html>, set from the map style in App.tsx).
+   It drives both the token values below and Tailwind's dark: variant. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Arimo", "Arial", sans-serif;
+}
+
+/* Colour tokens of the floating editor panel (frosted glass over the map).
+   Text values meet WCAG AA over any map, worst case a black or white backdrop. */
+:root {
+  --glass: rgb(255 255 255 / 0.8);
+  --glass-border: rgb(255 255 255 / 0.6);
+  --glass-rule: #d1d5db;               /* section rules (gray-300) */
+  --glass-divider: rgb(0 0 0 / 0.05);  /* list row dividers */
+  --glass-hover: rgb(255 255 255 / 0.5);
+  --ink: #111827;                      /* gray-900 */
+  --ink-soft: #374151;                 /* gray-700 */
+  --ink-muted: #4b5563;                /* gray-600 */
+  --accent: #b6ebff;                   /* active tab, selected row */
+  --accent-ink: #075985;               /* sky-800: text on --accent */
+  --accent-edge: #0369a1;              /* sky-700: selected-row bar, focus ring */
+}
+
+.dark {
+  --glass: rgb(17 24 39 / 0.8);        /* gray-900 */
+  --glass-border: rgb(255 255 255 / 0.1);
+  --glass-rule: rgb(255 255 255 / 0.15);
+  --glass-divider: rgb(255 255 255 / 0.08);
+  --glass-hover: rgb(255 255 255 / 0.08);
+  --ink: #f9fafb;                      /* gray-50 */
+  --ink-soft: #e5e7eb;                 /* gray-200 */
+  --ink-muted: #d1d5db;                /* gray-300 */
+  --accent: #0c4a6e;                   /* sky-900 */
+  --accent-ink: #e0f2fe;               /* sky-100 */
+  --accent-edge: #38bdf8;              /* sky-400 */
+}
+
+/* The tokens as Tailwind colours: bg-glass, text-ink, border-glass-divider, … */
+@theme inline {
+  --color-glass: var(--glass);
+  --color-glass-border: var(--glass-border);
+  --color-glass-rule: var(--glass-rule);
+  --color-glass-divider: var(--glass-divider);
+  --color-glass-hover: var(--glass-hover);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-edge: var(--accent-edge);
 }
 
 body {

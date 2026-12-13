@@ -22,15 +22,15 @@ export default function StopCard({ stop, isSelected, onSelect }: StopCardProps) 
                 <div className="flex-1">
                     <div className="flex items-baseline gap-4">
                         {isEmpty ? (
-                            <span className="text-gray-600 italic">
+                            <span className="text-ink-muted italic">
                                 New Stop (unsaved)
                             </span>
                         ) : (
                             <>
-                                <span className="font-semibold text-gray-900">
+                                <span className="font-semibold text-ink">
                                     {stop.id.value}
                                 </span>
-                                <span className="text-gray-900">
+                                <span className="text-ink">
                                     {stop.name.value}
                                 </span>
                             </>

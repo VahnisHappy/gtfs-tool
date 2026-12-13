@@ -8,6 +8,7 @@ import MapActions from "../../store/slices/mapSlice"
 import { useEffect, useRef, useState } from "react"
 import 'mapbox-gl/dist/mapbox-gl.css'
 import SearchLocation from "../molecules/SearchLocation"
+import { MAP_STYLES } from "../../data"
 
 export type MapDisplayProps = {
     data?: MapData,
@@ -63,12 +64,6 @@ export default function MapDisplay(props: MapDisplayProps) {
             source.setData(props.stops)
         }
     }, [props.stops])
-
-    const MAP_STYLES = [
-        { id: 'mapbox://styles/mapbox/streets-v12', label: 'streets' },
-        { id: 'mapbox://styles/mapbox/light-v11', label: 'light', },
-        { id: 'mapbox://styles/mapbox/dark-v11', label: 'dark' },
-    ] as const;
 
     return (
         // The zoom control sits 45 px down, below the search button (both top-right)

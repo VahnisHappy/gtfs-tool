@@ -21,17 +21,17 @@ export default function TripCard({ trip, routeName, calendarId, isSelected, onSe
             <div className="space-y-1">
                 <div className="flex items-center justify-between">
                     {isEmpty ? (
-                        <span className="text-gray-600 italic">
+                        <span className="text-ink-muted italic">
                             New Trip (unsaved)
                         </span>
                     ) : (
-                        <span className="font-semibold text-gray-900">
+                        <span className="font-semibold text-ink">
                             {trip.id.value}
                         </span>
                     )}
                 </div>
                 {!isEmpty && (
-                    <div className="text-xs text-gray-600 space-y-0.5">
+                    <div className="text-xs text-ink-muted space-y-0.5">
                         {routeName && (
                             <div>Route: {routeName}</div>
                         )}
