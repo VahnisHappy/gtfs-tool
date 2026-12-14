@@ -10,11 +10,12 @@ import 'mapbox-gl/dist/mapbox-gl.css'
 import SearchLocation from "../molecules/SearchLocation"
 import PlanStationsButton from "../molecules/PlanStationsButton"
 import { MAP_STYLES } from "../../data"
-import { GLASS_FILL, GLASS_FRAME } from "../atoms/glass"
+import { MAP_CONTROL } from "../atoms/glass"
 import { isAnyDetailOpen } from "../../store/slices/appSlice"
 import { followContainerSize } from "../../services/followContainerSize"
 import { panelPadding } from "../../services/mapFocus"
 import { CONTROL_ZONE_GAP, rightPanelBottom, shouldShiftBottomControls } from "../../services/rightPanelBounds"
+import { TOP_CONTROL_GAP, planButtonCompact } from "../../services/topControlsLayout"
 
 export type MapDisplayProps = {
     data?: MapData,
@@ -35,6 +36,10 @@ const BOTTOM_CONTROLS = {
     shifted: '[&_.mapboxgl-ctrl-bottom-right]:-translate-x-[350px]',
 } as const
 
+/** Where the top-right controls end: 10 px from the right edge, or 12 px left of an open right panel (12 + 338 + 10) */
+const TOP_CONTROLS_RIGHT = { closed: 10, open: 360 } as const
+const TOP_CONTROLS_RIGHT_CLASS = { closed: 'right-2.5', open: 'right-[360px]' } as const
+
 /** The style switcher, centred between the left panel (344 px) and an open right panel (362 px) */
 const SWITCHER_CENTRE = {
     closed: 'left-[calc(50%+172px)]',
@@ -54,6 +59,28 @@ export default function MapDisplay(props: MapDisplayProps) {
     const isPlannerOpen = useSelector((state: RootState) => state.appState.isPolygonPanelOpen)
     const isRightPanelOpen = isDetailOpen || isPlannerOpen
     const padding = panelPadding(isRightPanelOpen)
+
+    // ── Top-right controls ("plan stations", search): they end 10 px from the right edge, or
+    // left of an open right panel. The room between them and the style switcher decides whether
+    // "plan stations" shows its label, so they never overlap it (the search button never grows;
+    // its popover opens below, clear of the switcher).
+    const switcherRef = useRef<HTMLDivElement>(null)
+    const [topSpace, setTopSpace] = useState<number | null>(null)
+    useEffect(() => {
+        const container = containerRef.current
+        const switcher = switcherRef.current
+        if (!container || !switcher) return
+        const controlsRight = isRightPanelOpen ? TOP_CONTROLS_RIGHT.open : TOP_CONTROLS_RIGHT.closed
+        const measure = () => {
+            const end = container.getBoundingClientRect().right - controlsRight
+            setTopSpace(Math.floor(end - switcher.getBoundingClientRect().right - TOP_CONTROL_GAP))
+        }
+        const observer = new ResizeObserver(measure) // also runs once when observing starts
+        observer.observe(container)
+        observer.observe(switcher)
+        return () => observer.disconnect()
+    }, [isRightPanelOpen])
+    const planCompact = planButtonCompact(topSpace)
 
     // Bottom-right controls move aside only while the open right panel reaches into their zone
     // (their top minus a 12 px gap). Re-checked when the panel's bottom edge changes, when the
@@ -156,8 +183,9 @@ export default function MapDisplay(props: MapDisplayProps) {
                 {props.children}
             </Mapbox>
 
-            <div className={`absolute top-3 z-[1000] flex items-start gap-2 ${isRightPanelOpen ? 'right-[360px]' : 'right-2.5'}`}>
-                <PlanStationsButton />
+            {/* Top-right controls, 12 px apart, fixed in size (the search opens a popover below) */}
+            <div className={`absolute top-3 z-[1000] flex items-start gap-3 ${TOP_CONTROLS_RIGHT_CLASS[isRightPanelOpen ? 'open' : 'closed']}`}>
+                <PlanStationsButton compact={planCompact} />
                 {mapLoaded && (
                     <SearchLocation
                         placeholder="Search for a location"
@@ -168,7 +196,7 @@ export default function MapDisplay(props: MapDisplayProps) {
 
             {/* Map style selector */}
             {/* Centred in the map area between the floating editor panel and an open right panel */}
-            <div className={`absolute top-3 ${SWITCHER_CENTRE[isRightPanelOpen ? 'open' : 'closed']} z-10 flex -translate-x-1/2 gap-1 p-1 ${GLASS_FRAME} ${GLASS_FILL}`}>
+            <div ref={switcherRef} className={`absolute top-3 ${SWITCHER_CENTRE[isRightPanelOpen ? 'open' : 'closed']} z-10 flex -translate-x-1/2 items-center gap-1 px-1 ${MAP_CONTROL}`}>
                 {MAP_STYLES.map((style) => (
                     <button
                         key={style.id}
