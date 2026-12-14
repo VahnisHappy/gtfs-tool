@@ -195,7 +195,7 @@ export default function Map() {
     <div className="w-full h-full" style={{ position: `relative` }}>
       <MapDisplay onClick={handleMapDisplayClick} stops={stopsGeoJSON}>
         <StopDisplay onClick={handleDisplayStopClick} />
-        <PathDisplay lineWidth={6} />
+        <PathDisplay lineWidth={3} />
         <PolygonDraw />
         <StationPlanDisplay />
       </MapDisplay>
