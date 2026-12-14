@@ -711,8 +711,8 @@ export default function PolygonResultsPanel() {
                                 {/* Elbow curve of the automatic station count */}
                                 {elbow && (
                                     <div className="mt-3 p-3 rounded border border-glass-rule">
-                                        <p className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider mb-2">
-                                            Auto count — elbow search
+                                        <p className="text-[11px] font-semibold text-ink-muted mb-2">
+                                            Auto count: elbow search
                                         </p>
                                         <table className="w-full text-xs">
                                             <thead>
@@ -753,7 +753,7 @@ export default function PolygonResultsPanel() {
                                 {/* Coverage Report */}
                                 {coverageReport.length > 0 && (
                                     <div className="mt-3 p-3 rounded border border-glass-rule">
-                                        <p className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider mb-2">POI coverage (500m radius)</p>
+                                        <p className="text-[11px] font-semibold text-ink-muted mb-2">POI coverage (500 m radius)</p>
                                         <div className="space-y-1.5">
                                             {coverageReport.map((entry) => {
                                                 const pct = entry.coverageRate;
@@ -790,7 +790,7 @@ export default function PolygonResultsPanel() {
 
                                 {/* Customizable Stop ID & Name Prefix */}
                                 <div className="mt-3 space-y-2">
-                                    <p className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider">Stop naming</p>
+                                    <p className="text-[11px] font-semibold text-ink-muted">Stop naming</p>
                                     <div className="flex items-center gap-2">
                                         <label className="text-xs text-ink-muted w-16 flex-shrink-0">ID prefix</label>
                                         <input
@@ -824,7 +824,7 @@ export default function PolygonResultsPanel() {
                                             onChange={(e) => setSaveRoute(e.target.checked)}
                                             className="w-3.5 h-3.5 rounded border-glass-rule text-primary-ink focus:ring-primary"
                                         />
-                                        <span className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider">Also save route</span>
+                                        <span className="text-[11px] font-semibold text-ink-muted">Also save route</span>
                                     </label>
                                     {saveRoute && (
                                         <>

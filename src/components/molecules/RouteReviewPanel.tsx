@@ -36,7 +36,7 @@ export default function RouteReviewPanel({
 
     return (
         <div className="mb-3 p-2.5 rounded-md border border-glass-rule">
-            <p className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider mb-1.5">route</p>
+            <p className="text-[11px] font-semibold text-ink-muted mb-1.5">Route</p>
 
             {error && (
                 <div className="mb-2 text-xs text-danger-ink">
