@@ -199,7 +199,6 @@ export default function Map() {
         <PolygonDraw />
         <StationPlanDisplay />
       </MapDisplay>
-      {/* <PolygonToolbar /> */}
       <RouteLegend />
       <PolygonResultsPanel />
     </div>

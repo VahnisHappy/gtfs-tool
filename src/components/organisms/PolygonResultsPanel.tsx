@@ -1,7 +1,7 @@
 import { useSelector, useDispatch } from 'react-redux';
 import RightPanel from './RightPanel';
 import type { RootState } from '../../store';
-import { clearPolygon, setStationCount, setPlannedStations, clearStationPlan, setMode, setStationPlanRoutePath, setSelectedPOIs, setCoverageReport, setPriorityCategoryIds, setAllFoundCategories, setRouteOptions, selectRouteOption, startAdjustRoute, setAdjustedRoutePath, resetAdjustRoute, acceptRoute, editRoute } from '../../store/slices/appSlice';
+import { clearPolygon, closePolygon, closePlanner, setStationCount, setPlannedStations, clearStationPlan, setMode, setStationPlanRoutePath, setSelectedPOIs, setCoverageReport, setPriorityCategoryIds, setAllFoundCategories, setRouteOptions, selectRouteOption, startAdjustRoute, setAdjustedRoutePath, resetAdjustRoute, acceptRoute, editRoute } from '../../store/slices/appSlice';
 import { MapActions, StopActions, RouteActions } from '../../store/actions';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { searchPOIs, POI_CATEGORIES } from '../../services/poiSearch';
@@ -28,6 +28,7 @@ import type { Route } from '../../types';
 import RouteStopBySIC from '../molecules/RouteStopBySIC';
 import { routeThrough, suggestRoutes } from '../../services/routeSuggestion';
 import RouteReviewPanel from '../molecules/RouteReviewPanel';
+import PlannerAreaStep from '../molecules/PlannerAreaStep';
 
 /** The result of the last "plan stations" click, with the inputs needed to export it */
 type LastRun = {
@@ -208,7 +209,7 @@ export default function PolygonResultsPanel() {
     };
 
     const handleClose = () => {
-        dispatch(clearPolygon());
+        dispatch(closePlanner());
     };
 
     const handlePickA = () => {
@@ -455,6 +456,9 @@ export default function PolygonResultsPanel() {
     const routeReady = importedRoute !== null || routeReview === 'accepted';
     const canCalculate = !!(pointA && pointB && routeReady && selectedPOIs.length > 0 && !calculating);
 
+    // POIs, route and plan need an area: a drawn and finished polygon, or an imported route's buffer
+    const hasArea = importedRoute !== null || polygonClosed;
+
     const availableCategories = POI_CATEGORIES.filter(c => categoryCounts.has(c.id));
     const elbow = lastRun?.result.count ?? null;
 
@@ -462,11 +466,20 @@ export default function PolygonResultsPanel() {
         <RightPanel
             isOpen={isOpen}
             titleId="planner-panel-title"
-            title="POI"
+            title="plan stations"
             label="Station planner"
             onClose={handleClose}
             closeLabel="Close station planner"
         >
+                    <PlannerAreaStep
+                        pointCount={polygonVertices.length}
+                        closed={polygonClosed}
+                        imported={importedRoute !== null}
+                        onDone={() => dispatch(closePolygon())}
+                        onClear={() => dispatch(clearPolygon())}
+                    />
+
+                    {hasArea && (<>
                     {/* Step 1: Category Selection */}
                     <div className="p-4 border-b border-glass-rule">
                         <div className="flex items-center justify-between mb-3">
@@ -813,6 +826,7 @@ export default function PolygonResultsPanel() {
                             </div>
                         )}
                     </div>
+                    </>)}
         </RightPanel>
     );
 }

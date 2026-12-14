@@ -1,12 +1,11 @@
 import { useDispatch, useSelector } from "react-redux";
 import { useMemo, useRef } from "react";
 import type { RootState } from "../../store";
-import { openStopDetail } from "../../store/slices/appSlice";
+import { openPlanner, openStopDetail } from "../../store/slices/appSlice";
 import { StopActions, MapActions } from "../../store/actions";
 import ButtonAction from "../atoms/ButtonAction";
 import StopContentDetail from "../organisms/StopContentDetail";
 import StopCard from "../molecules/StopCard";
-import PolygonToolbar from "../molecules/PolygonToolbar";
 import ScrollArea from "../molecules/ScrollArea";
 import { indexesSortedById } from "../../services/naturalSort";
 import { nextFreeStopId } from "../../services/uniqueIds";
@@ -54,7 +53,13 @@ export default function StopContent() {
                 ref={stopListRef}
             >
                 <div className="grid shrink-0 grid-cols-2 gap-2 pb-2 border-b border-glass-rule">
-                    <PolygonToolbar />
+                    <button
+                        type="button"
+                        onClick={() => guard(() => dispatch(openPlanner()))}
+                        className="flex w-full items-center justify-center rounded-md bg-[#ff7a2f] px-2 py-2 text-sm font-medium text-white hover:bg-[#f0691a]"
+                    >
+                        find POI
+                    </button>
                     <ButtonAction label="new stop" onClick={handleNewStop} fullWidth />
                 </div>
                 <div className="shrink-0 py-2">

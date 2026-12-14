@@ -46,6 +46,22 @@ function resetRouteReview(state: AppState) {
     state.plannedStations = [];
 }
 
+/** Forget the planner's area, plan and results (the panel itself is left as it is) */
+function clearPlanner(state: AppState) {
+    state.polygonVertices = [];
+    state.polygonClosed = false;
+    state.stationPlanPointA = null;
+    state.stationPlanPointB = null;
+    state.plannedStations = [];
+    state.stationPlanRoutePath = [];
+    state.selectedPOIs = [];
+    state.coverageReport = [];
+    state.priorityCategoryIds = [];
+    state.allFoundCategories = [];
+    state.importedRoute = null;
+    resetRouteReview(state);
+}
+
 const appSlice = createSlice({
     name: "appState",
     initialState,
@@ -109,13 +125,15 @@ const appSlice = createSlice({
             state.selectedTrip = null;
             state.mode = 'view';
         },
-        enterPolygonMode: (state) => {
-            state.importedRoute = null;
-            state.mode = 'polygon';
-            state.polygonVertices = [];
-            state.polygonClosed = false;
-            state.isPolygonPanelOpen = false;
-            resetRouteReview(state);
+        /**
+         * Open the station planner. Without an area yet, drawing starts at once
+         * (map clicks add corners); an existing area or plan is kept.
+         */
+        openPlanner: (state) => {
+            state.isPolygonPanelOpen = true;
+            if (!state.importedRoute && !state.polygonClosed && state.polygonVertices.length === 0) {
+                state.mode = 'polygon';
+            }
         },
         addPolygonVertex: (state, action: PayloadAction<Point>) => {
             if (!state.polygonClosed) {
@@ -126,21 +144,16 @@ const appSlice = createSlice({
             state.polygonClosed = true;
             state.isPolygonPanelOpen = true;
         },
+        /** Drop the area and everything planned in it; an open planner starts drawing again */
         clearPolygon: (state) => {
-            state.polygonVertices = [];
-            state.polygonClosed = false;
+            clearPlanner(state);
+            state.mode = state.isPolygonPanelOpen ? 'polygon' : 'view';
+        },
+        /** Close the planner and clear its area, plan and map layers */
+        closePlanner: (state) => {
+            clearPlanner(state);
             state.isPolygonPanelOpen = false;
-            state.stationPlanPointA = null;
-            state.stationPlanPointB = null;
-            state.plannedStations = [];
-            state.stationPlanRoutePath = [];
-            state.selectedPOIs = [];
-            state.coverageReport = [];
-            state.priorityCategoryIds = [];
-            state.allFoundCategories = [];
-            state.importedRoute = null;
             state.mode = 'view';
-            resetRouteReview(state);
         },
         openPolygonPanel: (state) => {
             state.isPolygonPanelOpen = true;
@@ -287,7 +300,8 @@ export const {
     closeCalendarDetail,
     openTripDetail,
     closeTripDetail,
-    enterPolygonMode,
+    openPlanner,
+    closePlanner,
     addPolygonVertex,
     closePolygon,
     clearPolygon,
