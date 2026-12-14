@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import appSlice, { acceptRoute, chooseCustomArea, chooseRouteCorridor, editRoute, selectRouteOption, setRouteOptions, setStationPlanPointA, setStationPlanRoutePath, addPolygonVertex, clearPolygon, closePlanner, closePolygon, hasUnsavedPlan, openPlanner, setImportedRoute, setPlannedStations } from '../slices/appSlice';
+import appSlice, { addExploreVertex, finishExplore, isExploreFinished, setExplorePOIs, skipExplore, startExplore, acceptRoute, chooseCustomArea, chooseRouteCorridor, editRoute, selectRouteOption, setRouteOptions, setStationPlanPointA, setStationPlanRoutePath, addPolygonVertex, clearPolygon, closePlanner, closePolygon, hasUnsavedPlan, openPlanner, setImportedRoute, setPlannedStations } from '../slices/appSlice';
 import { studyConditionFrom } from '../../config/studyCondition';
 import type { AppState } from '../states';
 
@@ -113,5 +113,53 @@ describe('scan area switch', () => {
         expect(corridor.polygonVertices).toEqual([]);
         expect(corridor.mode).toBe('view');
         expect(reduce(corridor, closePlanner()).scanArea).toBe('corridor');
+    });
+});
+
+describe('explore step', () => {
+    const at = (lat: number) => addExploreVertex({ lat, lng: 100.5 + lat / 100 });
+    const school = { id: '1', osmType: 'node', name: 's', categoryLabel: 'education', coordinates: [100.5, 13.7], weight: 1 } as never;
+    const path1 = [{ lat: 13.74, lng: 100.53 }, { lat: 13.75, lng: 100.54 }];
+
+    it('draw, done, POIs loaded: finished; every category shown on the heatmap', () => {
+        let state = reduce(undefined, openPlanner(), startExplore());
+        expect(state.mode).toBe('explore');
+        state = reduce(state, at(1), at(2), at(3), finishExplore());
+        expect(state.exploreStep).toBe('drawn');
+        expect(state.mode).toBe('view');
+        expect(isExploreFinished(state)).toBe(false); // POIs still loading
+        state = reduce(state, setExplorePOIs([school]));
+        expect(isExploreFinished(state)).toBe(true);
+        expect(state.exploreCategories).toEqual(['education']);
+    });
+
+    it('skip finishes it without an area', () => {
+        const state = reduce(undefined, openPlanner(), skipExplore());
+        expect(isExploreFinished(state)).toBe(true);
+        expect(state.exploreVertices).toEqual([]);
+    });
+
+    it('going back to redraw keeps the route, clears the scan POIs and the plan', () => {
+        let state = reduce(undefined, openPlanner(), skipExplore(),
+            setRouteOptions([{ path: path1, distanceM: 1, durationS: 1 }]), acceptRoute(),
+            setPlannedStations([{ index: 1, position: { lat: 1, lng: 100 }, nearbyPOIs: [] } as never]));
+        state = reduce(state, startExplore());
+        expect(state.routeReview).toBe('accepted');
+        expect(state.scanRoute).toEqual(path1);
+        expect(state.plannedStations).toEqual([]);
+        expect(state.selectedPOIs).toEqual([]);
+        expect(isExploreFinished(state)).toBe(false);
+    });
+
+    it('a custom area can be the explored area; redrawing the explored area drops it', () => {
+        let state = reduce(undefined, openPlanner(), startExplore(), at(1), at(2), at(3), finishExplore(), setExplorePOIs([school]));
+        state = reduce(state, chooseCustomArea('explore'));
+        expect(state.scanArea).toBe('custom');
+        expect(state.polygonClosed).toBe(true);
+        expect(state.polygonVertices).toEqual(state.exploreVertices);
+        expect(state.mode).toBe('view');
+        state = reduce(state, startExplore());
+        expect(state.scanArea).toBe('corridor');
+        expect(state.polygonVertices).toEqual([]);
     });
 });

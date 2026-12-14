@@ -50,7 +50,23 @@ export type AppState = {
      * Re-setting the drawn path (after planning) doesn't touch it.
      */
     scanRoute: Point[] | null;
+    /** A custom scan area copied from the explored area, or drawn for the scan */
+    customAreaFrom: 'explore' | 'draw' | null;
+    /**
+     * The optional explore step: 'pending' (not started), 'drawing', 'drawn'
+     * (area finished; its POIs load), 'skipped'
+     */
+    exploreStep: ExploreStep;
+    exploreVertices: Point[];
+    /** The complete POIs of the explored area (display, and reuse by the scan rules) */
+    explorePOIs: POI[];
+    /** explorePOIs is the complete, untruncated result for the current explored area */
+    exploreLoaded: boolean;
+    /** Categories shown on the demand heatmap */
+    exploreCategories: string[];
 }
+
+export type ExploreStep = 'pending' | 'drawing' | 'drawn' | 'skipped';
 
 export type StopState = {
     data: Stop[],

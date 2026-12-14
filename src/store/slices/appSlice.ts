@@ -36,6 +36,20 @@ const initialState: AppState = {
     routeReview: 'none',
     scanArea: 'corridor',
     scanRoute: null,
+    customAreaFrom: null,
+    exploreStep: 'pending',
+    exploreVertices: [],
+    explorePOIs: [],
+    exploreLoaded: false,
+    exploreCategories: [],
+}
+
+/** Forget the explored area and its POIs (the step itself is set by the caller) */
+function resetExplore(state: AppState) {
+    state.exploreVertices = [];
+    state.explorePOIs = [];
+    state.exploreLoaded = false;
+    state.exploreCategories = [];
 }
 
 /** Forget the A→B route (suggestions, via points, acceptance) and the plan built on it */
@@ -63,6 +77,9 @@ function clearPlanner(state: AppState) {
     state.allFoundCategories = [];
     state.importedRoute = null;
     state.scanArea = 'corridor';
+    state.customAreaFrom = null;
+    resetExplore(state);
+    state.exploreStep = 'pending';
     resetRouteReview(state);
 }
 
@@ -156,18 +173,73 @@ const appSlice = createSlice({
             state.isPolygonPanelOpen = false;
             state.mode = 'view';
         },
-        /** Scan a drawn polygon instead of the route corridor: start drawing; the plan is dropped */
-        chooseCustomArea: (state) => {
+        /**
+         * Scan a custom area instead of the route corridor; the plan is dropped.
+         * 'explore': the explored area as it is; 'draw' (default): draw a new one.
+         */
+        chooseCustomArea: (state, action: PayloadAction<'explore' | 'draw' | undefined>) => {
+            const fromExplore = action.payload === 'explore' && state.exploreStep === 'drawn' && state.exploreVertices.length >= 3;
             state.scanArea = 'custom';
-            state.polygonVertices = [];
-            state.polygonClosed = false;
+            state.customAreaFrom = fromExplore ? 'explore' : 'draw';
+            state.polygonVertices = fromExplore ? state.exploreVertices.slice() : [];
+            state.polygonClosed = fromExplore;
             state.plannedStations = [];
             state.coverageReport = [];
-            state.mode = 'polygon';
+            state.mode = fromExplore ? 'view' : 'polygon';
+        },
+        // ── Explore (optional first step): a drawn area whose POIs show demand ──
+        /**
+         * Draw the explored area (again). The route is kept; the scan-area POIs
+         * and any plan are cleared, and a custom area copied from the old
+         * explored area falls back to the corridor.
+         */
+        startExplore: (state) => {
+            state.exploreStep = 'drawing';
+            resetExplore(state);
+            state.mode = 'explore';
+            state.selectedPOIs = [];
+            state.plannedStations = [];
+            state.coverageReport = [];
+            if (state.scanArea === 'custom' && state.customAreaFrom === 'explore') {
+                state.scanArea = 'corridor';
+                state.customAreaFrom = null;
+                state.polygonVertices = [];
+                state.polygonClosed = false;
+            }
+        },
+        addExploreVertex: (state, action: PayloadAction<Point>) => {
+            if (state.exploreStep === 'drawing') state.exploreVertices.push(action.payload);
+        },
+        /** Explored area done: its POIs are fetched next */
+        finishExplore: (state) => {
+            if (state.exploreStep !== 'drawing' || state.exploreVertices.length < 3) return;
+            state.exploreStep = 'drawn';
+            if (state.mode === 'explore') state.mode = 'view';
+        },
+        /** Clear the explored area and draw it again */
+        clearExplore: (state) => {
+            resetExplore(state);
+            state.exploreStep = 'drawing';
+            state.mode = 'explore';
+        },
+        skipExplore: (state) => {
+            resetExplore(state);
+            state.exploreStep = 'skipped';
+            if (state.mode === 'explore') state.mode = 'view';
+        },
+        /** The complete POIs of the explored area; every category is shown at first */
+        setExplorePOIs: (state, action: PayloadAction<POI[]>) => {
+            state.explorePOIs = action.payload;
+            state.exploreLoaded = true;
+            state.exploreCategories = Array.from(new Set(action.payload.map(p => p.categoryLabel)));
+        },
+        setExploreCategories: (state, action: PayloadAction<string[]>) => {
+            state.exploreCategories = action.payload;
         },
         /** Back to the route corridor: the drawn polygon and the plan are dropped */
         chooseRouteCorridor: (state) => {
             state.scanArea = 'corridor';
+            state.customAreaFrom = null;
             state.polygonVertices = [];
             state.polygonClosed = false;
             state.plannedStations = [];
@@ -324,6 +396,13 @@ export const {
     closeTripDetail,
     openPlanner,
     chooseCustomArea,
+    startExplore,
+    addExploreVertex,
+    finishExplore,
+    clearExplore,
+    skipExplore,
+    setExplorePOIs,
+    setExploreCategories,
     chooseRouteCorridor,
     closePlanner,
     addPolygonVertex,
@@ -360,3 +439,7 @@ export const isAnyDetailOpen = (state: AppState): boolean =>
 
 /** The planner holds a computed plan that hasn't been saved (leaving the stops tab would lose it) */
 export const hasUnsavedPlan = (state: AppState): boolean => state.plannedStations.length > 0;
+
+/** The explore step is finished: skipped, or an area whose POIs loaded completely */
+export const isExploreFinished = (state: AppState): boolean =>
+    state.exploreStep === 'skipped' || (state.exploreStep === 'drawn' && state.exploreLoaded);
