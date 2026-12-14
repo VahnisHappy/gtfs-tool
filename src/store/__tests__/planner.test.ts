@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import appSlice, { addPolygonVertex, clearPolygon, closePlanner, closePolygon, hasUnsavedPlan, openPlanner, setImportedRoute, setPlannedStations } from '../slices/appSlice';
+import appSlice, { acceptRoute, chooseCustomArea, chooseRouteCorridor, editRoute, selectRouteOption, setRouteOptions, setStationPlanPointA, setStationPlanRoutePath, addPolygonVertex, clearPolygon, closePlanner, closePolygon, hasUnsavedPlan, openPlanner, setImportedRoute, setPlannedStations } from '../slices/appSlice';
 import { studyConditionFrom } from '../../config/studyCondition';
 import type { AppState } from '../states';
 
@@ -71,5 +71,45 @@ describe('planner method selector', () => {
         expect([...CANDIDATE_METHODS]).toEqual(['grid-sa', 'gravity-sa']);
         expect(DEFAULT_CANDIDATE_METHOD).toBe('gravity-sa');
         for (const id of CANDIDATE_METHODS) expect(METHOD_HELP[id]).toMatch(/^[^\n]{1,80}$/);
+    });
+});
+
+describe('scan route: the corridor follows the accepted route', () => {
+    const path1 = [{ lat: 13.74, lng: 100.53 }, { lat: 13.75, lng: 100.54 }];
+    const path2 = [{ lat: 13.74, lng: 100.53 }, { lat: 13.76, lng: 100.52 }, { lat: 13.75, lng: 100.54 }];
+    const options = [{ path: path1, distanceM: 1500, durationS: 200 }, { path: path2, distanceM: 2100, durationS: 260 }];
+    const accepted = () => reduce(undefined, openPlanner(), setRouteOptions(options), acceptRoute());
+
+    it('is set when a route is accepted, not before', () => {
+        expect(reduce(undefined, openPlanner(), setRouteOptions(options)).scanRoute).toBeNull();
+        expect(accepted().scanRoute).toEqual(path1);
+    });
+
+    it('stays the same when planning re-sets the drawn path (no refetch after planning)', () => {
+        const before = accepted();
+        const after = reduce(before, setStationPlanRoutePath([...path1]));
+        expect(after.scanRoute).toBe(before.scanRoute);
+    });
+
+    it('changes with the route: another suggestion, or new A/B', () => {
+        const other = reduce(accepted(), editRoute(), selectRouteOption(1), acceptRoute());
+        expect(other.scanRoute).toEqual(path2);
+        expect(reduce(accepted(), editRoute()).scanRoute).toBeNull();
+        expect(reduce(accepted(), setStationPlanPointA({ lat: 13.7, lng: 100.5 })).scanRoute).toBeNull();
+    });
+});
+
+describe('scan area switch', () => {
+    it('custom area: drawing starts and the plan is dropped; corridor: back, polygon dropped', () => {
+        const planned = reduce(undefined, openPlanner(), setPlannedStations([{ index: 1, position: { lat: 1, lng: 100 }, nearbyPOIs: [] } as never]));
+        const custom = reduce(planned, chooseCustomArea());
+        expect(custom.scanArea).toBe('custom');
+        expect(custom.mode).toBe('polygon');
+        expect(custom.plannedStations).toEqual([]);
+        const corridor = reduce(custom, corner(1), corner(2), chooseRouteCorridor());
+        expect(corridor.scanArea).toBe('corridor');
+        expect(corridor.polygonVertices).toEqual([]);
+        expect(corridor.mode).toBe('view');
+        expect(reduce(corridor, closePlanner()).scanArea).toBe('corridor');
     });
 });

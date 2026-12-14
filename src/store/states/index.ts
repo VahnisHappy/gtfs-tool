@@ -1,5 +1,6 @@
 import type { Stop, Content, Route, Mode, Field, Bounds, Calendar, Trip, Point, PlannedStation, POI, ImportedRoute, RouteOption, RouteReview } from "../../types";
 import type { ViewState } from "react-map-gl/mapbox";
+import type { ScanAreaKind } from "../../services/scanArea";
 
 export type CoverageEntry = {
     category: string;
@@ -41,6 +42,14 @@ export type AppState = {
     viaPoints: Point[];
     /** Planning is allowed only once the route is 'accepted' */
     routeReview: RouteReview;
+    /** Where the planner's POIs come from: the corridor around the route, or a drawn polygon */
+    scanArea: ScanAreaKind;
+    /**
+     * The route the corridor is built around: the accepted route (or an
+     * imported shape), set on acceptance and cleared when the route changes.
+     * Re-setting the drawn path (after planning) doesn't touch it.
+     */
+    scanRoute: Point[] | null;
 }
 
 export type StopState = {

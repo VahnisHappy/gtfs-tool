@@ -34,6 +34,8 @@ const initialState: AppState = {
     selectedRouteOption: 0,
     viaPoints: [],
     routeReview: 'none',
+    scanArea: 'corridor',
+    scanRoute: null,
 }
 
 /** Forget the A→B route (suggestions, via points, acceptance) and the plan built on it */
@@ -44,6 +46,7 @@ function resetRouteReview(state: AppState) {
     state.routeReview = 'none';
     state.stationPlanRoutePath = state.importedRoute?.shape ?? [];
     state.plannedStations = [];
+    state.scanRoute = state.importedRoute?.shape ?? null;
 }
 
 /** Forget the planner's area, plan and results (the panel itself is left as it is) */
@@ -59,6 +62,7 @@ function clearPlanner(state: AppState) {
     state.priorityCategoryIds = [];
     state.allFoundCategories = [];
     state.importedRoute = null;
+    state.scanArea = 'corridor';
     resetRouteReview(state);
 }
 
@@ -155,6 +159,24 @@ const appSlice = createSlice({
             state.isPolygonPanelOpen = false;
             state.mode = 'view';
         },
+        /** Scan a drawn polygon instead of the route corridor: start drawing; the plan is dropped */
+        chooseCustomArea: (state) => {
+            state.scanArea = 'custom';
+            state.polygonVertices = [];
+            state.polygonClosed = false;
+            state.plannedStations = [];
+            state.coverageReport = [];
+            state.mode = 'polygon';
+        },
+        /** Back to the route corridor: the drawn polygon and the plan are dropped */
+        chooseRouteCorridor: (state) => {
+            state.scanArea = 'corridor';
+            state.polygonVertices = [];
+            state.polygonClosed = false;
+            state.plannedStations = [];
+            state.coverageReport = [];
+            if (state.mode === 'polygon') state.mode = 'view';
+        },
         openPolygonPanel: (state) => {
             state.isPolygonPanelOpen = true;
         },
@@ -243,6 +265,7 @@ const appSlice = createSlice({
         startAdjustRoute: (state) => {
             if (state.routeReview === 'none') return;
             state.routeReview = 'adjusting';
+            state.scanRoute = state.importedRoute?.shape ?? null;
             state.mode = 'addVia';
             state.plannedStations = [];
         },
@@ -263,11 +286,13 @@ const appSlice = createSlice({
         acceptRoute: (state) => {
             if (state.stationPlanRoutePath.length < 2) return;
             state.routeReview = 'accepted';
+            state.scanRoute = state.stationPlanRoutePath;
             if (state.mode === 'addVia') state.mode = 'polygon';
         },
         /** Re-open the accepted route for review (the plan built on it is cleared) */
         editRoute: (state) => {
             state.routeReview = state.viaPoints.length > 0 ? 'adjusting' : 'review';
+            state.scanRoute = state.importedRoute?.shape ?? null;
             if (state.routeReview === 'adjusting') state.mode = 'addVia';
             state.plannedStations = [];
         },
@@ -301,6 +326,8 @@ export const {
     openTripDetail,
     closeTripDetail,
     openPlanner,
+    chooseCustomArea,
+    chooseRouteCorridor,
     closePlanner,
     addPolygonVertex,
     closePolygon,
