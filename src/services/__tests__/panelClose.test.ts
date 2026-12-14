@@ -14,6 +14,7 @@ import routeSlice from '../../store/slices/routeSlice';
 import type { AppState, RouteState, StopState } from '../../store/states';
 import type { Route, Stop } from '../../types';
 import { followContainerSize } from '../followContainerSize';
+import { panelPadding } from '../mapFocus';
 
 const app0 = appSlice.reducer(undefined, { type: 'init' });
 const stop = (id: string): Stop => ({ id: { value: id }, name: { value: id }, lat: 60, lng: 24 });
@@ -124,5 +125,15 @@ describe('followContainerSize', () => {
 
     it('does nothing where ResizeObserver is missing', () => {
         expect(() => followContainerSize({} as Element, () => undefined, undefined)()).not.toThrow();
+    });
+});
+
+describe('panelPadding', () => {
+    it('keeps the map clear of the left panel, plus an open right panel (gap + width + gap)', () => {
+        expect(panelPadding({ detail: false, planner: false })).toEqual({ top: 0, bottom: 0, left: 344, right: 0 });
+        expect(panelPadding({ detail: true, planner: false }).right).toBe(362);
+        expect(panelPadding({ detail: false, planner: true }).right).toBe(392);
+        // Both open: the detail panel is on top
+        expect(panelPadding({ detail: true, planner: true }).right).toBe(362);
     });
 });

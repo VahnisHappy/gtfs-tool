@@ -55,7 +55,7 @@ export default function RouteStopsSection({ stopIds }: RouteStopsSectionProps) {
             </label>
             
             {orderedStops.length > 0 ? (
-                <div className="space-y-1 border border-gray-200 rounded-md overflow-hidden ink-field">
+                <div className="space-y-1 border border-glass-rule rounded-md overflow-hidden">
                     {orderedStops.map((stopId, idx) => {
                         const stop = stopById.get(stopId);
                         const isDragging = draggedIdx === idx;
@@ -69,15 +69,15 @@ export default function RouteStopsSection({ stopIds }: RouteStopsSectionProps) {
                                 onDragLeave={handleDragLeave}
                                 onDrop={() => handleDrop(idx)}
                                 onDragEnd={handleDragEnd}
-                                className={`flex items-center gap-3 p-3 bg-white hover:bg-gray-50 border-b last:border-b-0 group cursor-move transition-all ${
-                                    isDragging ? 'opacity-50 bg-gray-100' : ''
+                                className={`flex items-center gap-3 p-3 bg-panel-tint hover:bg-panel-hover border-b last:border-b-0 group cursor-move transition-all ${
+                                    isDragging ? 'bg-panel-selected' : ''
                                 } ${isDragOver ? 'border-t-2 border-t-blue-500' : ''}`}
                             >
-                                <svg className="w-4 h-4 text-gray-400 cursor-grab" fill="currentColor" viewBox="0 0 20 20">
+                                <svg className="w-4 h-4 text-ink-muted cursor-grab" fill="currentColor" viewBox="0 0 20 20">
                                     <path d="M7 2a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM7 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM7 14a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM13 2a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM13 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM13 14a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"/>
                                 </svg>
-                                <span className="text-xs font-medium text-gray-400 w-5">{idx + 1}</span>
-                                <span className="text-sm font-semibold text-gray-600 min-w-[60px]">
+                                <span className="text-xs font-medium text-ink-muted w-5">{idx + 1}</span>
+                                <span className="text-sm font-semibold text-ink-muted min-w-[60px]">
                                     {stopId}
                                 </span>
                                 <span className="text-sm flex-1">
@@ -86,7 +86,7 @@ export default function RouteStopsSection({ stopIds }: RouteStopsSectionProps) {
                                 <button
                                     type="button"
                                     onClick={() => handleRemoveStop(idx)}
-                                    className="opacity-0 group-hover:opacity-100 text-red-500 hover:text-red-700"
+                                    className="invisible group-hover:visible group-focus-within:visible focus-visible:visible text-ink-muted hover:text-danger-ink"
                                     title="Remove stop"
                                 >
                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">

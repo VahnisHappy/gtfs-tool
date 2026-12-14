@@ -23,7 +23,7 @@ export default function CategoryList({
 }: Props) {
     return (
         <div className="space-y-1.5">
-            <p className="text-xs text-gray-400 mb-2">
+            <p className="text-xs text-ink-muted mb-2">
                 {selectedCount} of {totalCount} places selected
             </p>
             {availableCategories.map(cat => {
@@ -34,8 +34,8 @@ export default function CategoryList({
                     <div
                         key={cat.id}
                         className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm transition-all ${isSelected
-                            ? 'bg-white border-l-4 shadow-sm'
-                            : 'bg-white/50 border-gray-100 hover:bg-white/75'
+                            ? 'bg-panel-tint border-l-4 shadow-sm'
+                            : 'bg-panel-tint border-glass-rule hover:bg-white/75'
                             }`}
                         style={isSelected ? { borderLeftColor: cat.color } : {}}
                     >
@@ -46,7 +46,7 @@ export default function CategoryList({
                             className="flex items-center gap-3 flex-1 min-w-0"
                         >
                             <div
-                                className={`w-5 h-5 rounded flex items-center justify-center text-xs transition-colors ${isSelected ? 'text-white' : 'text-gray-400'
+                                className={`w-5 h-5 rounded flex items-center justify-center text-xs transition-colors ${isSelected ? 'text-white' : 'text-ink-muted'
                                     }`}
                                 style={isSelected ? { backgroundColor: cat.color, color: 'white' } : {}}
                             >
@@ -58,7 +58,7 @@ export default function CategoryList({
                                     <span style={{ color: cat.color }} dangerouslySetInnerHTML={{ __html: cat.icon }} />
                                 ) : ''}
                             </div>
-                            <span className={`flex-1 text-left font-medium ${isSelected ? 'text-gray-800' : 'text-gray-500'}`}>
+                            <span className={`flex-1 text-left font-medium ${isSelected ? 'text-ink' : 'text-ink-muted'}`}>
                                 {cat.label}
                             </span>
                         </button>
@@ -86,7 +86,7 @@ export default function CategoryList({
                             </button>
                         )}
 
-                        <span className={`text-xs px-2 py-0.5 rounded-full flex-shrink-0 ${isSelected ? 'bg-blue-50 text-[#00A8E8] font-semibold' : 'bg-gray-100 text-gray-400'}`}>
+                        <span className={`text-xs px-2 py-0.5 rounded-full flex-shrink-0 ${isSelected ? 'bg-panel-selected text-primary-ink font-semibold' : 'bg-panel-hover text-ink-muted'}`}>
                             {count}
                         </span>
                     </div>

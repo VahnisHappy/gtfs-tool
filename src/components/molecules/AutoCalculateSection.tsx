@@ -130,7 +130,7 @@ export default function AutoCalculateSection({
                     />
 
                     {/* Modal Content */}
-                    <div className="relative bg-white ink-field rounded-lg shadow-xl w-[320px] max-h-[90vh] overflow-auto z-10">
+                    <div className="relative bg-white ink-popup rounded-lg shadow-xl w-[320px] max-h-[90vh] overflow-auto z-10">
                         {/* Header */}
                         <div className="flex items-center justify-between px-4 py-3 border-b">
                             <h3 className="text-lg font-semibold text-gray-900">auto calculate times</h3>
@@ -178,7 +178,7 @@ export default function AutoCalculateSection({
                                             onClick={() => setPeriod('AM')}
                                             className={`px-3 py-1.5 text-xs font-medium transition-colors ${
                                                 period === 'AM'
-                                                    ? 'bg-[#00A8E8] text-white'
+                                                    ? 'bg-primary text-white'
                                                     : 'bg-white text-gray-600 hover:bg-gray-50'
                                             }`}
                                             style={{ border: 'none', width: 'auto' }}
@@ -190,7 +190,7 @@ export default function AutoCalculateSection({
                                             onClick={() => setPeriod('PM')}
                                             className={`px-3 py-1.5 text-xs font-medium transition-colors border-l border-gray-300 ${
                                                 period === 'PM'
-                                                    ? 'bg-[#00A8E8] text-white'
+                                                    ? 'bg-primary text-white'
                                                     : 'bg-white text-gray-600 hover:bg-gray-50'
                                             }`}
                                             style={{ border: 'none', borderLeft: '1px solid #D1D5DB', width: 'auto' }}
@@ -255,7 +255,7 @@ export default function AutoCalculateSection({
                                     if (!error) setIsOpen(false);
                                 }}
                                 disabled={disabled || isCalculating || stops.length < 2}
-                                className="flex-1 py-2 px-4 bg-[#00a8e8] text-white rounded-md hover:bg-[#009ad6] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+                                className="flex-1 py-2 px-4 bg-primary text-white rounded-md hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
                             >
                                 {isCalculating ? (
                                     <>

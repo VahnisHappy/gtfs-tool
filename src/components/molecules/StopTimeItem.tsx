@@ -54,20 +54,20 @@ export default function StopSequenceItem({
     };
 
     return (
-        <div className="border border-gray-300 rounded-sm mb-1 bg-white ink-field overflow-hidden">
+        <div className="border border-glass-rule rounded-sm mb-1 bg-panel-tint overflow-hidden">
             {/* Stop Header - Collapsible */}
             <button
                 type="button"
                 onClick={() => setIsExpanded(!isExpanded)}
-                className="w-full flex items-center justify-between px-4 py-1 hover:bg-gray-50 transition-colors"
+                className="w-full flex items-center justify-between px-4 py-1 hover:bg-panel-hover transition-colors"
             >
                 <div className="flex items-center gap-3 flex-1 min-w-0">
                     <span className="text-base font-medium truncate">{stopId}</span>
-                    <span className="text-base text-gray-600 truncate">{stopName}</span>
+                    <span className="text-base text-ink-muted truncate">{stopName}</span>
                 </div>
                 <div className="flex items-center gap-3">
                     <svg 
-                        className={`w-5 h-5 text-gray-600 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                        className={`w-5 h-5 text-ink-muted transition-transform ${isExpanded ? 'rotate-180' : ''}`}
                         fill="none" 
                         stroke="currentColor" 
                         viewBox="0 0 24 24"
@@ -79,7 +79,7 @@ export default function StopSequenceItem({
 
             {/* Expanded Content */}
             {isExpanded && (
-                <div className="p-2 space-y-4 border-t border-gray-200 bg-gray-50">
+                <div className="p-2 space-y-4 border-t border-glass-rule bg-panel-tint">
                     <div className="grid grid-cols-2 gap-4">
                         <TextInput 
                             label="arrival time" 
@@ -104,7 +104,7 @@ export default function StopSequenceItem({
                         onClick={(e) => { e.stopPropagation();
                             setShowOptionalFields(!showOptionalFields);
                         }}
-                        className="w-full flex items-center justify-between px-2 py-3 bg-white border border-gray-300 rounded-md hover:bg-gray-100 transition-colors"
+                        className="w-full flex items-center justify-between px-2 py-3 bg-panel-tint border border-glass-rule rounded-md hover:bg-panel-hover transition-colors"
                     >
                             <span className="text-sm font-medium">optional fields</span>
                             <svg 
@@ -118,7 +118,7 @@ export default function StopSequenceItem({
                         </button>
 
                         {showOptionalFields && (
-                            <div className="space-y-4 p-2 bg-white border border-gray-300 rounded-md mt-1">
+                            <div className="space-y-4 p-2 bg-panel-tint border border-glass-rule rounded-md mt-1">
                                 <div className="grid grid-cols-2 gap-3">
                                     <FormInput name="stopHeadsign" label="stop headsign" placeholder="input" labelClassName="text-sm"/>
                                     <FormSelectInput

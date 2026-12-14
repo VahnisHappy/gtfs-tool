@@ -21,7 +21,7 @@ export default function ExportGTFSContent() {
                 <button
                     onClick={handleExport}
                     disabled={exporting}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#00a8e8] hover:bg-[#009ad6] active:bg-blue-800 rounded-lg transition-colors disabled:bg-[#00a8e8]/50 disabled:cursor-not-allowed"
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary hover:bg-primary-hover active:bg-blue-800 rounded-lg transition-colors disabled:bg-primary/50 disabled:cursor-not-allowed"
                 >
                     {exporting ? 'exporting...' : 'export GTFS'}
                 </button>

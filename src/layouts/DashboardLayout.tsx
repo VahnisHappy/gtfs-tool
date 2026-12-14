@@ -86,7 +86,7 @@ export default function DashboardLayout() {
                                 {user?.picture ? (
                                     <img src={user.picture} alt="" className="w-7 h-7 rounded-full" referrerPolicy="no-referrer" />
                                 ) : (
-                                    <div className="w-7 h-7 rounded-full bg-[#00A8E8] flex items-center justify-center text-white text-xs font-medium">
+                                    <div className="w-7 h-7 rounded-full bg-primary flex items-center justify-center text-white text-xs font-medium">
                                         {user?.name?.charAt(0)?.toUpperCase() || '?'}
                                     </div>
                                 )}

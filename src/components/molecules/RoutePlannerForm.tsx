@@ -30,7 +30,7 @@ export default function RoutePlannerForm({
 }: Props) {
     return (
         <>
-            <h4 className="text-sm font-semibold text-gray-600 uppercase tracking-wider mb-3">
+            <h4 className="text-sm font-semibold text-ink-muted uppercase tracking-wider mb-3">
                 Set Route & Plan Stations
             </h4>
 
@@ -40,8 +40,8 @@ export default function RoutePlannerForm({
 
             {/* Optional Station Count */}
             <div className="mt-3 mb-2">
-                <label className="block text-xs font-medium text-gray-500 mb-1">
-                    number of stations <span className="text-gray-400 font-normal">(optional)</span>
+                <label className="block text-xs font-medium text-ink-muted mb-1">
+                    number of stations <span className="text-ink-muted font-normal">(optional)</span>
                 </label>
                 <div className="flex items-center gap-2">
                     <input
@@ -61,19 +61,19 @@ export default function RoutePlannerForm({
                                 }
                             }
                         }}
-                        className="flex-1 px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:border-[#00A8E8] focus:ring-1 focus:ring-[#00A8E8]/30 bg-white transition-colors"
+                        className="flex-1 px-2.5 py-1.5 text-sm border border-glass-rule rounded-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30 bg-field text-field-ink placeholder:text-ink-muted transition-colors"
                     />
                     {customStationCount !== null && (
                         <button
                             type="button"
                             onClick={() => onStationCountChange(null)}
-                            className="text-xs text-gray-400 hover:text-gray-600 transition-colors whitespace-nowrap"
+                            className="text-xs text-ink-muted hover:text-ink transition-colors whitespace-nowrap"
                         >
                             reset to auto
                         </button>
                     )}
                 </div>
-                <p className="text-[11px] text-gray-400 mt-1">
+                <p className="text-[11px] text-ink-muted mt-1">
                     {customStationCount !== null
                         ? `Will place exactly ${customStationCount} station${customStationCount !== 1 ? 's' : ''}`
                         : 'Auto-detected via SIC analysis'}
@@ -85,8 +85,8 @@ export default function RoutePlannerForm({
                 onClick={onCalculate}
                 disabled={!canCalculate}
                 className={`w-full py-2.5 rounded-md text-sm font-medium transition-colors mt-2 ${canCalculate
-                    ? 'bg-[#00A8E8] text-white hover:bg-[#009AD6]'
-                    : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                    ? 'bg-primary text-white hover:bg-primary-hover'
+                    : 'bg-panel-hover text-ink-muted cursor-not-allowed'
                     }`}
             >
                 {calculating

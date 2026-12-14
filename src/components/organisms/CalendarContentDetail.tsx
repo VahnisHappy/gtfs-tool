@@ -305,7 +305,7 @@ export default function CalendarContentDetail() {
                                 <FormInput name="service_id" label="service id" placeholder="service id" rules={{ required: true }}
                                     readOnly={originalServiceId !== null} hint={originalServiceId !== null ? ID_LOCKED_HINT : undefined} />
                                 {serviceIdTaken && (
-                                    <p className="mt-1 text-[11px] text-amber-700">
+                                    <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-300">
                                         A calendar with this service ID already exists — saving will replace it.
                                     </p>
                                 )}
@@ -344,7 +344,7 @@ export default function CalendarContentDetail() {
                                                     onClick={() => setValue(dayFieldName as keyof CalendarFormData, isActive ? 0 : 1, { shouldDirty: true })}
                                                     className={`w-full h-12 border rounded transition-colors cursor-pointer ${isActive
                                                         ? ''
-                                                        : 'bg-white border-gray-300 hover:bg-gray-50'
+                                                        : 'bg-panel-tint border-glass-rule hover:bg-panel-hover'
                                                         }`}
                                                     style={isActive ? { backgroundColor: color, borderColor: color } : undefined}
                                                 />

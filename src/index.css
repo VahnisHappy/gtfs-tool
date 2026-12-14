@@ -8,8 +8,6 @@
   --font-sans: "Arimo", "Arial", sans-serif;
 }
 
-/* Colour tokens of the floating editor panel (frosted glass over the map).
-   Text values meet WCAG AA over any map, worst case a black or white backdrop. */
 :root {
   --glass: rgb(255 255 255 / 0.8);
   --glass-border: rgb(255 255 255 / 0.6);
@@ -17,32 +15,34 @@
   --glass-divider: rgb(0 0 0 / 0.05);
   --glass-hover: #e9ecef;
   --glass-scrollbar: rgb(0 0 0 / 0.25);
-  --ink: #0D1B2A;                      /* gray-900 */
-  --ink-soft: #374151;                 /* gray-700 */
-  --ink-muted: #4b5563;                /* gray-600 */
-  --accent: #b6ebff;                   /* active tab, selected row */
-  --accent-ink: #075985;               /* sky-800: text on --accent */
-  --accent-edge: #0369a1;              /* sky-700: selected-row bar, focus ring */
-  /* The editor panels themselves (left tab panel, right detail panels): almost opaque,
-     the map only faintly visible. Transparency is in the colour only, never `opacity`. */
-  --surface-glass: rgb(255 255 255 / 0.9);          /* white/90 */
-  --surface-glass-border: rgb(0 0 0 / 0.05);         /* black/5 */
-  /* Text on the light fields and cards inside the panels (inputs, pop-ups): dark in both themes */
+  --ink: #0D1B2A;                      
+  --ink-soft: #374151;                 
+  --ink-muted: #4b5563;                
+  --accent: #b6ebff;                   
+  --accent-ink: #075985;               
+  --accent-edge: #0369a1;              
+  
+  --surface-glass-border: rgb(0 0 0 / 0.05);        
   --field-ink: #0D1B2A;
-
-  /* The floating tab panel (left): light, diffuse frosted glass. Tune it here.
-     Text contrast (AA) was checked over blurred streets colours at these values;
-     if it is not enough, raise the blur first, then the alpha. */
-  --glass-bg-light: rgb(255 255 255 / 0.6);
+  /* Inputs and selects on the glass panels: mostly opaque fill; read-only: a translucent tint */
+  --field-bg: rgb(255 255 255 / 0.8);
+  --field-readonly-bg: rgb(0 0 0 / 0.05);
+  /* Text in solid white pop-ups (dropdowns, date/colour pickers, modals): dark in both themes */
+  --popup-ink: #0D1B2A;
+  --danger-ink: #b91c1c;               /* red-700 */
+  /* Primary action blue, one colour app-wide (white text 5.9:1). --primary-ink: the blue as text */
+  --primary: #0369a1;                  /* sky-700 */
+  --primary-hover: #075985;            /* sky-800 */
+  --primary-ink: #0369a1;
+  --glass-bg-light: rgb(209 209 209 / 0.4);
   --glass-bg-dark: rgb(23 23 23 / 0.6);
-  --glass-blur: 24px;
+  --glass-blur: 5px;
   --glass-saturate: 1.6;
   --panel-glass: var(--glass-bg-light);
-  --panel-glass-highlight: rgb(255 255 255 / 0.4);  /* glass edge along the top */
-  /* Inside the tab panel: translucent tints only, so the glass shows through */
-  --panel-tint: rgb(0 0 0 / 0.05);                  /* sections darker than the panel (tab bar) */
+  --panel-glass-highlight: rgb(255 255 255 / 0.4);  
+  --panel-tint: #f8f9fa;                 
   --panel-hover: rgb(0 0 0 / 0.05);
-  --panel-selected: rgb(56 189 248 / 0.3);          /* active tab, selected row (sky-400/30) */
+  --panel-selected: rgb(56 189 248 / 0.3);         
 }
 
 .dark {
@@ -52,17 +52,21 @@
   --glass-divider: rgb(255 255 255 / 0.08);
   --glass-hover: rgb(255 255 255 / 0.08); 
   --glass-scrollbar: rgb(255 255 255 / 0.3);
-  --ink: #f9fafb;                      /* gray-50 */
-  --ink-soft: #e5e7eb;                 /* gray-200 */
-  --ink-muted: #d1d5db;                /* gray-300 */
-  --accent: #333533;                    /* sky-900 */
-  --accent-ink: #e0f2fe;               /* sky-100 */
-  --accent-edge: #38bdf8;              /* sky-400 */
-  --surface-glass: rgb(23 23 23 / 0.9);             /* neutral-900/90 */
-  --surface-glass-border: rgb(255 255 255 / 0.1);    /* white/10 */
+  --ink: #f9fafb;                      
+  --ink-soft: #e5e7eb;                
+  --ink-muted: #d1d5db;                
+  --accent: #333533;                    
+  --accent-ink: #e0f2fe;               
+  --accent-edge: #38bdf8;              
+  --surface-glass-border: rgb(255 255 255 / 0.1);    
+  --field-ink: #f9fafb;
+  --field-bg: rgb(255 255 255 / 0.1);
+  --field-readonly-bg: rgb(255 255 255 / 0.05);
+  --danger-ink: #fca5a5;               /* red-300 */
+  --primary-ink: #38bdf8;              /* sky-400 */
   --panel-glass: var(--glass-bg-dark);
   --panel-glass-highlight: rgb(255 255 255 / 0.05);
-  --panel-tint: rgb(255 255 255 / 0.05);
+  --panel-tint: #000814;
   --panel-hover: rgb(255 255 255 / 0.08);
   --panel-selected: rgb(255 255 255 / 0.12);
 }
@@ -81,9 +85,15 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-edge: var(--accent-edge);
-  --color-surface-glass: var(--surface-glass);
   --color-surface-glass-border: var(--surface-glass-border);
   --color-field-ink: var(--field-ink);
+  --color-field: var(--field-bg);
+  --color-field-readonly: var(--field-readonly-bg);
+  --color-popup-ink: var(--popup-ink);
+  --color-danger-ink: var(--danger-ink);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-ink: var(--primary-ink);
   --color-panel-glass: var(--panel-glass);
   --color-panel-glass-highlight: var(--panel-glass-highlight);
   --color-panel-tint: var(--panel-tint);
@@ -102,6 +112,12 @@
 @utility ink-field {
   color: var(--field-ink);
   --label-ink: var(--field-ink);
+}
+
+/* A solid white pop-up (dropdown, picker, modal): dark text in both themes */
+@utility ink-popup {
+  color: var(--popup-ink);
+  --label-ink: var(--popup-ink);
 }
 
 body {

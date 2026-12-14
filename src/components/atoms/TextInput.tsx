@@ -30,8 +30,8 @@ export default function TextInput({ label, value, onChange, placeholder = "", er
                 readOnly={readOnly}
                 aria-describedby={hint ? hintId : undefined}
                 className={`border ${
-                    error ? 'border-red-500' : 'border-gray-300 focus:border-[#1A6EBF]'
-                } ${disabled ? 'bg-gray-100 ink-field cursor-not-allowed' : readOnly ? 'bg-gray-100 text-gray-600' : 'bg-white ink-field'}`}
+                    error ? 'border-red-500' : 'border-gray-300 focus:border-primary'
+                } placeholder:text-ink-muted ${disabled ? 'bg-field-readonly ink-field cursor-not-allowed' : readOnly ? 'bg-field-readonly text-ink-muted border-dashed' : 'bg-field ink-field'}`}
             />
             {hint && <p id={hintId} className="mt-1 text-xs text-ink-muted">{hint}</p>}
         </div>

@@ -167,7 +167,7 @@ export default function ProjectCard({ agency, onEdit }: ProjectCardProps) {
         {/* Action buttons: Import, Edit, Delete */}
         <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-200">
           <button
-            className={`hover:text-[#00A8E8] text-sm font-medium flex items-center ${importing ? 'opacity-50 cursor-wait' : ''}`}
+            className={`hover:text-primary-ink text-sm font-medium flex items-center ${importing ? 'opacity-50 cursor-wait' : ''}`}
             onClick={handleImportClick}
             disabled={importing}
           >

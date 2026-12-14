@@ -7,7 +7,7 @@ export type ErrorMessageProps = {
 export default function ErrorMessage({ message, className = '' }: ErrorMessageProps) {
     if (!message) return null;
     return (
-        <div role="alert" className={`bg-red-50 border border-red-200 rounded p-3 text-sm text-red-700 ${className}`}>
+        <div role="alert" className={`bg-red-500/10 border border-red-500/30 rounded p-3 text-sm text-danger-ink ${className}`}>
             {message}
         </div>
     );

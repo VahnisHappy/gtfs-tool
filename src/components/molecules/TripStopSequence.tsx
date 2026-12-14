@@ -90,17 +90,17 @@ export default function TripStopSequence() {
             </div>
             
             {stops.length === 0 ? (
-                <div className="p-4 bg-gray-50 rounded-xs border border-gray-200">
-                    <p className="text-sm text-gray-500 text-center">no stops available</p>
+                <div className="p-4 bg-panel-tint rounded-xs border border-glass-rule">
+                    <p className="text-sm text-ink-muted text-center">no stops available</p>
                 </div>
             ) : stopSequence.length === 0 ? (
-                <div className="p-4 bg-gray-50 rounded-xs border border-gray-200">
-                    <p className="text-sm text-gray-500 text-center">no stops in sequence. please select route.</p>
+                <div className="p-4 bg-panel-tint rounded-xs border border-glass-rule">
+                    <p className="text-sm text-ink-muted text-center">no stops in sequence. please select route.</p>
                 </div>
             ) : (
-                <div className="p-2 border border-gray-300 rounded-xs space-y-2">
-                    {/* <div className="bg-gray-50 px-3 py-2 flex justify-between items-center">
-                        <span className="text-xs font-medium text-gray-600">search stop ({stopSequence.length} stops)</span>
+                <div className="p-2 border border-glass-rule rounded-xs space-y-2">
+                    {/* <div className="bg-panel-tint px-3 py-2 flex justify-between items-center">
+                        <span className="text-xs font-medium text-ink-muted">search stop ({stopSequence.length} stops)</span>
                     </div> */}
                     <div className="max-h-96 overflow-y-auto">
                         {stopSequence.map((stop, index) => (

@@ -1,4 +1,5 @@
 import { useSelector, useDispatch } from 'react-redux';
+import { PANEL_FILL, PANEL_FRAME } from "../atoms/glass";
 import type { RootState } from '../../store';
 import { clearPolygon, setStationCount, setPlannedStations, clearStationPlan, setMode, setStationPlanRoutePath, setSelectedPOIs, setCoverageReport, setPriorityCategoryIds, setAllFoundCategories, setRouteOptions, selectRouteOption, startAdjustRoute, setAdjustedRoutePath, resetAdjustRoute, acceptRoute, editRoute } from '../../store/slices/appSlice';
 import { MapActions, StopActions, RouteActions } from '../../store/actions';
@@ -459,15 +460,15 @@ export default function PolygonResultsPanel() {
 
     return (
         <aside
-            className={`fixed right-0 top-0 h-screen w-[380px] shadow-xl z-50 overflow-hidden transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : 'translate-x-full'
-                }`}
+            aria-label="Station planner"
+            className={`fixed right-3 top-3 bottom-3 z-50 w-[368px] overflow-hidden transition-transform duration-300 ease-in-out ${PANEL_FRAME} ${PANEL_FILL} ${isOpen ? 'translate-x-0' : 'invisible translate-x-[calc(100%+0.75rem)]'}`}
         >
-            <div className="flex flex-col h-full bg-[#F5F7F9]">
+            <div className="flex flex-col h-full">
                 {/* Header */}
-                <div className="flex justify-between items-center p-4 border-b border-gray-200">
-                    <h3 className="text-lg font-semibold text-gray-800">POI</h3>
-                    <button onClick={handleClose} className="p-1 rounded hover:bg-gray-200 transition-colors">
-                        <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="flex justify-between items-center p-4 border-b border-glass-rule">
+                    <h3 className="text-lg font-semibold text-ink">POI</h3>
+                    <button onClick={handleClose} aria-label="Close station planner" className="p-1 rounded hover:bg-panel-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge">
+                        <svg className="w-5 h-5 text-ink-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                         </svg>
                     </button>
@@ -475,21 +476,21 @@ export default function PolygonResultsPanel() {
 
                 <div className="flex-1 overflow-y-auto">
                     {/* Step 1: Category Selection */}
-                    <div className="p-4 border-b border-gray-200">
+                    <div className="p-4 border-b border-glass-rule">
                         <div className="flex items-center justify-between mb-3">
                             <h4 > select POI Categories </h4>
                             {availableCategories.length > 0 && (
                                 <div className="flex gap-1">
                                     <button
                                         onClick={selectAllCategories}
-                                        className="text-xs text-[#00A8E8] hover:underline"
+                                        className="text-xs text-primary-ink hover:underline"
                                     >
                                         all
                                     </button>
-                                    <span className="text-xs text-gray-300">|</span>
+                                    <span className="text-xs text-ink-muted">|</span>
                                     <button
                                         onClick={deselectAllCategories}
-                                        className="text-xs text-gray-400 hover:underline"
+                                        className="text-xs text-ink-muted hover:underline"
                                     >
                                         none
                                     </button>
@@ -499,19 +500,19 @@ export default function PolygonResultsPanel() {
 
                         {loading && (
                             <div className="flex items-center justify-center py-6">
-                                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[#00A8E8]"></div>
-                                <span className="ml-2 text-sm text-gray-500">searching POIs...</span>
+                                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
+                                <span className="ml-2 text-sm text-ink-muted">searching POIs...</span>
                             </div>
                         )}
 
                         {error && (
-                            <div className="bg-red-50 border border-red-200 rounded p-3 text-sm text-red-700 mb-2">
+                            <div className="bg-red-500/10 border border-red-500/30 rounded p-3 text-sm text-danger-ink mb-2">
                                 {error}
                             </div>
                         )}
 
                         {!loading && !error && allPOIs.length === 0 && (
-                            <p className="text-sm text-gray-400 text-center py-4">no important places found in this area</p>
+                            <p className="text-sm text-ink-muted text-center py-4">no important places found in this area</p>
                         )}
 
                         {!loading && availableCategories.length > 0 && (
@@ -530,7 +531,7 @@ export default function PolygonResultsPanel() {
 
                     {/* Selected POI details (collapsible list) */}
                     {selectedPOIs.length > 0 && (
-                        <div className="p-4 border-b border-gray-200">
+                        <div className="p-4 border-b border-glass-rule">
                             <h4> selected places ({selectedPOIs.length}) </h4>
                             <div className="space-y-1 max-h-[140px] overflow-y-auto">
                                 {selectedPOIs.map(poi => {
@@ -539,13 +540,13 @@ export default function PolygonResultsPanel() {
                                         <button
                                             key={poi.id}
                                             onClick={() => handleFlyTo(poi.coordinates[0], poi.coordinates[1])}
-                                            className="w-full text-left px-2.5 py-1.5 rounded text-xs hover:bg-white transition-colors flex items-center gap-2"
+                                            className="w-full text-left px-2.5 py-1.5 rounded text-xs hover:bg-panel-hover transition-colors flex items-center gap-2"
                                         >
                                             <span
                                                 className="w-2 h-2 rounded-full flex-shrink-0"
                                                 style={{ backgroundColor: cat?.color || '#999' }}
                                             ></span>
-                                            <span className="text-gray-600 truncate">{poi.name}</span>
+                                            <span className="text-ink-muted truncate">{poi.name}</span>
                                         </button>
                                     );
                                 })}
@@ -591,7 +592,7 @@ export default function PolygonResultsPanel() {
                         </RouteStopBySIC>
 
                         {planError && (
-                            <div className="mt-2 bg-red-50 border border-red-200 rounded p-3 text-sm text-red-700">
+                            <div className="mt-2 bg-red-500/10 border border-red-500/30 rounded p-3 text-sm text-danger-ink">
                                 {planError}
                             </div>
                         )}
@@ -599,11 +600,11 @@ export default function PolygonResultsPanel() {
                         {/* Planned Stations Results */}
                         {plannedStations.length > 0 && (
                             <div className="mt-4">
-                                <p className="text-xs text-gray-500 mb-2">
-                                    <span className="font-semibold text-gray-700">{plannedStations.length}</span> station{plannedStations.length !== 1 ? 's' : ''} optimized by SIC
+                                <p className="text-xs text-ink-muted mb-2">
+                                    <span className="font-semibold text-ink-soft">{plannedStations.length}</span> station{plannedStations.length !== 1 ? 's' : ''} optimized by SIC
                                 </p>
                                 {lastRun && (
-                                    <p className="text-[11px] text-gray-400 mb-2">
+                                    <p className="text-[11px] text-ink-muted mb-2">
                                         seed {lastRun.result.plan.diagnostics.seed} · {lastRun.result.plan.diagnostics.objective} ·{' '}
                                         {lastRun.result.plan.diagnostics.methodUsed}
                                         {lastRun.result.plan.diagnostics.methodUsed !== lastRun.method && ` (requested ${lastRun.method})`} ·{' '}
@@ -615,20 +616,20 @@ export default function PolygonResultsPanel() {
                                         <div
                                             key={station.index}
                                             onClick={() => handleFlyTo(station.position.lng, station.position.lat)}
-                                            className="p-2.5 bg-white rounded border border-gray-100 hover:border-[#00A8E8] cursor-pointer transition-all"
+                                            className="p-2.5 bg-panel-tint rounded border border-glass-rule hover:border-primary cursor-pointer transition-all"
                                         >
                                             <div className="flex items-center gap-2">
-                                                <span className="w-5 h-5 bg-[#00A8E8] text-white text-xs rounded-full flex items-center justify-center font-bold">
+                                                <span className="w-5 h-5 bg-primary text-white text-xs rounded-full flex items-center justify-center font-bold">
                                                     {station.index}
                                                 </span>
-                                                <span className="text-sm text-gray-700">
+                                                <span className="text-sm text-ink-soft">
                                                     {station.position.lat.toFixed(6)}, {station.position.lng.toFixed(6)}
                                                 </span>
                                             </div>
                                             {station.nearbyPOIs.length > 0 && (
                                                 <div className="mt-1 pl-7">
                                                     {station.nearbyPOIs.slice(0, 3).map((poi, j) => (
-                                                        <p key={j} className="text-xs text-gray-400 truncate">
+                                                        <p key={j} className="text-xs text-ink-muted truncate">
                                                             {poi.category.split(' ')[0]} {poi.name} ({poi.distance}m)
                                                         </p>
                                                     ))}
@@ -640,13 +641,13 @@ export default function PolygonResultsPanel() {
 
                                 {/* Elbow curve of the automatic station count */}
                                 {elbow && (
-                                    <div className="mt-3 p-3 bg-white rounded border border-gray-100">
-                                        <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                                    <div className="mt-3 p-3 bg-panel-tint rounded border border-glass-rule">
+                                        <p className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider mb-2">
                                             Auto count — elbow search
                                         </p>
                                         <table className="w-full text-xs">
                                             <thead>
-                                                <tr className="text-gray-400 text-left">
+                                                <tr className="text-ink-muted text-left">
                                                     <th className="font-medium pb-1">stations (p)</th>
                                                     <th className="font-medium pb-1 text-right">score</th>
                                                     <th className="font-medium pb-1 text-right">coverage</th>
@@ -659,10 +660,10 @@ export default function PolygonResultsPanel() {
                                                     const coverage = elbow.coverages[i];
                                                     const chosen = p === elbow.optimalP;
                                                     return (
-                                                        <tr key={p} className={chosen ? 'bg-[#00A8E8]/10 font-semibold text-gray-800' : 'text-gray-600'}>
+                                                        <tr key={p} className={chosen ? 'bg-primary/10 font-semibold text-ink' : 'text-ink-muted'}>
                                                             <td className="py-0.5">{p}{chosen && ' ← chosen'}</td>
                                                             <td className="py-0.5 text-right">{score.toFixed(2)}</td>
-                                                            <td className={`py-0.5 text-right ${coverage < elbow.diagnostics.coverageTarget ? 'text-red-500' : ''}`}>
+                                                            <td className={`py-0.5 text-right ${coverage < elbow.diagnostics.coverageTarget ? 'text-danger-ink' : ''}`}>
                                                                 {`${(coverage * 100).toFixed(1)}%`}
                                                             </td>
                                                         </tr>
@@ -670,7 +671,7 @@ export default function PolygonResultsPanel() {
                                                 })}
                                             </tbody>
                                         </table>
-                                        <p className="text-[11px] text-gray-400 mt-2">
+                                        <p className="text-[11px] text-ink-muted mt-2">
                                             {elbow.diagnostics.noCoverage
                                                 ? 'no POI is reachable from any candidate — defaulted to 1 station'
                                                 : elbow.diagnostics.coverageTargetReached
@@ -682,8 +683,8 @@ export default function PolygonResultsPanel() {
 
                                 {/* Coverage Report */}
                                 {coverageReport.length > 0 && (
-                                    <div className="mt-3 p-3 bg-white rounded border border-gray-100">
-                                        <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-2">POI coverage (500m radius)</p>
+                                    <div className="mt-3 p-3 bg-panel-tint rounded border border-glass-rule">
+                                        <p className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider mb-2">POI coverage (500m radius)</p>
                                         <div className="space-y-1.5">
                                             {coverageReport.map((entry) => {
                                                 const pct = entry.coverageRate;
@@ -691,12 +692,12 @@ export default function PolygonResultsPanel() {
                                                 return (
                                                     <div key={entry.category}>
                                                         <div className="flex justify-between text-xs mb-0.5">
-                                                            <span className="text-gray-600 flex items-center gap-1">
+                                                            <span className="text-ink-muted flex items-center gap-1">
                                                                 {entry.category}
                                                             </span>
-                                                            <span className="text-gray-500 font-medium">{entry.covered}/{entry.total} ({pct}%)</span>
+                                                            <span className="text-ink-muted font-medium">{entry.covered}/{entry.total} ({pct}%)</span>
                                                         </div>
-                                                        <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                                                        <div className="w-full h-1.5 bg-panel-hover rounded-full overflow-hidden">
                                                             <div
                                                                 className="h-full rounded-full transition-all"
                                                                 style={{ width: `${pct}%`, backgroundColor: barColor }}
@@ -710,8 +711,8 @@ export default function PolygonResultsPanel() {
                                             const avg = coverageReport.reduce((s, c) => s + c.coverageRate, 0) / coverageReport.length;
                                             const avgPct = Math.round(avg);
                                             return (
-                                                <p className="text-xs text-gray-500 mt-2 pt-2 border-t border-gray-100">
-                                                    overall coverage: <span className="font-semibold text-gray-700">{avgPct}%</span>
+                                                <p className="text-xs text-ink-muted mt-2 pt-2 border-t border-glass-rule">
+                                                    overall coverage: <span className="font-semibold text-ink-soft">{avgPct}%</span>
                                                 </p>
                                             );
                                         })()}
@@ -720,28 +721,28 @@ export default function PolygonResultsPanel() {
 
                                 {/* Customizable Stop ID & Name Prefix */}
                                 <div className="mt-3 space-y-2">
-                                    <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Stop naming</p>
+                                    <p className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider">Stop naming</p>
                                     <div className="flex items-center gap-2">
-                                        <label className="text-xs text-gray-500 w-16 flex-shrink-0">ID prefix</label>
+                                        <label className="text-xs text-ink-muted w-16 flex-shrink-0">ID prefix</label>
                                         <input
                                             type="text"
                                             value={idPrefix}
                                             onChange={(e) => setIdPrefix(e.target.value)}
-                                            className="flex-1 px-2 py-1.5 text-xs border border-gray-200 rounded focus:outline-none focus:border-[#00A8E8] bg-white"
+                                            className="flex-1 px-2 py-1.5 text-xs border border-glass-rule rounded focus:outline-none focus:border-primary bg-field text-field-ink"
                                             placeholder="station"
                                         />
-                                        <span className="text-xs text-gray-400 whitespace-nowrap">→ {idPrefix}_001</span>
+                                        <span className="text-xs text-ink-muted whitespace-nowrap">→ {idPrefix}_001</span>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <label className="text-xs text-gray-500 w-16 flex-shrink-0">name</label>
+                                        <label className="text-xs text-ink-muted w-16 flex-shrink-0">name</label>
                                         <input
                                             type="text"
                                             value={namePrefix}
                                             onChange={(e) => setNamePrefix(e.target.value)}
-                                            className="flex-1 px-2 py-1.5 text-xs border border-gray-200 rounded focus:outline-none focus:border-[#00A8E8] bg-white"
+                                            className="flex-1 px-2 py-1.5 text-xs border border-glass-rule rounded focus:outline-none focus:border-primary bg-field text-field-ink"
                                             placeholder="Station"
                                         />
-                                        <span className="text-xs text-gray-400 whitespace-nowrap">→ {namePrefix} 1</span>
+                                        <span className="text-xs text-ink-muted whitespace-nowrap">→ {namePrefix} 1</span>
                                     </div>
                                 </div>
 
@@ -752,38 +753,38 @@ export default function PolygonResultsPanel() {
                                             type="checkbox"
                                             checked={saveRoute}
                                             onChange={(e) => setSaveRoute(e.target.checked)}
-                                            className="w-3.5 h-3.5 rounded border-gray-300 text-[#00A8E8] focus:ring-[#00A8E8]"
+                                            className="w-3.5 h-3.5 rounded border-glass-rule text-primary-ink focus:ring-primary"
                                         />
-                                        <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Also save route</span>
+                                        <span className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider">Also save route</span>
                                     </label>
                                     {saveRoute && (
                                         <>
                                             <div className="flex items-center gap-2">
-                                                <label className="text-xs text-gray-500 w-16 flex-shrink-0">route ID</label>
+                                                <label className="text-xs text-ink-muted w-16 flex-shrink-0">route ID</label>
                                                 <input
                                                     type="text"
                                                     value={routeId}
                                                     onChange={(e) => setRouteIdInput(e.target.value)}
-                                                    className={`flex-1 px-2 py-1.5 text-xs border rounded focus:outline-none focus:border-[#00A8E8] bg-white ${routeIdTaken ? 'border-amber-400' : 'border-gray-200'}`}
+                                                    className={`flex-1 px-2 py-1.5 text-xs border rounded focus:outline-none focus:border-primary bg-field text-field-ink ${routeIdTaken ? 'border-amber-400' : 'border-glass-rule'}`}
                                                     placeholder={routeDefaults.id}
                                                 />
                                             </div>
                                             {routeIdTaken && (
-                                                <p className="text-[11px] text-amber-700">
+                                                <p className="text-[11px] text-amber-700 dark:text-amber-300">
                                                     A route with this ID already exists — saving will replace it.
                                                 </p>
                                             )}
                                             <div className="flex items-center gap-2">
-                                                <label className="text-xs text-gray-500 w-16 flex-shrink-0">route name</label>
+                                                <label className="text-xs text-ink-muted w-16 flex-shrink-0">route name</label>
                                                 <input
                                                     type="text"
                                                     value={routeName}
                                                     onChange={(e) => setRouteNameInput(e.target.value)}
-                                                    className="flex-1 px-2 py-1.5 text-xs border border-gray-200 rounded focus:outline-none focus:border-[#00A8E8] bg-white"
+                                                    className="flex-1 px-2 py-1.5 text-xs border border-glass-rule rounded focus:outline-none focus:border-primary bg-field text-field-ink"
                                                     placeholder={routeDefaults.name}
                                                 />
                                             </div>
-                                            <p className="text-[11px] text-gray-400">
+                                            <p className="text-[11px] text-ink-muted">
                                                 The {importedRoute ? 'GTFS route shape' : 'accepted route'} between A → B will be saved as a route with {plannedStations.length} linked stop{plannedStations.length !== 1 ? 's' : ''}
                                             </p>
                                         </>
@@ -794,7 +795,7 @@ export default function PolygonResultsPanel() {
                                 <button
                                     onClick={handleExportComparison}
                                     disabled={!lastRun}
-                                    className="mt-3 w-full py-2 text-sm rounded-md font-medium border border-[#00A8E8] text-[#00A8E8] bg-white hover:bg-[#00A8E8]/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                    className="mt-3 w-full py-2 text-sm rounded-md font-medium border border-primary text-primary-ink bg-panel-tint hover:bg-primary/10 transition-colors disabled:border-glass-rule disabled:text-ink-muted disabled:cursor-not-allowed"
                                 >
                                     Export comparison JSON
                                 </button>
@@ -811,7 +812,7 @@ export default function PolygonResultsPanel() {
                                     </button>
                                     <button
                                         onClick={handleClearPlan}
-                                        className="px-4 py-2 bg-red-50 text-red-600 text-sm rounded-md font-medium hover:bg-red-100 border border-red-200 transition-colors"
+                                        className="px-4 py-2 bg-red-500/10 text-danger-ink text-sm rounded-md font-medium hover:bg-red-100 border border-red-500/30 transition-colors"
                                     >
                                         clear
                                     </button>

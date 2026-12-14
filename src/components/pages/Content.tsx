@@ -7,7 +7,7 @@ import CalendarContent from "../templates/CalendarContent";
 import TripContent from "../templates/TripContent";
 import ExportGTFSContent from "../templates/ExportGTFSContent";
 import EditorTabs from "../organisms/EditorTabs";
-import { TAB_PANEL_FILL, TAB_PANEL_FRAME } from "../atoms/glass";
+import { PANEL_FILL, PANEL_FRAME } from "../atoms/glass";
 import UnsavedChangesProvider from "../organisms/UnsavedChangesProvider";
 import { EDITOR_TABPANEL_ID, EDITOR_TAB_ID_PREFIX } from "../organisms/editorTabIds";
 
@@ -25,9 +25,9 @@ export default function Content () {
     const {content} = useSelector((state: RootState) => state.appState)
     return (
         <UnsavedChangesProvider>
-        <div className={`absolute left-3 top-3 z-20 flex max-h-[calc(100vh-60px)] w-80 flex-col ${TAB_PANEL_FRAME}`}>
+        <div className={`absolute left-3 top-3 z-20 flex max-h-[calc(100vh-60px)] w-80 flex-col ${PANEL_FRAME}`}>
             {/* The fill sits on its own layer: a backdrop filter on the panel would trap the fixed detail panels inside it */}
-            <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 rounded-xl ${TAB_PANEL_FILL}`} />
+            <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 rounded-xl ${PANEL_FILL}`} />
             <EditorTabs />
             <div
                 id={EDITOR_TABPANEL_ID}

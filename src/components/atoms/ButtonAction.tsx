@@ -13,7 +13,7 @@ export default function ButtonAction({ label, onClick, disabled, variant = 'prim
         ? 'bg-gray-300 text-white cursor-not-allowed'
         : variant === 'secondary'
             ? 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-100'
-            : 'bg-[#00A8E8] text-white hover:bg-[#009AD6] active:bg-[#009AD6] focus:ring-[#009AD6]';
+            : 'bg-primary text-white hover:bg-primary-hover active:bg-primary-hover focus:ring-primary';
 
     return (
         <button

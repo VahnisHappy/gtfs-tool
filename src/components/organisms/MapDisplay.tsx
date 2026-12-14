@@ -12,10 +12,7 @@ import { MAP_STYLES } from "../../data"
 import { GLASS_FILL, GLASS_FRAME } from "../atoms/glass"
 import { isAnyDetailOpen } from "../../store/slices/appSlice"
 import { followContainerSize } from "../../services/followContainerSize"
-
-/** Width a fitted route or trip keeps clear of: the left editor panel, and an open detail panel */
-const LEFT_PANEL_SPACE = 360
-const DETAIL_PANEL_SPACE = 360
+import { panelPadding } from "../../services/mapFocus"
 
 export type MapDisplayProps = {
     data?: MapData,
@@ -24,6 +21,20 @@ export type MapDisplayProps = {
     onClick?: (event: mapboxgl.MapMouseEvent) => void,
     stops?: GeoJSON.FeatureCollection
 }
+
+/** Right-hand map controls moved clear of an open right panel (panel width + 12 px gap) */
+const CONTROLS_CLEAR_OF = {
+    none: '',
+    detail: '[&_.mapboxgl-ctrl-top-right]:right-[350px]! [&_.mapboxgl-ctrl-bottom-right]:right-[350px]!',
+    planner: '[&_.mapboxgl-ctrl-top-right]:right-[380px]! [&_.mapboxgl-ctrl-bottom-right]:right-[380px]!',
+} as const
+
+/** The style switcher, centred between the left panel (344 px) and an open right panel (362 / 392 px) */
+const SWITCHER_CENTRE = {
+    none: 'left-[calc(50%+172px)]',
+    detail: 'left-[calc(50%-9px)]',
+    planner: 'left-[calc(50%-24px)]',
+} as const
 
 export default function MapDisplay(props: MapDisplayProps) {
     const dispatch = useDispatch()
@@ -35,6 +46,17 @@ export default function MapDisplay(props: MapDisplayProps) {
     const [mapLoaded, setMapLoaded] = useState(false)
     const containerRef = useRef<HTMLDivElement>(null)
     const isDetailOpen = useSelector((state: RootState) => isAnyDetailOpen(state.appState))
+    const isPlannerOpen = useSelector((state: RootState) => state.appState.isPolygonPanelOpen)
+    const padding = panelPadding({ detail: isDetailOpen, planner: isPlannerOpen })
+    const rightPanel = isDetailOpen ? 'detail' : isPlannerOpen ? 'planner' : 'none'
+
+    // The map's padding is the space the floating panels cover, so flyTo / fitBounds centre the
+    // selection in the visible part. It follows the panels as they open and close.
+    useEffect(() => {
+        const map = mapRef.current
+        if (!map || !mapLoaded) return
+        map.easeTo({ padding, duration: 300 })
+    }, [mapLoaded, padding.left, padding.right])
 
     // Keep the map's canvas the size of its container
     useEffect(() => {
@@ -44,13 +66,11 @@ export default function MapDisplay(props: MapDisplayProps) {
     }, [mapLoaded])
 
 
-    // Fit a route or trip into view, clear of the floating editor panel on the left and of
-    // the detail panel on the right when one is open
+    // Fit a route or trip into view (the padding here is a margin on top of the panels' padding)
     useEffect(() => {
         const map = mapRef.current
         if (!map || !bounds) return
-        const right = isDetailOpen ? DETAIL_PANEL_SPACE : 48
-        map.fitBounds(bounds, { padding: { left: LEFT_PANEL_SPACE, right, top: 72, bottom: 64 }, maxZoom: 16, duration: 1000 })
+        map.fitBounds(bounds, { padding: { left: 24, right: 24, top: 64, bottom: 40 }, maxZoom: 16, duration: 1000 })
     }, [bounds])
 
     // Fly to location when flyTo changes
@@ -87,9 +107,9 @@ export default function MapDisplay(props: MapDisplayProps) {
     return (
         // The zoom control (Mapbox's .mapboxgl-ctrl-group) sits 45 px down, below the search
         // button (both top-right), in the glass style. Mapbox's stylesheet is unlayered, so it
-        // wins over Tailwind's layered utilities: the properties it sets need `!`. An open detail
+        // wins over Tailwind's layered utilities: the properties it sets need `!`. An open right
         // panel floats over the right edge, so the right-hand controls (zoom, attribution) move left of it.
-        <div ref={containerRef} className={`w-full h-screen relative overflow-hidden ${isDetailOpen ? '[&_.mapboxgl-ctrl-top-right]:right-[350px]! [&_.mapboxgl-ctrl-bottom-right]:right-[350px]!' : ''} [&_.mapboxgl-ctrl-top-right_.mapboxgl-ctrl-group]:mt-[45px]! [&_.mapboxgl-ctrl-group]:overflow-hidden [&_.mapboxgl-ctrl-group]:rounded-xl! [&_.mapboxgl-ctrl-group]:border [&_.mapboxgl-ctrl-group]:border-glass-border [&_.mapboxgl-ctrl-group]:bg-glass! [&_.mapboxgl-ctrl-group]:shadow-lg! [&_.mapboxgl-ctrl-group]:backdrop-blur-xl dark:[&_.mapboxgl-ctrl-icon]:invert`}>
+        <div ref={containerRef} className={`w-full h-screen relative overflow-hidden ${CONTROLS_CLEAR_OF[rightPanel]} [&_.mapboxgl-ctrl-top-right_.mapboxgl-ctrl-group]:mt-[45px]! [&_.mapboxgl-ctrl-group]:overflow-hidden [&_.mapboxgl-ctrl-group]:rounded-xl! [&_.mapboxgl-ctrl-group]:border [&_.mapboxgl-ctrl-group]:border-glass-border [&_.mapboxgl-ctrl-group]:bg-glass! [&_.mapboxgl-ctrl-group]:shadow-lg! [&_.mapboxgl-ctrl-group]:backdrop-blur-xl dark:[&_.mapboxgl-ctrl-icon]:invert`}>
             <Mapbox
                 id="default"
                 mapboxAccessToken={accessToken}
@@ -100,12 +120,14 @@ export default function MapDisplay(props: MapDisplayProps) {
                 onLoad={handleMapLoad}
                 customAttribution="© OpenStreetMap contributors"
                 {...viewState}
+                // Padding is set from the open panels (above), never from the saved view
+                padding={undefined}
             >
                 {mapLoaded && (
                     <SearchLocation
                         placeholder="Search for a location"
                         map={mapRef.current?.getMap() || null}
-                        clearOfDetailPanel={isDetailOpen}
+                        rightPanel={rightPanel}
                     />
                 )}
                 <NavigationControl position="top-right" />
@@ -113,8 +135,8 @@ export default function MapDisplay(props: MapDisplayProps) {
             </Mapbox>
 
             {/* Map style selector */}
-            {/* Centred in the map area between the floating editor panel (12 + 320 + 12 px) and an open detail panel (350 px) */}
-            <div className={`absolute top-3 ${isDetailOpen ? 'left-[calc(50%-3px)]' : 'left-[calc(50%+172px)]'} z-10 flex -translate-x-1/2 gap-1 p-1 ${GLASS_FRAME} ${GLASS_FILL}`}>
+            {/* Centred in the map area between the floating editor panel and an open right panel */}
+            <div className={`absolute top-3 ${SWITCHER_CENTRE[rightPanel]} z-10 flex -translate-x-1/2 gap-1 p-1 ${GLASS_FRAME} ${GLASS_FILL}`}>
                 {MAP_STYLES.map((style) => (
                     <button
                         key={style.id}

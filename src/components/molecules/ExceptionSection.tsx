@@ -47,7 +47,7 @@ export default function ExceptionSection({
 
             <div className="space-y-2">
                 {exceptions.map((exception) => (
-                    <div key={exception.id.value} className="flex flex-col gap-1.5 p-2 bg-gray-50 rounded-md border border-gray-100 group relative bg-white ink-field">
+                    <div key={exception.id.value} className="flex flex-col gap-1.5 p-2 bg-panel-tint rounded-md border border-glass-rule group relative bg-panel-tint">
                         <div className="flex items-center gap-2">
                             <div className="flex-1">
                                 <SelectDate
@@ -60,7 +60,7 @@ export default function ExceptionSection({
                             <button
                                 type="button"
                                 onClick={() => onRemoveException(exception.id.value)}
-                                className="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-red-500 transition-all flex-shrink-0"
+                                className="invisible group-hover:visible group-focus-within:visible focus-visible:visible p-1 text-ink-muted hover:text-danger-ink transition-all flex-shrink-0"
                                 title="Remove exception"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
@@ -68,13 +68,13 @@ export default function ExceptionSection({
                                 </svg>
                             </button>
                         </div>
-                        <div className="flex rounded border border-gray-300 overflow-hidden">
+                        <div className="flex rounded border border-glass-rule overflow-hidden">
                             <button
                                 type="button"
                                 onClick={() => onTypeChange(exception.id.value, '1')}
                                 className={`flex-1 px-3 py-1.5 text-xs font-medium transition-colors ${exception.type.value === '1'
-                                        ? 'bg-[#00A8E8] text-white'
-                                        : 'bg-white text-gray-600 hover:bg-gray-50'
+                                        ? 'bg-primary text-white'
+                                        : 'bg-panel-tint text-ink-muted hover:bg-panel-hover'
                                     }`}
                                 style={{ border: 'none', borderRight: '1px solid #D1D5DB' }}
                             >
@@ -85,7 +85,7 @@ export default function ExceptionSection({
                                 onClick={() => onTypeChange(exception.id.value, '2')}
                                 className={`flex-1 px-3 py-1.5 text-xs font-medium transition-colors ${exception.type.value === '2'
                                         ? 'bg-[#00BFA5] text-white'
-                                        : 'bg-white text-gray-600 hover:bg-gray-50'
+                                        : 'bg-panel-tint text-ink-muted hover:bg-panel-hover'
                                     }`}
                                 style={{ border: 'none' }}
                             >

@@ -73,14 +73,14 @@ export default function SelectInput({ label, value, onChange, options = [], plac
                 <button
                     type="button"
                     onClick={handleToggle}
-                    className={`w-full px-3 py-2 border rounded-md bg-white text-left focus:outline-none flex items-center justify-between ${error ? 'border-red-500' : 'border-gray-300'}`}
+                    className={`w-full px-3 py-2 border rounded-md bg-field text-left focus:outline-none flex items-center justify-between ${error ? 'border-red-500' : 'border-gray-300'}`}
                 >
-                    <span className={`block truncate mr-2 ${selectedOption ? 'text-gray-900' : 'text-gray-500'}`}
+                    <span className={`block truncate mr-2 ${selectedOption ? 'text-field-ink' : 'text-ink-muted'}`}
                         title={displayText}>
                         {displayText}
                     </span>
                     <svg
-                        className={`w-4 h-4 text-gray-400 transition-transform flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`}
+                        className={`w-4 h-4 text-ink-muted transition-transform flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`}
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -90,7 +90,7 @@ export default function SelectInput({ label, value, onChange, options = [], plac
                 </button>
 
                 {isOpen && (
-                    <div className="absolute z-10 w-full mt-1 bg-white ink-field border border-gray-300 rounded-md shadow-lg">
+                    <div className="absolute z-10 w-full mt-1 bg-white ink-popup border border-gray-300 rounded-md shadow-lg">
                         {/* Search input */}
                         {searchable && (
                             <div className="p-2 border-b border-gray-200">
@@ -100,7 +100,7 @@ export default function SelectInput({ label, value, onChange, options = [], plac
                                     value={search}
                                     onChange={e => setSearch(e.target.value)}
                                     placeholder="search…"
-                                    className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:border-[1A6EBF]"
+                                    className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:border-primary"
                                 />
                             </div>
                         )}

@@ -131,18 +131,18 @@ export default function SelectDate({ label, value, onChange, placeholder = "Sele
             <button
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className={`w-full bg-white border rounded px-2 py-2.5 text-md text-left focus:outline-none  flex items-center justify-between ${
-                    error ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-gray-300 focus:border-[#1A6EBF]'
-                } ${value ? 'text-gray-900' : 'text-gray-400'}`}
+                className={`w-full bg-field border rounded px-2 py-2.5 text-md text-left focus:outline-none  flex items-center justify-between ${
+                    error ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-gray-300 focus:border-primary'
+                } ${value ? 'text-field-ink' : 'text-ink-muted'}`}
             >
                 <span>{value ? formatDate(value) : placeholder}</span>
-                <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-4 h-4 text-ink-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
             </button>
 
             {isOpen && (
-                <div className="absolute top-full left-0 mt-1 bg-white ink-field border border-gray-300 rounded-lg shadow-lg z-50 p-3 w-64">
+                <div className="absolute top-full left-0 mt-1 bg-white ink-popup border border-gray-300 rounded-lg shadow-lg z-50 p-3 w-64">
                     {/* Header with month/year navigation */}
                     <div className="flex items-center justify-between mb-3">
                         <button
