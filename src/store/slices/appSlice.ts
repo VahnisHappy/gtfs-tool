@@ -129,15 +129,9 @@ const appSlice = createSlice({
             state.selectedTrip = null;
             state.mode = 'view';
         },
-        /**
-         * Open the station planner. Without an area yet, drawing starts at once
-         * (map clicks add corners); an existing area or plan is kept.
-         */
+        /** Open the station planner (at its first unfinished step; a route or plan in progress is kept) */
         openPlanner: (state) => {
             state.isPolygonPanelOpen = true;
-            if (!state.importedRoute && !state.polygonClosed && state.polygonVertices.length === 0) {
-                state.mode = 'polygon';
-            }
         },
         addPolygonVertex: (state, action: PayloadAction<Point>) => {
             if (!state.polygonClosed) {
@@ -148,10 +142,13 @@ const appSlice = createSlice({
             state.polygonClosed = true;
             state.isPolygonPanelOpen = true;
         },
-        /** Drop the area and everything planned in it; an open planner starts drawing again */
+        /** Drop the drawn custom area and the plan made in it; while it is the scan area, draw again */
         clearPolygon: (state) => {
-            clearPlanner(state);
-            state.mode = state.isPolygonPanelOpen ? 'polygon' : 'view';
+            state.polygonVertices = [];
+            state.polygonClosed = false;
+            state.plannedStations = [];
+            state.coverageReport = [];
+            state.mode = state.isPolygonPanelOpen && state.scanArea === 'custom' ? 'polygon' : 'view';
         },
         /** Close the planner and clear its area, plan and map layers */
         closePlanner: (state) => {
@@ -280,14 +277,14 @@ const appSlice = createSlice({
         resetAdjustRoute: (state) => {
             state.viaPoints = [];
             state.routeReview = 'review';
-            state.mode = 'polygon';
+            state.mode = 'view';
             state.stationPlanRoutePath = state.routeOptions[state.selectedRouteOption]?.path ?? [];
         },
         acceptRoute: (state) => {
             if (state.stationPlanRoutePath.length < 2) return;
             state.routeReview = 'accepted';
             state.scanRoute = state.stationPlanRoutePath;
-            if (state.mode === 'addVia') state.mode = 'polygon';
+            if (state.mode === 'addVia') state.mode = 'view';
         },
         /** Re-open the accepted route for review (the plan built on it is cleared) */
         editRoute: (state) => {

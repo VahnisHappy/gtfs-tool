@@ -3,13 +3,14 @@ import RightPanel from './RightPanel';
 import type { RootState } from '../../store';
 import { clearPolygon, closePolygon, closePlanner, setStationCount, setPlannedStations, clearStationPlan, setMode, setStationPlanRoutePath, setSelectedPOIs, setCoverageReport, setPriorityCategoryIds, setAllFoundCategories, setRouteOptions, selectRouteOption, startAdjustRoute, setAdjustedRoutePath, resetAdjustRoute, acceptRoute, editRoute } from '../../store/slices/appSlice';
 import { MapActions, StopActions, RouteActions } from '../../store/actions';
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { searchPOIs, POI_CATEGORIES } from '../../services/poiSearch';
 import { findOptimalStationCountGridSa } from '../../services/stationPlanner';
 import { haversine } from '../../factory';
 import type { CandidateMethod, PlannedStation, PlanRoute, POI, RouteOption } from '../../types';
 import CategoryList from '../molecules/CategoryList';
-import { filterPOIsNearPath, routeBufferMeters, routeQueryRing } from '../../services/routeArea';
+import { poisInCategories, scanPOIs, scanSourceFor } from '../../services/scanArea';
+import { plannerStepStatuses } from '../../services/plannerSteps';
 import {
     UI_PULL_RADIUS,
     buildComparisonExport,
@@ -25,11 +26,15 @@ import type { PlanStopLabel } from '../../services/planSave';
 import ErrorMessage from '../molecules/ErrorMessage';
 import { idInUse } from '../../services/uniqueIds';
 import type { Route } from '../../types';
-import RouteStopBySIC from '../molecules/RouteStopBySIC';
+import PlannerStepper from '../molecules/PlannerStepper';
+import PlannerStep from '../molecules/PlannerStep';
+import PlannerRouteStep from '../molecules/PlannerRouteStep';
+import PlannerScanStep from '../molecules/PlannerScanStep';
+import type { ScanStatus } from '../molecules/PlannerScanStep';
+import PlannerSettingsStep from '../molecules/PlannerSettingsStep';
 import { DEFAULT_CANDIDATE_METHOD } from '../../constants/plannerMethod';
 import { routeThrough, suggestRoutes } from '../../services/routeSuggestion';
 import RouteReviewPanel from '../molecules/RouteReviewPanel';
-import PlannerAreaStep from '../molecules/PlannerAreaStep';
 import { useEditorNavigation } from '../../hooks/editorNavigation';
 
 /** The result of the last "plan stations" click, with the inputs needed to export it */
@@ -53,10 +58,11 @@ export default function PolygonResultsPanel() {
     const stops = useSelector((state: RootState) => state.stopState.data);
     const routes = useSelector((state: RootState) => state.routeState.data);
     const importedRoute = useSelector((state: RootState) => state.appState.importedRoute);
+    const scanArea = useSelector((state: RootState) => state.appState.scanArea);
+    const scanRoute = useSelector((state: RootState) => state.appState.scanRoute);
 
     const [allPOIs, setAllPOIs] = useState<POI[]>([]);
     const [selectedCategories, setSelectedCategories] = useState<Set<string>>(new Set());
-    const [loading, setLoading] = useState(false);
     const [calculating, setCalculating] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [customStationCount, setCustomStationCount] = useState<number | null>(null);
@@ -125,50 +131,51 @@ export default function PolygonResultsPanel() {
         dispatch(setSelectedPOIs(filtered));
     }, [dispatch]);
 
-    // Fetch POIs for the closed polygon, or for the buffer around an imported route
+    // ── Step 2, scan area: fetch the POIs of the active area (route corridor or drawn polygon) ──
+    // A changed area (a newly accepted route, a switch to or from a custom area) is scanned
+    // again; the chosen categories are kept and applied to the new POIs.
+    const scanSource = useMemo(
+        () => scanSourceFor({ scanArea, scanRoute, polygonClosed, polygonVertices }),
+        [scanArea, scanRoute, polygonClosed, polygonVertices],
+    );
+    const [scanStatus, setScanStatus] = useState<ScanStatus>('idle');
+    const [scanRequest, setScanRequest] = useState(0); // bump to retry a failed scan
+    const selectedCategoriesRef = useRef(selectedCategories);
+    useEffect(() => { selectedCategoriesRef.current = selectedCategories; }, [selectedCategories]);
+
+    const handleScanned = useCallback((pois: POI[]) => {
+        setAllPOIs(pois);
+        dispatch(setSelectedPOIs(poisInCategories(pois, selectedCategoriesRef.current)));
+        dispatch(setAllFoundCategories(Array.from(new Set(pois.map(p => p.categoryLabel)))));
+        setScanStatus('done');
+    }, [dispatch]);
+
     useEffect(() => {
-        const route = importedRoute;
-        if (!route && (!polygonClosed || polygonVertices.length < 3)) {
+        if (!scanSource) {
             setAllPOIs([]);
-            setSelectedCategories(new Set());
+            setError(null);
+            setScanStatus('idle');
             dispatch(setSelectedPOIs([]));
             return;
         }
-
         let cancelled = false;
-        const fetchPOIs = async () => {
-            setLoading(true);
-            setError(null);
-            try {
-                let pois: POI[];
-                if (route) {
-                    // Query a ≤200-vertex superset of the buffer, then keep exactly
-                    // the POIs within the buffer distance of the shape
-                    const meters = routeBufferMeters(UI_PULL_RADIUS);
-                    const found = await searchPOIs(routeQueryRing(route.shape, meters));
-                    pois = filterPOIsNearPath(found, route.shape, meters);
-                } else {
-                    pois = await searchPOIs(polygonVertices);
-                }
-                if (cancelled) return;
-                setAllPOIs(pois);
-                setSelectedCategories(new Set());
-                dispatch(setSelectedPOIs([]));
-                // Store all found categories in Redux
-                const foundCategories = Array.from(new Set(pois.map(p => p.categoryLabel)));
-                dispatch(setAllFoundCategories(foundCategories));
-            } catch (err: any) {
+        setError(null);
+        setScanStatus('loading');
+        scanPOIs(scanSource, searchPOIs)
+            .then(pois => { if (!cancelled) handleScanned(pois); })
+            .catch(err => {
                 if (cancelled) return;
                 console.error('Failed to fetch POIs:', err);
-                setError(err.message || 'Failed to search for POIs');
-            } finally {
-                if (!cancelled) setLoading(false);
-            }
-        };
-
-        fetchPOIs();
+                setError(err instanceof Error ? err.message : 'Failed to search for POIs');
+                setScanStatus('error');
+            });
         return () => { cancelled = true; };
-    }, [polygonClosed, polygonVertices, importedRoute, dispatch]);
+    }, [scanSource, scanRequest, handleScanned, dispatch]);
+
+    // A closed planner starts the next plan with no categories chosen
+    useEffect(() => {
+        if (!isOpen) setSelectedCategories(new Set());
+    }, [isOpen]);
 
     // A cleared plan (clear button, save, new import) has nothing left to export
     useEffect(() => {
@@ -465,8 +472,12 @@ export default function PolygonResultsPanel() {
     const routeReady = importedRoute !== null || routeReview === 'accepted';
     const canCalculate = !!(pointA && pointB && routeReady && selectedPOIs.length > 0 && !calculating);
 
-    // POIs, route and plan need an area: a drawn and finished polygon, or an imported route's buffer
-    const hasArea = importedRoute !== null || polygonClosed;
+    const steps = plannerStepStatuses({
+        routeAccepted: routeReady,
+        poisScanned: scanStatus === 'done' && allPOIs.length > 0,
+        categoriesChosen: selectedPOIs.length > 0,
+        planned: plannedStations.length > 0,
+    });
 
     const availableCategories = POI_CATEGORIES.filter(c => categoryCounts.has(c.id));
     const elbow = lastRun?.result.count ?? null;
@@ -480,19 +491,57 @@ export default function PolygonResultsPanel() {
             onClose={handleClose}
             closeLabel="Close station planner"
         >
-                    <PlannerAreaStep
+            <PlannerStepper statuses={steps} />
+
+            <PlannerStep id="route" title="Set route">
+                <PlannerRouteStep
+                    pointA={pointA}
+                    pointB={pointB}
+                    mode={mode}
+                    onPickA={handlePickA}
+                    onPickB={handlePickB}
+                    routeLocked={importedRoute !== null}
+                >
+                            {!importedRoute && (
+                                <RouteReviewPanel
+                                    review={routeReview}
+                                    ready={!!(pointA && pointB)}
+                                    options={routeOptions}
+                                    selected={selectedRouteOption}
+                                    viaCount={viaPoints.length}
+                                    adjusted={adjustedRoute}
+                                    loading={routeLoading}
+                                    error={routeError}
+                                    onSelect={i => dispatch(selectRouteOption(i))}
+                                    onAccept={() => dispatch(acceptRoute())}
+                                    onAdjust={() => dispatch(startAdjustRoute())}
+                                    onResetAdjust={() => { setRouteError(null); dispatch(resetAdjustRoute()); }}
+                                    onEdit={() => dispatch(editRoute())}
+                                    onRetry={() => setRouteRequest(n => n + 1)}
+                                />
+                            )}
+                </PlannerRouteStep>
+            </PlannerStep>
+
+            {routeReady && (
+                <PlannerStep id="scan" title="Scan area">
+                    <PlannerScanStep
+                        kind={scanArea}
+                        status={scanStatus}
+                        error={error}
+                        poiCount={allPOIs.length}
+                        onRetry={() => setScanRequest(n => n + 1)}
                         pointCount={polygonVertices.length}
-                        closed={polygonClosed}
-                        imported={importedRoute !== null}
+                        polygonClosed={polygonClosed}
                         onDone={() => dispatch(closePolygon())}
                         onClear={() => dispatch(clearPolygon())}
                     />
+                </PlannerStep>
+            )}
 
-                    {hasArea && (<>
-                    {/* Step 1: Category Selection */}
-                    <div className="p-4 border-b border-glass-rule">
-                        <div className="flex items-center justify-between mb-3">
-                            <h4 > select POI Categories </h4>
+            {routeReady && scanStatus === 'done' && allPOIs.length > 0 && (
+                <PlannerStep id="categories" title="POI categories">
+                    <div className="mb-2 flex justify-end">
                             {availableCategories.length > 0 && (
                                 <div className="flex gap-1">
                                     <button
@@ -510,26 +559,8 @@ export default function PolygonResultsPanel() {
                                     </button>
                                 </div>
                             )}
-                        </div>
-
-                        {loading && (
-                            <div className="flex items-center justify-center py-6">
-                                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
-                                <span className="ml-2 text-sm text-ink-muted">searching POIs...</span>
-                            </div>
-                        )}
-
-                        {error && (
-                            <div className="bg-red-500/10 border border-red-500/30 rounded p-3 text-sm text-danger-ink mb-2">
-                                {error}
-                            </div>
-                        )}
-
-                        {!loading && !error && allPOIs.length === 0 && (
-                            <p className="text-sm text-ink-muted text-center py-4">no important places found in this area</p>
-                        )}
-
-                        {!loading && availableCategories.length > 0 && (
+                    </div>
+                        {availableCategories.length > 0 && (
                             <CategoryList
                                 selectedCount={selectedPOIs.length}
                                 totalCount={allPOIs.length}
@@ -541,12 +572,10 @@ export default function PolygonResultsPanel() {
                                 categoryCounts={categoryCounts}
                             />
                         )}
-                    </div>
-
                     {/* Selected POI details (collapsible list) */}
                     {selectedPOIs.length > 0 && (
-                        <div className="p-4 border-b border-glass-rule">
-                            <h4> selected places ({selectedPOIs.length}) </h4>
+                        <div className="mt-3">
+                            <p className="mb-1 text-xs font-semibold text-ink-soft">Selected places ({selectedPOIs.length})</p>
                             <div className="space-y-1 max-h-[140px] overflow-y-auto">
                                 {selectedPOIs.map(poi => {
                                     const cat = POI_CATEGORIES.find(c => c.id === poi.categoryLabel);
@@ -568,42 +597,33 @@ export default function PolygonResultsPanel() {
                         </div>
                     )}
 
-                    <div className="p-4">
-                        <RouteStopBySIC
-                            pointA={pointA}
-                            pointB={pointB}
-                            mode={mode}
-                            calculating={calculating}
-                            canCalculate={canCalculate}
-                            selectedPOICount={selectedPOIs.length}
-                            customStationCount={customStationCount}
-                            onPickA={handlePickA}
-                            onPickB={handlePickB}
-                            onCalculate={handleCalculate}
-                            onStationCountChange={setCustomStationCount}
-                            candidateMethod={candidateMethod}
-                            onMethodChange={setCandidateMethod}
-                            routeLocked={importedRoute !== null}
+                </PlannerStep>
+            )}
+
+            {routeReady && (selectedPOIs.length > 0 || plannedStations.length > 0) && (<>
+                <PlannerStep id="settings" title="Settings">
+                    <PlannerSettingsStep
+                        customStationCount={customStationCount}
+                        candidateMethod={candidateMethod}
+                        onStationCountChange={setCustomStationCount}
+                        onMethodChange={setCandidateMethod}
+                    />
+                </PlannerStep>
+
+                <PlannerStep id="results" title="Results">
+                        {/* Calculate Button */}
+                        <button
+                            onClick={handleCalculate}
+                            disabled={!canCalculate}
+                            className={`w-full py-2.5 rounded-md text-sm font-medium transition-colors ${canCalculate
+                                ? 'bg-primary text-white hover:bg-primary-hover'
+                                : 'bg-panel-hover text-ink-muted cursor-not-allowed'
+                                }`}
                         >
-                            {!importedRoute && (
-                                <RouteReviewPanel
-                                    review={routeReview}
-                                    ready={!!(pointA && pointB)}
-                                    options={routeOptions}
-                                    selected={selectedRouteOption}
-                                    viaCount={viaPoints.length}
-                                    adjusted={adjustedRoute}
-                                    loading={routeLoading}
-                                    error={routeError}
-                                    onSelect={i => dispatch(selectRouteOption(i))}
-                                    onAccept={() => dispatch(acceptRoute())}
-                                    onAdjust={() => dispatch(startAdjustRoute())}
-                                    onResetAdjust={() => { setRouteError(null); dispatch(resetAdjustRoute()); }}
-                                    onEdit={() => dispatch(editRoute())}
-                                    onRetry={() => setRouteRequest(n => n + 1)}
-                                />
-                            )}
-                        </RouteStopBySIC>
+                            {calculating
+                                ? (importedRoute !== null ? 'optimizing along GTFS route...' : 'fetching route & optimizing...')
+                                : `plan stations (${selectedPOIs.length} POI${selectedPOIs.length !== 1 ? 's' : ''})`}
+                        </button>
 
                         {savedNotice && (
                             <div role="status" className="mt-4 rounded border border-green-600/40 p-3">
@@ -849,8 +869,8 @@ export default function PolygonResultsPanel() {
                                 <ErrorMessage message={saveError} className="mt-2" />
                             </div>
                         )}
-                    </div>
-                    </>)}
+                </PlannerStep>
+            </>)}
         </RightPanel>
     );
 }

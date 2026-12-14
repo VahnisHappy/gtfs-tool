@@ -4,8 +4,7 @@ import { Source, Layer, Marker } from 'react-map-gl/mapbox';
 import { setViaPoints } from '../../store/slices/appSlice';
 import { useMemo } from 'react';
 import { POI_CATEGORIES } from '../../services/poiSearch';
-import { routeBufferGeoJSON, routeBufferMeters } from '../../services/routeArea';
-import { UI_PULL_RADIUS } from '../../services/stationPlanRunner';
+import { corridorGeoJSON } from '../../services/scanArea';
 import { ROUTE_LAYER_STYLE } from '../../data';
 
 export default function StationPlanDisplay() {
@@ -15,6 +14,8 @@ export default function StationPlanDisplay() {
     const routePath = useSelector((state: RootState) => state.appState.stationPlanRoutePath);
     const selectedPOIs = useSelector((state: RootState) => state.appState.selectedPOIs);
     const importedRoute = useSelector((state: RootState) => state.appState.importedRoute);
+    const scanArea = useSelector((state: RootState) => state.appState.scanArea);
+    const scanRoute = useSelector((state: RootState) => state.appState.scanRoute);
     const routeOptions = useSelector((state: RootState) => state.appState.routeOptions);
     const selectedRouteOption = useSelector((state: RootState) => state.appState.selectedRouteOption);
     const viaPoints = useSelector((state: RootState) => state.appState.viaPoints);
@@ -36,11 +37,12 @@ export default function StationPlanDisplay() {
         };
     }, [routeOptions, selectedRouteOption, routeReview]);
 
-    // POI area around the imported route (the exact buffer, not the simplified query ring)
+    // The scan corridor around the accepted (or imported) route: the exact buffer, not the
+    // simplified query ring. Only while it is the active scan area (a custom area replaces it)
     const bufferGeoJSON = useMemo(() => {
-        if (!importedRoute) return null;
-        return routeBufferGeoJSON(importedRoute.shape, routeBufferMeters(UI_PULL_RADIUS));
-    }, [importedRoute]);
+        if (scanArea !== 'corridor' || !scanRoute) return null;
+        return corridorGeoJSON(scanRoute);
+    }, [scanArea, scanRoute]);
 
     // Real stops from the imported route — reference layer, not used by the optimizer
     const realStopsGeoJSON = useMemo(() => {
@@ -149,18 +151,18 @@ export default function StationPlanDisplay() {
 
     return (
         <>
-            {/* POI buffer around the imported route */}
+            {/* Scan corridor: light translucent fill, dashed outline (the same blue reads on light and dark maps) */}
             {bufferGeoJSON && (
-                <Source id="route-import-buffer" type="geojson" data={bufferGeoJSON}>
+                <Source id="scan-corridor" type="geojson" data={bufferGeoJSON}>
                     <Layer
-                        id="route-import-buffer-fill"
+                        id="scan-corridor-fill"
                         type="fill"
-                        paint={{ 'fill-color': ROUTE_LAYER_STYLE.buffer, 'fill-opacity': 0.08 }}
+                        paint={{ 'fill-color': ROUTE_LAYER_STYLE.buffer, 'fill-opacity': 0.1 }}
                     />
                     <Layer
-                        id="route-import-buffer-outline"
+                        id="scan-corridor-outline"
                         type="line"
-                        paint={{ 'line-color': ROUTE_LAYER_STYLE.buffer, 'line-width': 1, 'line-dasharray': [2, 2] }}
+                        paint={{ 'line-color': ROUTE_LAYER_STYLE.buffer, 'line-width': 1.5, 'line-dasharray': [3, 2] }}
                     />
                 </Source>
             )}

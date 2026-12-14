@@ -3,8 +3,6 @@ export type PlannerAreaStepProps = {
     pointCount: number;
     /** The area is finished (POIs are searched in it) */
     closed: boolean;
-    /** The area is the buffer around an imported GTFS route: nothing to draw */
-    imported: boolean;
     onDone: () => void;
     onClear: () => void;
 };
@@ -12,18 +10,13 @@ export type PlannerAreaStepProps = {
 const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-accent-edge';
 const MIN_POINTS = 3;
 
-/** The planner's first step: draw the area to search for POIs in */
-export default function PlannerAreaStep({ pointCount, closed, imported, onDone, onClear }: PlannerAreaStepProps) {
+/** Drawing a custom scan area: corner count, done and clear */
+export default function PlannerAreaStep({ pointCount, closed, onDone, onClear }: PlannerAreaStepProps) {
     const points = `${pointCount} point${pointCount !== 1 ? 's' : ''}`;
     const canFinish = pointCount >= MIN_POINTS;
 
     return (
-        <section aria-labelledby="planner-area-title" className="p-4 border-b border-glass-rule">
-            <h4 id="planner-area-title">draw area</h4>
-            {imported ? (
-                <p className="text-xs text-ink-muted">the area around the imported GTFS route</p>
-            ) : (
-                <>
+        <>
                     <p aria-live="polite" className="mb-2 text-xs text-ink-muted">
                         {closed
                             ? `area done · ${points}`
@@ -49,8 +42,6 @@ export default function PlannerAreaStep({ pointCount, closed, imported, onDone, 
                             clear
                         </button>
                     </div>
-                </>
-            )}
-        </section>
+        </>
     );
 }

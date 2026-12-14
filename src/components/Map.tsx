@@ -153,10 +153,10 @@ export default function Map() {
       dispatch(addPolygonVertex({ lat: point.lat, lng: point.lng }))
     } else if (mode === 'pickA') {
       dispatch(setStationPlanPointA({ lat: point.lat, lng: point.lng }))
-      dispatch(setMode('polygon'))
+      dispatch(setMode('view'))
     } else if (mode === 'pickB') {
       dispatch(setStationPlanPointB({ lat: point.lat, lng: point.lng }))
-      dispatch(setMode('polygon'))
+      dispatch(setMode('view'))
     } else if (mode === 'addVia' && stationPlanPointA && stationPlanPointB) {
       // Adjusting the suggested route: new via point where it adds the least detour
       dispatch(setViaPoints(insertViaPoint(stationPlanPointA, viaPoints, stationPlanPointB, { lat: point.lat, lng: point.lng })))

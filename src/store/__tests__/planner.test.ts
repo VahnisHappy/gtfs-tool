@@ -8,29 +8,31 @@ const reduce = (state: AppState | undefined, ...actions: Parameters<typeof appSl
 
 const corner = (lat: number) => addPolygonVertex({ lat, lng: 100 });
 
-describe('station planner: area step', () => {
-    it('opening the planner with no area starts drawing', () => {
+describe('station planner: opening and the custom area', () => {
+    it('opens at step 1 (set route): nothing is drawn, map clicks stay ordinary', () => {
         const state = reduce(undefined, openPlanner());
         expect(state.isPolygonPanelOpen).toBe(true);
-        expect(state.mode).toBe('polygon');
+        expect(state.mode).toBe('view');
+        expect(state.scanArea).toBe('corridor');
     });
 
     it('opening again keeps the area and the mode the user is in', () => {
-        let state = reduce(undefined, openPlanner(), corner(1), corner(2), corner(3), closePolygon());
+        let state = reduce(undefined, openPlanner(), chooseCustomArea(), corner(1), corner(2), corner(3), closePolygon());
         state = { ...state, mode: 'pickA' };
         state = reduce(state, openPlanner());
         expect(state.polygonVertices).toHaveLength(3);
         expect(state.mode).toBe('pickA');
     });
 
-    it('done closes the area; clear drops it and draws again, the panel stays open', () => {
-        let state = reduce(undefined, openPlanner(), corner(1), corner(2), corner(3), closePolygon());
+    it('custom area: done closes it; clear drops it (not the route) and draws again, the panel stays open', () => {
+        let state = reduce(undefined, openPlanner(), setStationPlanPointA({ lat: 13.7, lng: 100.5 }), chooseCustomArea(), corner(1), corner(2), corner(3), closePolygon());
         expect(state.polygonClosed).toBe(true);
         state = reduce(state, clearPolygon());
         expect(state.polygonVertices).toEqual([]);
         expect(state.polygonClosed).toBe(false);
         expect(state.isPolygonPanelOpen).toBe(true);
         expect(state.mode).toBe('polygon');
+        expect(state.stationPlanPointA).toEqual({ lat: 13.7, lng: 100.5 });
     });
 
     it('closing the planner clears its area, plan and imported route', () => {
