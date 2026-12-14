@@ -9,10 +9,10 @@ vi.mock('../stationPlanner', () => ({
     planStationsGridSa: vi.fn(),
     planStationsGravitySa: vi.fn(),
 }));
-vi.mock('../useMapInteractions', () => ({ direction: vi.fn() }));
+vi.mock('../routeShape', () => ({ routeStopSegments: vi.fn() }));
 
 import * as planner from '../stationPlanner';
-import { direction } from '../useMapInteractions';
+import { routeStopSegments } from '../routeShape';
 import {
     buildComparisonExport,
     comparisonExportFileName,
@@ -88,14 +88,14 @@ beforeEach(() => {
     vi.mocked(planner.findOptimalStationCountGravitySa).mockReset().mockResolvedValue(countResult('gravity-sa'));
     vi.mocked(planner.planStationsGridSa).mockReset().mockResolvedValue(planResult('grid-sa'));
     vi.mocked(planner.planStationsGravitySa).mockReset().mockResolvedValue(planResult('gravity-sa'));
-    vi.mocked(direction).mockReset().mockResolvedValue([{ lat: 0, lng: 0 }, { lat: 1, lng: 1 }]);
+    vi.mocked(routeStopSegments).mockReset().mockResolvedValue({ path: [{ lat: 0, lng: 0 }, { lat: 1, lng: 1 }], failed: [] });
 });
 
 describe('runStationPlan with an imported route', () => {
     it('passes the imported shape as routePath to the count search, without routing', async () => {
         const result = await runStationPlan(input());
 
-        expect(direction).not.toHaveBeenCalled();
+        expect(routeStopSegments).not.toHaveBeenCalled();
         const countOpts = vi.mocked(planner.findOptimalStationCountGridSa).mock.calls[0][0];
         expect(countOpts.routePath).toBe(shape);
         expect(result.route.path).toBe(shape);
@@ -129,7 +129,7 @@ describe('runStationPlan with an imported route', () => {
 
     it('existing-route mode never calls the Direction API: A/B and the path are the shape', async () => {
         const result = await runStationPlan(input());
-        expect(direction).not.toHaveBeenCalled();
+        expect(routeStopSegments).not.toHaveBeenCalled();
         expect(result.route.source).toBe('imported');
         const opts = vi.mocked(planner.findOptimalStationCountGridSa).mock.calls[0][0];
         expect(opts.routePath).toBe(shape);
@@ -140,7 +140,7 @@ describe('runStationPlan with an imported route', () => {
     it('never re-routes an imported route, even when its shape is unusable', async () => {
         const broken = { ...importedRoute, shape: [shape[0]] };
         await expect(runStationPlan(input({ route: importedPlanRoute(broken) }))).rejects.toThrow(/no usable shape/);
-        expect(direction).not.toHaveBeenCalled();
+        expect(routeStopSegments).not.toHaveBeenCalled();
         expect(planner.planStationsGridSa).not.toHaveBeenCalled();
     });
 
@@ -155,7 +155,7 @@ describe('runStationPlan with an imported route', () => {
 describe('runStationPlan on an accepted A→B route', () => {
     it('plans exactly along the accepted path, never routing again', async () => {
         const result = await runStationPlan(input({ route: adjusted }));
-        expect(direction).not.toHaveBeenCalled();
+        expect(routeStopSegments).not.toHaveBeenCalled();
         const countOpts = vi.mocked(planner.findOptimalStationCountGridSa).mock.calls[0][0];
         expect(countOpts.routePath).toBe(roadPath);
         expect(countOpts.pointA).toEqual(roadPath[0]);
@@ -180,7 +180,7 @@ describe('planOnRoute (headless)', () => {
         expect(countOpts.pullRadius).toBe(500);
         expect(result.seed).toBe(7);
         expect(result.stationCount).toBe(2);
-        expect(direction).not.toHaveBeenCalled();
+        expect(routeStopSegments).not.toHaveBeenCalled();
     });
 
     it('picks a seed when none is given and reports it', async () => {

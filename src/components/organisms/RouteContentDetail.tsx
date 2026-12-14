@@ -10,6 +10,7 @@ import { ID_LOCKED_HINT, idInUse } from "../../services/uniqueIds";
 import { routeTypeOptions } from "../../data";
 import RouteOptional from "../molecules/RouteOptional";
 import RouteStopsSection from "../molecules/RouteStopsSection";
+import RouteShapeWarning from "../molecules/RouteShapeWarning";
 import { MIN_ROUTE_STOPS } from "../../services/stripMap";
 import CancelSaveButton from "../molecules/CancelSaveButton";
 import FormInput from "../molecules/FormInput";
@@ -258,6 +259,7 @@ export default function RouteContentDetail() {
                                     <RouteOptional />
 
                                     <RouteStopsSection stopIds={editingRoute.stopIds} color={watchedColor || editingRoute.color} />
+                                    <RouteShapeWarning />
                                 </>
                             ) : (
                                 <div className="flex items-center justify-center h-full">

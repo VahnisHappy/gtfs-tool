@@ -15,7 +15,7 @@ import AreaDisplay from "./organisms/AreaDisplay";
 import PolygonResultsPanel from "./organisms/PolygonResultsPanel";
 import StationPlanDisplay from "./organisms/StationPlanDisplay";
 import RouteLegend from "./molecules/RouteLegend";
-import { direction } from "../services/useMapInteractions";
+import { useEditedRouteShape } from "../hooks/useEditedRouteShape";
 import type { MapMouseEvent } from "react-map-gl/mapbox";
 
 export default function Map() {
@@ -86,37 +86,9 @@ export default function Map() {
 
   const currentEditedRoute = routes.find(route => route.edit)
 
-  const stopIdsSerialized = JSON.stringify(currentEditedRoute?.stopIds || []);
-
-  useEffect(() => {
-    if (!currentEditedRoute) {
-      console.log('No route being edited')
-      return
-    }
-
-    console.log('Current edited route:', currentEditedRoute)
-    console.log('Stop ids:', currentEditedRoute.stopIds)
-
-    const stopById = new globalThis.Map(stops.map(s => [s.id.value, s]))
-    const points: Point[] = currentEditedRoute.stopIds.flatMap(id => {
-      const stop = stopById.get(id)
-      return stop ? [stop] : []
-    })
-    console.log('Points for direction:', points)
-
-    if (points.length < 2) {
-      console.log('Not enough points, clearing path')
-      dispatch(RouteActions.setPath([]))
-    } else {
-      console.log('Fetching directions...')
-      direction(points).then(path => {
-        console.log('Direction API returned path with', path.length, 'points')
-        dispatch(RouteActions.setPath(path))
-      }).catch(err => {
-        console.error('Direction API error:', err)
-      })
-    }
-  }, [stopIdsSerialized, stops])
+  // The edited route's shape: kept while its stop sequence is unchanged, routed stop to
+  // stop (OSRM) once it changes; failed segments are reported to the route panel
+  useEditedRouteShape()
 
   const stopsGeoJSON = useMemo(() => {
     return {
