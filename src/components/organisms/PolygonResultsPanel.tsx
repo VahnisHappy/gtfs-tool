@@ -9,8 +9,9 @@ import { findOptimalStationCountGridSa } from '../../services/stationPlanner';
 import { haversine } from '../../factory';
 import type { CandidateMethod, PlannedStation, PlanRoute, POI, RouteOption } from '../../types';
 import CategoryList from '../molecules/CategoryList';
-import { SCAN_TIMEOUT_MS, completePoiSearch, poisInCategories, scanFailure, scanPOIs, scanSourceFor } from '../../services/scanArea';
-import type { ScanAbortReason } from '../../services/scanArea';
+import { poisInCategories, scanPOIs, scanSourceFor } from '../../services/scanArea';
+import type { ScanSource } from '../../services/scanArea';
+import { usePoiScan } from '../../hooks/usePoiScan';
 import { plannerStepStatuses } from '../../services/plannerSteps';
 import {
     UI_PULL_RADIUS,
@@ -32,7 +33,6 @@ import PlannerStepper from '../molecules/PlannerStepper';
 import PlannerStep from '../molecules/PlannerStep';
 import PlannerRouteStep from '../molecules/PlannerRouteStep';
 import PlannerScanStep from '../molecules/PlannerScanStep';
-import type { ScanStatus } from '../molecules/PlannerScanStep';
 import PlannerSettingsStep from '../molecules/PlannerSettingsStep';
 import { DEFAULT_CANDIDATE_METHOD } from '../../constants/plannerMethod';
 import { routeThrough, suggestRoutes } from '../../services/routeSuggestion';
@@ -44,6 +44,9 @@ type LastRun = {
     result: PlanRunResult,
     method: CandidateMethod,
 };
+
+/** The scan step's fetch: the active area's POIs, with the batch fetch rules */
+const scanPOIsOf = (source: ScanSource, signal: AbortSignal) => scanPOIs(source, undefined, signal);
 
 export default function PolygonResultsPanel() {
     const dispatch = useDispatch();
@@ -66,7 +69,6 @@ export default function PolygonResultsPanel() {
     const [allPOIs, setAllPOIs] = useState<POI[]>([]);
     const [selectedCategories, setSelectedCategories] = useState<Set<string>>(new Set());
     const [calculating, setCalculating] = useState(false);
-    const [error, setError] = useState<string | null>(null);
     const [customStationCount, setCustomStationCount] = useState<number | null>(null);
     const [candidateMethod, setCandidateMethod] = useState<CandidateMethod>(DEFAULT_CANDIDATE_METHOD);
     const [planError, setPlanError] = useState<string | null>(null);
@@ -140,61 +142,23 @@ export default function PolygonResultsPanel() {
         () => scanSourceFor({ scanArea, scanRoute, polygonClosed, polygonVertices }),
         [scanArea, scanRoute, polygonClosed, polygonVertices],
     );
-    const [scanStatus, setScanStatus] = useState<ScanStatus>('idle');
-    const [scanRequest, setScanRequest] = useState(0); // bump to retry a failed scan
-    /** When the running scan started (for the elapsed time), null when none runs */
-    const [scanStartedAt, setScanStartedAt] = useState<number | null>(null);
-    const scanAbort = useRef<AbortController | null>(null);
+    // One scan at a time, with cancel and the 3-minute limit (usePoiScan); a stopped, failed
+    // or cut scan gives no POIs
+    const scan = usePoiScan(scanSource, scanPOIsOf);
+    const scanStatus = scan.status;
     const selectedCategoriesRef = useRef(selectedCategories);
     useEffect(() => { selectedCategoriesRef.current = selectedCategories; }, [selectedCategories]);
 
-    const handleScanned = useCallback((pois: POI[]) => {
+    /** Step 2 boundary: the scan area's POIs arrived (or were dropped for a new scan) */
+    useEffect(() => {
+        const pois = scan.result ?? [];
         setAllPOIs(pois);
         dispatch(setSelectedPOIs(poisInCategories(pois, selectedCategoriesRef.current)));
-        dispatch(setAllFoundCategories(Array.from(new Set(pois.map(p => p.categoryLabel)))));
-        setScanStatus('done');
-    }, [dispatch]);
-
-    // One scan at a time: a changed area, cancel or the 3-minute limit aborts the running one.
-    // Until a scan succeeds there are no POIs, so a stopped or cut scan is never used.
-    useEffect(() => {
-        setAllPOIs([]);
-        dispatch(setSelectedPOIs([]));
-        setError(null);
-        if (!scanSource) {
-            setScanStatus('idle');
-            return;
-        }
-        const controller = new AbortController();
-        scanAbort.current = controller;
-        let superseded = false;
-        const stop = (reason: ScanAbortReason) => controller.abort(reason);
-        const timer = setTimeout(() => stop('timeout'), SCAN_TIMEOUT_MS);
-        setScanStatus('loading');
-        setScanStartedAt(Date.now());
-        scanPOIs(scanSource, completePoiSearch, controller.signal)
-            .then(pois => { if (!superseded) handleScanned(pois); })
-            .catch(err => {
-                if (superseded) return;
-                const reason = controller.signal.aborted ? controller.signal.reason as ScanAbortReason : undefined;
-                const failure = scanFailure(err, reason);
-                if (failure.kind !== 'cancelled') console.error('POI scan failed:', err);
-                setError(failure.message);
-                setScanStatus(failure.kind === 'cancelled' ? 'cancelled' : 'error');
-            })
-            .finally(() => {
-                clearTimeout(timer);
-                if (!superseded) setScanStartedAt(null);
-            });
-        return () => {
-            superseded = true;
-            clearTimeout(timer);
-            controller.abort();
-        };
-    }, [scanSource, scanRequest, handleScanned, dispatch]);
+        if (scan.result) dispatch(setAllFoundCategories(Array.from(new Set(pois.map(p => p.categoryLabel)))));
+    }, [scan.result, dispatch]);
 
     /** Step 2: the user stops the running scan */
-    const handleCancelScan = () => scanAbort.current?.abort('cancelled' satisfies ScanAbortReason);
+    const handleCancelScan = scan.cancel;
 
     // A closed planner starts the next plan with no categories chosen
     useEffect(() => {
@@ -569,11 +533,11 @@ export default function PolygonResultsPanel() {
                     <PlannerScanStep
                         kind={scanArea}
                         status={scanStatus}
-                        error={error}
+                        error={scan.failure?.message ?? null}
                         poiCount={allPOIs.length}
-                        onRetry={() => setScanRequest(n => n + 1)}
+                        onRetry={scan.retry}
                         onCancel={handleCancelScan}
-                        startedAt={scanStartedAt}
+                        startedAt={scan.startedAt}
                         pointCount={polygonVertices.length}
                         polygonClosed={polygonClosed}
                         onDone={() => dispatch(closePolygon())}

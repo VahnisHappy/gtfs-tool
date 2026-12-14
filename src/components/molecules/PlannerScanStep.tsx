@@ -3,7 +3,7 @@ import type { ScanAreaKind } from '../../services/scanArea';
 import { SCAN_CORRIDOR_METERS } from '../../services/scanArea';
 import PlannerAreaStep from './PlannerAreaStep';
 
-export type ScanStatus = 'idle' | 'loading' | 'error' | 'cancelled' | 'done';
+import type { ScanStatus } from '../../hooks/usePoiScan';
 
 interface Props {
     kind: ScanAreaKind;
