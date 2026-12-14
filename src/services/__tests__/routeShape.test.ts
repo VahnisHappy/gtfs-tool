@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import routeSlice from '../../store/slices/routeSlice';
-import { planRouteShape, routeStopSegments } from '../routeShape';
+import { planRouteShape, reshapeRoutesForMovedStop, rerouteMovedStop, routeStopSegments, stopVertexIndices } from '../routeShape';
+import type { SegmentRouter, ShapeStop } from '../routeShape';
 import type { Point, Route } from '../../types';
 
 const stopsById = new Map([
@@ -79,5 +80,98 @@ describe('routing stop to stop', () => {
         ]);
         // s1 → (mid) → s2 → s3 straight → s4 straight: continuous, every stop on it
         expect(path).toEqual([stops[0].point, mid(stops[0].point, stops[1].point), stops[1].point, stops[2].point, stops[3].point]);
+    });
+});
+
+describe('a moved stop re-routes only the segments touching it', () => {
+    /** An imported GTFS shape: 101 points with a wobble, running on before s1 and past s4 */
+    const shape: Point[] = Array.from({ length: 101 }, (_, i) => ({
+        lat: +(13.69 + i * 0.0005).toFixed(6),
+        lng: +(100.49 + i * 0.0005 + (i % 3) * 0.00001).toFixed(6),
+    }));
+    const original = JSON.stringify(shape);
+    const stops: ShapeStop[] = [
+        { id: 's1', point: shape[20] },
+        { id: 's2', point: shape[40] },
+        { id: 's3', point: shape[60] },
+        { id: 's4', point: shape[80] },
+    ];
+    /** A router that marks its points, so routed parts can be told apart */
+    const router = () => vi.fn<SegmentRouter>(async (from, to) => [
+        { ...from }, { lat: (from.lat + to.lat) / 2, lng: (from.lng + to.lng) / 2 + 0.001 }, { ...to },
+    ]);
+    const bytes = (points: Point[]) => JSON.stringify(points);
+
+    it('places each stop on the shape point it sits on', () => {
+        expect(stopVertexIndices(shape, stops.map(s => s.point))).toEqual([20, 40, 60, 80]);
+    });
+
+    it('a middle stop: only previous → it and it → next are routed', async () => {
+        const route = router();
+        const to = { lat: 13.7105, lng: 100.512 };
+        const { path, failed } = await rerouteMovedStop({ path: shape, stops, movedId: 's2', to, route });
+        expect(failed).toEqual([]);
+        expect(route.mock.calls).toEqual([[stops[0].point, to], [to, stops[2].point]]);
+        // Before s1 and from s3 on, the imported shape is kept point for point
+        expect(bytes(path.slice(0, 20))).toBe(bytes(shape.slice(0, 20)));
+        path.slice(0, 20).forEach((p, i) => expect(p).toBe(shape[i]));
+        expect(bytes(path.slice(-41))).toBe(bytes(shape.slice(60)));
+        path.slice(-40).forEach((p, i) => expect(p).toBe(shape[61 + i]));
+        expect(path).toContainEqual(to);
+        expect(JSON.stringify(shape)).toBe(original);
+    });
+
+    it('the first stop: only first → second is routed, and the shape before it goes', async () => {
+        const route = router();
+        const to = { lat: 13.6995, lng: 100.503 };
+        const { path } = await rerouteMovedStop({ path: shape, stops, movedId: 's1', to, route });
+        expect(route.mock.calls).toEqual([[to, stops[1].point]]);
+        expect(path[0]).toEqual(to);
+        expect(bytes(path.slice(-61))).toBe(bytes(shape.slice(40)));
+        path.slice(-60).forEach((p, i) => expect(p).toBe(shape[41 + i]));
+        expect(JSON.stringify(shape)).toBe(original);
+    });
+
+    it('the last stop: only second-to-last → last is routed, and the shape after it goes', async () => {
+        const route = router();
+        const to = { lat: 13.7305, lng: 100.533 };
+        const { path } = await rerouteMovedStop({ path: shape, stops, movedId: 's4', to, route });
+        expect(route.mock.calls).toEqual([[stops[2].point, to]]);
+        expect(path[path.length - 1]).toEqual(to);
+        expect(bytes(path.slice(0, 61))).toBe(bytes(shape.slice(0, 61)));
+        path.slice(0, 61).forEach((p, i) => expect(p).toBe(shape[i]));
+        expect(JSON.stringify(shape)).toBe(original);
+    });
+
+    it('a segment that fails is a straight line, and reported', async () => {
+        const to = { lat: 13.7105, lng: 100.512 };
+        const route = vi.fn<SegmentRouter>(async (from, end) => (end === to ? null : [from, end]));
+        const { path, failed } = await rerouteMovedStop({ path: shape, stops, movedId: 's2', to, route });
+        expect(failed).toEqual([{ index: 0, fromId: 's1', toId: 's2' }]);
+        // s1, then straight to the moved stop
+        expect(path.slice(19, 22)).toEqual([shape[19], shape[20], to]);
+        expect(bytes(path.slice(-41))).toBe(bytes(shape.slice(60)));
+    });
+
+    it('a loop that passes a stop twice matches each visit', () => {
+        const out = Array.from({ length: 11 }, (_, i) => ({ lat: 13.7 + i * 0.001, lng: 100.5 }));
+        const loop = [...out, ...out.slice(0, -1).reverse().map(p => ({ ...p, lng: p.lng + 0.00001 }))];
+        expect(stopVertexIndices(loop, [out[0], out[10], out[0]])).toEqual([0, 10, 20]);
+    });
+
+    it('only the routes using the stop are reshaped, from where their shape passes it', async () => {
+        const route = router();
+        const to = { lat: 13.7105, lng: 100.512 };
+        const byId = new Map(stops.map(s => [s.id, s.point]));
+        // The stops already hold the new position; the shape still passes the old one
+        byId.set('s2', to);
+        const routes = [
+            { id: { value: 'r1' }, stopIds: ['s1', 's2', 's3', 's4'], path: shape },
+            { id: { value: 'r2' }, stopIds: ['s1', 's3'], path: shape },
+        ];
+        const reshaped = await reshapeRoutesForMovedStop({ routes, stopsById: byId, stopId: 's2', from: stops[1].point, to, route });
+        expect(reshaped.map(r => r.routeId)).toEqual(['r1']);
+        expect(route).toHaveBeenCalledTimes(2);
+        expect(bytes(reshaped[0].path.slice(-41))).toBe(bytes(shape.slice(60)));
     });
 });

@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState } from '../../store';
 import { closeStopDetail } from '../../store/slices/appSlice';
-import type { Stop } from '../../types';
+import type { Point, Stop } from '../../types';
 import { MapActions, RouteActions, StopActions } from '../../store/actions';
 import { detailTitle } from '../../services/panelTitle';
 import StopOptional from '../molecules/StopOptional';
 import CancelSaveButton from '../molecules/CancelSaveButton';
-import { errorReason, stopsApi } from '../../services/api';
+import { errorReason, routesApi, stopsApi } from '../../services/api';
+import { reshapeRoutesForMovedStop } from '../../services/routeShape';
+import RouteShapeWarning from '../molecules/RouteShapeWarning';
 import { ID_LOCKED_HINT, idInUse } from '../../services/uniqueIds';
 import ErrorMessage from '../molecules/ErrorMessage';
 import { roundCoord } from '../../factory';
@@ -64,10 +66,20 @@ export default function StopContentDetail() {
   const watchedName = watch("stop_name");
 
   const [saveError, setSaveError] = useState<string | null>(null);
+  /** Segments of the routes through a moved stop that couldn't be routed (saved as straight lines) */
+  const [unrouted, setUnrouted] = useState<{ routeId: string, fromId: string, toId: string }[]>([]);
+  const [reshaping, setReshaping] = useState(false);
+  /**
+   * For a route whose new shape couldn't be saved: where its stored shape still passes the
+   * moved stop, so the next save re-routes from there
+   */
+  const unsavedShapes = useRef(new Map<string, Point>());
   // An error belongs to the stop it was shown for
   const selectedStopKey = selectedStop ? `${selectedStop.mode}:${selectedStop.stopIndex ?? ''}` : null;
   useEffect(() => {
     setSaveError(null);
+    setUnrouted([]);
+    unsavedShapes.current.clear();
   }, [isOpen, selectedStopKey]);
 
   // Reset the form only when another stop (or a new one) is opened, not on every change of
@@ -116,8 +128,56 @@ export default function StopContentDetail() {
     }
   }, [selectedStop?.lat, selectedStop?.lng, setValue]);
 
+  /**
+   * Re-route the two segments touching stop `stopId` in each route, from where the route's shape
+   * passes it now (`from`) to `to`, and save those shapes; the rest of each shape is kept as it
+   * was. A segment that couldn't be routed is saved as a straight line and listed in `unrouted`.
+   * Returns false if a segment couldn't be routed or a shape couldn't be saved.
+   */
+  const reshapeRoutes = async (stopId: string, to: Point, jobs: { routeId: string, from: Point }[]) => {
+    setReshaping(true);
+    try {
+      const stopsById = new Map(stops.map(s => [s.id.value, s]));
+      const failed: typeof unrouted = [];
+      const unsaved: string[] = [];
+      for (const { routeId, from } of jobs) {
+        const route = routes.find(r => r.id.value === routeId);
+        if (!route) continue;
+        const [reshaped] = await reshapeRoutesForMovedStop({ routes: [route], stopsById, stopId, from, to });
+        if (!reshaped) continue;
+        try {
+          await routesApi.update(routeId, { route_path: reshaped.path });
+          dispatch(RouteActions.setRoutePath({ routeId, path: reshaped.path }));
+          unsavedShapes.current.delete(routeId);
+          failed.push(...reshaped.failed.map(f => ({ routeId, fromId: f.fromId, toId: f.toId })));
+        } catch (error) {
+          console.error(error);
+          unsavedShapes.current.set(routeId, from);
+          unsaved.push(`${routeId} (${errorReason(error)})`);
+        }
+      }
+      setUnrouted(failed);
+      if (unsaved.length > 0) {
+        setSaveError(`The stop was saved, but the new shape of route ${unsaved.join(', ')} wasn't. Save again to retry.`);
+      }
+      return failed.length === 0 && unsaved.length === 0;
+    } finally {
+      setReshaping(false);
+    }
+  };
+
+  /** Retry the segments that couldn't be routed: their straight lines end at the stop's new position */
+  const retryUnrouted = async () => {
+    if (!selectedStop || selectedStop.mode !== 'edit') return;
+    const to = { lat: roundCoord(selectedStop.lat), lng: roundCoord(selectedStop.lng) };
+    const routeIds = [...new Set(unrouted.map(u => u.routeId))];
+    setSaveError(null);
+    await reshapeRoutes(selectedStop.id.value, to, routeIds.map(routeId => ({ routeId, from: to })));
+  };
+
   const onSubmit = async (data: StopFormData) => {
     setSaveError(null);
+    setUnrouted([]);
     try {
       // Clean up the payload: convert string select values to numbers, strip empty optionals
       const cleanData = {
@@ -181,6 +241,20 @@ export default function StopContentDetail() {
           };
           dispatch(StopActions.updateStop({ index: stopIndex, stop: updatedStop }));
         }
+
+        // A moved stop moves the routes through it: re-route only the segments touching it
+        const to = { lat: cleanData.stop_lat, lng: cleanData.stop_lon };
+        const opened = original.current;
+        const jobs = routes
+          .filter(r => r.stopIds.includes(data.stop_id))
+          .flatMap(r => {
+            const from = unsavedShapes.current.get(r.id.value) ?? (opened ? { lat: opened.lat, lng: opened.lng } : null);
+            return from && (from.lat !== to.lat || from.lng !== to.lng) ? [{ routeId: r.id.value, from }] : [];
+          });
+        // Saved: discarding no longer puts the stop back, and the form is clean
+        if (opened) original.current = { ...opened, ...to };
+        reset(data);
+        if (jobs.length > 0 && !await reshapeRoutes(data.stop_id, to, jobs)) return;
       }
       dispatch(closeStopDetail());
     } catch (error) {
@@ -236,11 +310,20 @@ export default function StopContentDetail() {
         onSubmit={handleSubmit(onSubmit)}
         footer={<>
           <ErrorMessage message={saveError} className="mx-4" />
+          {unrouted.length > 0 && (
+            <div className="mx-4">
+              <RouteShapeWarning
+                segments={unrouted.map(u => `${u.fromId} → ${u.toId} (route ${u.routeId})`)}
+                routing={reshaping}
+                onRetry={retryUnrouted}
+              />
+            </div>
+          )}
 
           <CancelSaveButton
             onCancel={requestClose}
             onSave={handleSubmit(onSubmit)}
-            disabled={false}
+            disabled={reshaping}
             onDelete={selectedStop?.mode === 'edit' ? deletion.open : undefined}
             deleteLabel={`delete ${stopLabel}`}
           />

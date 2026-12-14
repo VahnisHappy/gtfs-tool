@@ -108,6 +108,11 @@ const routeSlice = createSlice({
                 state.data[payload.index] = payload.route;
             }
         },
+        /** A saved route's new shape (after one of its stops moved) */
+        setRoutePath: (state, { payload }: PayloadAction<{ routeId: string, path: Point[] }>) => {
+            const route = state.data.find(r => r.id.value === payload.routeId);
+            if (route) route.path = payload.path;
+        },
         /** Remove a stop (by stop_id) from the route being edited */
         removeStopFromRoute: (state, { payload }: PayloadAction<string>) => {
             const route = state.data.find(r => r.edit);

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useForm, FormProvider } from "react-hook-form";
 import type { RootState } from "../../store";
@@ -11,6 +11,7 @@ import { routeTypeOptions } from "../../data";
 import RouteOptional from "../molecules/RouteOptional";
 import RouteStopsSection from "../molecules/RouteStopsSection";
 import RouteShapeWarning from "../molecules/RouteShapeWarning";
+import { routeShapeStatus } from "../../services/routeShapeStatus";
 import { MIN_ROUTE_STOPS } from "../../services/stripMap";
 import CancelSaveButton from "../molecules/CancelSaveButton";
 import FormInput from "../molecules/FormInput";
@@ -134,6 +135,9 @@ export default function RouteContentDetail() {
         },
     });
     const routeLabel = `route ${routeId}${selectedRoute?.name.value ? ` (${selectedRoute.name.value})` : ''}`;
+
+    // Segments of the changed stop sequence that couldn't be routed (straight lines until retried)
+    const shapeStatus = useSyncExternalStore(routeShapeStatus.subscribe, routeShapeStatus.get);
 
     /** A route needs at least two stops: save is disabled until then (the stop sequence says why) */
     const tooFewStops = !!editingRoute && editingRoute.stopIds.filter(id => !!id).length < MIN_ROUTE_STOPS;
@@ -259,7 +263,11 @@ export default function RouteContentDetail() {
                                     <RouteOptional />
 
                                     <RouteStopsSection stopIds={editingRoute.stopIds} color={watchedColor || editingRoute.color} />
-                                    <RouteShapeWarning />
+                                    <RouteShapeWarning
+                                        segments={shapeStatus.failed.map(f => `${f.fromId} → ${f.toId}`)}
+                                        routing={shapeStatus.routing}
+                                        onRetry={routeShapeStatus.retry}
+                                    />
                                 </>
                             ) : (
                                 <div className="flex items-center justify-center h-full">
