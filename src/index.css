@@ -44,6 +44,8 @@
   --glass-detail-bg-dark: rgb(40 40 40 / 0.85);
   --panel-glass-detail: var(--glass-detail-bg-light);
   --panel-glass-highlight: rgb(255 255 255 / 0.4);  
+  /* Solid fill on a panel (stepper circles): the detail panel's colour without its transparency */
+  --panel-solid: #ffffff;
   --panel-tint: #f8f9fa;                 
   --panel-hover: rgb(0 0 0 / 0.05);
   --panel-selected: rgb(56 189 248 / 0.3);         
@@ -71,6 +73,7 @@
   --panel-glass: var(--glass-bg-dark);
   --panel-glass-detail: var(--glass-detail-bg-dark);
   --panel-glass-highlight: rgb(255 255 255 / 0.05);
+  --panel-solid: rgb(40 40 40);
   --panel-tint: #000814;
   --panel-hover: rgb(255 255 255 / 0.08);
   --panel-selected: #333533;
@@ -105,6 +108,7 @@
   --color-panel-glass: var(--panel-glass);
   --color-panel-glass-detail: var(--panel-glass-detail);
   --color-panel-glass-highlight: var(--panel-glass-highlight);
+  --color-panel-solid: var(--panel-solid);
   --color-panel-tint: var(--panel-tint);
   --color-panel-hover: var(--panel-hover);
   --color-panel-selected: var(--panel-selected);
