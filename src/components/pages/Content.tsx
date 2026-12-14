@@ -6,6 +6,10 @@ import RouteContent from "../templates/RouteContent";
 import CalendarContent from "../templates/CalendarContent";
 import TripContent from "../templates/TripContent";
 import ExportGTFSContent from "../templates/ExportGTFSContent";
+import StopContentDetail from "../organisms/StopContentDetail";
+import RouteContentDetail from "../organisms/RouteContentDetail";
+import CalendarContentDetail from "../organisms/CalendarContentDetail";
+import TripContentDetail from "../organisms/TripContentDetail";
 import EditorTabs from "../organisms/EditorTabs";
 import { PANEL_FILL, PANEL_FRAME } from "../atoms/glass";
 import { EDITOR_TABPANEL_ID, EDITOR_TAB_ID_PREFIX } from "../organisms/editorTabIds";
@@ -35,6 +39,12 @@ export default function Content () {
             >
                 {renderSidebarContent(content)}
             </div>
+            {/* The detail panels (fixed, on the right) stay mounted when the tab changes, so one
+                closed by a tab switch can slide out like any other */}
+            <StopContentDetail />
+            <RouteContentDetail />
+            <CalendarContentDetail />
+            <TripContentDetail />
         </div>
     )
 

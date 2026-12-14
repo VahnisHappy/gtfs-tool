@@ -94,12 +94,6 @@ export default function TripContentDetail() {
         setValue('stopSequence', route ? routeStopSequence(route, stops) : []);
     }, [routeId, routes, stops, setValue, isEditMode]);
 
-    // Reset form when panel closes
-    useEffect(() => {
-        if (!isOpen) {
-            reset();
-        }
-    }, [isOpen, reset]);
 
     // Helper to format Time object to HH:MM:SS string
     const formatTime = (time: Time | null | undefined): string => {
@@ -111,7 +105,8 @@ export default function TripContentDetail() {
     };
 
     // Load the selected trip into the form once each time its panel opens (as the form's
-    // starting values, so an unchanged trip is not "dirty")
+    // starting values, so an unchanged trip is not "dirty"); a new trip starts empty. Done on
+    // opening rather than closing, so the form keeps its values while the panel slides out
     const formKey = isOpen && selectedTrip ? `${selectedTrip.mode}:${selectedTrip.tripIndex ?? ''}:${selectedTrip.id?.value ?? ''}` : null;
     const lastFormKey = useRef<string | null>(null);
     useEffect(() => {
@@ -144,6 +139,8 @@ export default function TripContentDetail() {
                 serviceId: selectedTrip.serviceId ?? '',
                 stopSequence: sequence,
             });
+        } else if (isOpen) {
+            reset(EMPTY_TRIP_FORM);
         }
     }, [formKey, isOpen, isEditMode, selectedTrip, stops, reset]);
 

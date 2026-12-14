@@ -3,7 +3,6 @@ import type { RootState } from "../../store"
 import ButtonAction from "../atoms/ButtonAction"
 import { openCalendarDetail } from "../../store/slices/appSlice"
 import { useMemo, useRef } from "react"
-import CalendarContentDetail from "../organisms/CalendarContentDetail"
 import CalendarCard from "../molecules/CalendarCard"
 import ScrollArea from "../molecules/ScrollArea"
 import { indexesSortedById } from "../../services/naturalSort"
@@ -77,7 +76,6 @@ export default function CalendarContent() {
                 </ScrollArea>
             </div>
         </div>
-           <CalendarContentDetail />
         </div>
     )
 }

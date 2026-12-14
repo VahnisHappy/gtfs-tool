@@ -3,7 +3,6 @@ import type { RootState } from "../../store"
 import { openRouteDetail } from "../../store/slices/appSlice"
 import { RouteActions, AppActions } from "../../store/actions"
 import ButtonAction from "../atoms/ButtonAction"
-import RouteContentDetail from "../organisms/RouteContentDetail"
 import { useMemo, useRef } from "react"
 import RouteCard from "../molecules/RouteCard"
 import ScrollArea from "../molecules/ScrollArea"
@@ -86,7 +85,6 @@ export default function RouteContent() {
                     )}
                 </ScrollArea>
             </div>
-            <RouteContentDetail />
         </div>
     )
 }

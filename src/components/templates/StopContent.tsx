@@ -4,7 +4,6 @@ import type { RootState } from "../../store";
 import { openStopDetail } from "../../store/slices/appSlice";
 import { StopActions } from "../../store/actions";
 import ButtonAction from "../atoms/ButtonAction";
-import StopContentDetail from "../organisms/StopContentDetail";
 import StopCard from "../molecules/StopCard";
 import ScrollArea from "../molecules/ScrollArea";
 import PlanStationsLink from "../molecules/PlanStationsLink";
@@ -85,7 +84,6 @@ export default function StopContent() {
                     )}
                 </ScrollArea>
             </div>
-            <StopContentDetail />
         </div>
     );
 }

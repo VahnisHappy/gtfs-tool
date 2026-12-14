@@ -3,7 +3,6 @@ import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../../store";
 import { openTripDetail } from "../../store/slices/appSlice";
 import ButtonAction from "../atoms/ButtonAction";
-import TripContentDetail from "../organisms/TripContentDetail";
 import TripCard from "../molecules/TripCard";
 import { useUnsavedChanges } from "../../hooks/unsavedChanges";
 import ScrollArea from "../molecules/ScrollArea";
@@ -77,7 +76,6 @@ export default function TripContent() {
                     )}
             </ScrollArea>
             </div>
-            <TripContentDetail />
         </div>
     )
 }
