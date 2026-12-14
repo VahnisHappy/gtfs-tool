@@ -71,6 +71,8 @@ export function useLoadStops() {
       } catch (error) {
         console.error('Failed to load stops from backend:', error);
         // Don't throw - allow app to work with empty state
+      } finally {
+        dispatch(StopActions.setStopsLoaded(activeAgencyId));
       }
     };
 

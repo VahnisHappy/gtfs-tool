@@ -8,7 +8,7 @@ import StopContentDetail from "../organisms/StopContentDetail";
 import StopCard from "../molecules/StopCard";
 import ScrollArea from "../molecules/ScrollArea";
 import { indexesSortedById } from "../../services/naturalSort";
-import { nextFreeStopId } from "../../services/uniqueIds";
+import { useStartNewStop } from "../../hooks/useStartNewStop";
 import { useUnsavedChanges } from "../../hooks/unsavedChanges";
 
 export default function StopContent() {
@@ -22,17 +22,7 @@ export default function StopContent() {
 
     const { guard } = useUnsavedChanges();
 
-    const handleNewStop = () => guard(() => {
-        dispatch(StopActions.selectStop(null));
-        // Open detail panel in 'new' mode, which also sets mode to 'mark'
-        dispatch(openStopDetail({
-            mode: 'new',
-            // A free stop_id from the start, so routes can use the stop before it is saved
-            id: { value: nextFreeStopId(stops.map(s => s.id.value)), error: undefined },
-            lat: null,
-            lng: null
-        }));
-    });
+    const handleNewStop = useStartNewStop();
 
     // One click: select the stop, fly to it and open its panel (where it can be moved, edited or deleted)
     const handleOpenStop = (index: number) => {

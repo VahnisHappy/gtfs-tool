@@ -11,6 +11,7 @@ import useDarkClass from '../../../hooks/useDarkClass'
 import { DARK_MAP_STYLE } from '../../../data'
 import UnsavedChangesProvider from '../../organisms/UnsavedChangesProvider'
 import EditorNavigationProvider from '../../organisms/EditorNavigationProvider'
+import EmptyProjectStart from '../../organisms/EmptyProjectStart'
 
 export default function App() {
   // Load stops, routes, calendars, and trips from backend on app initialization
@@ -34,6 +35,7 @@ export default function App() {
             <Map/>
           </div>
           <Content />
+          <EmptyProjectStart />
         </div>
       </EditorNavigationProvider>
     </UnsavedChangesProvider>

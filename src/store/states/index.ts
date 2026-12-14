@@ -45,7 +45,9 @@ export type AppState = {
 
 export type StopState = {
     data: Stop[],
-    selectedIndex: number | null
+    selectedIndex: number | null,
+    /** The project whose stops have been loaded (until then an empty list means "not loaded yet") */
+    loadedAgencyId?: string | null
 }
 
 export type RouteState = {
