@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEventHandler, ReactNode } from 'react';
 import Tooltip from '../atoms/Tooltip';
+import { rightPanelBottom } from '../../services/rightPanelBounds';
 import { DETAIL_PANEL_FILL, PANEL_FRAME } from '../atoms/glass';
 
 interface RightPanelProps {
@@ -61,6 +62,23 @@ export default function RightPanel({
     const el = titleRef.current;
     setTitleCut(!!el && el.scrollWidth > el.clientWidth);
   };
+  // While open, report the panel's bottom edge (it changes with its content and the window
+  // height), so the bottom-right map controls move aside only when the panel reaches them
+  const panelRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!isOpen || !panel) return;
+    const report = () => rightPanelBottom.set(Math.round(panel.getBoundingClientRect().bottom));
+    const observer = new ResizeObserver(report);
+    observer.observe(panel);
+    window.addEventListener('resize', report);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', report);
+      rightPanelBottom.set(null);
+    };
+  }, [isOpen]);
+
   const content = (
     <>
       {/* Starts at its content height (flex-auto); once the panel reaches its maximum height
@@ -72,6 +90,7 @@ export default function RightPanel({
 
   return (
     <aside
+      ref={panelRef}
       aria-labelledby={label ? undefined : titleId}
       aria-label={label}
       className={`fixed right-3 ${fullHeight ? PANEL_HEIGHT.full : PANEL_HEIGHT.content} z-50 flex w-[338px] flex-col transition-transform duration-200 ${PANEL_FRAME} ${DETAIL_PANEL_FILL} ${isOpen ? 'translate-x-0' : 'invisible translate-x-[calc(100%+0.75rem)]'}`}
