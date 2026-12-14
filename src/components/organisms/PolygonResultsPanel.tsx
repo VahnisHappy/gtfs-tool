@@ -550,6 +550,7 @@ export default function PolygonResultsPanel() {
             label="Station planner"
             onClose={handleClose}
             closeLabel="Close station planner"
+            fullHeight
         >
             <PlannerStepper statuses={steps} />
 
