@@ -57,8 +57,9 @@ export default function StopContent() {
                 <ScrollArea>
                     {stops.length === 0 ? (
                         <div className="flex flex-col items-center gap-3 px-4 py-4 text-center">
-                            <p className="text-ink-muted text-sm">No stops created yet.</p>
-                            <ButtonAction label="new stop" onClick={handleNewStop} />
+                            <p className="text-ink-muted text-sm">no stops created yet.</p>
+                            <p className="text-ink-muted text-sm">click "new stop" to create one.</p>
+                            {/* <ButtonAction label="new stop" onClick={handleNewStop} /> */}
                             <PlanStationsLink alternative arrow />
                         </div>
                     ) : (
