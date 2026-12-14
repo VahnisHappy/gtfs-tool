@@ -13,7 +13,7 @@ import { useAddTripMutation, useDeleteTripMutation, useUpdateTripMutation } from
 import FormInput from "../molecules/FormInput";
 import { routeStopSequence, tripStopTimesPayload } from "../../services/tripStopTimes";
 import { ID_LOCKED_HINT } from "../../services/uniqueIds";
-import { DETAIL_PANEL_FILL, PANEL_FRAME } from "../atoms/glass";
+import RightPanel from './RightPanel';
 import DeleteDialog from "./DeleteDialog";
 import { useDeleteFlow } from "../../hooks/useDeleteFlow";
 import { useGuardedPanel } from "../../hooks/unsavedChanges";
@@ -274,27 +274,25 @@ export default function TripContentDetail() {
     };
 
     return (
-        <aside
-            aria-labelledby="trip-panel-title"
-            className={`fixed right-3 top-3 bottom-3 z-50 w-[338px] transition-transform duration-200 ${PANEL_FRAME} ${DETAIL_PANEL_FILL} ${isOpen ? 'translate-x-0' : 'invisible translate-x-[calc(100%+0.75rem)]'}`}
-        >
-            <FormProvider {...methods}>
-                <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col h-full">
-                <div className="flex justify-between items-center p-4">
-                    <h3 id="trip-panel-title" className="text-xl font-semibold">
-                        {isEditMode ? (watch('tripId') || 'edit trip') : (watch('tripName') || 'new trip')}
-                    </h3>
-                    <button
-                        onClick={requestClose}
-                        aria-label="Close trip panel"
-                        className="rounded text-ink-muted hover:text-ink text-md absolute right-4 top-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
-                        type="button"
-                    >
-                        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
-                    </button>
-                </div>
-
-                <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <FormProvider {...methods}>
+            <RightPanel
+                isOpen={isOpen}
+                titleId="trip-panel-title"
+                title={isEditMode ? (watch('tripId') || 'edit trip') : (watch('tripName') || 'new trip')}
+                onClose={requestClose}
+                closeLabel="Close trip panel"
+                onSubmit={handleSubmit(onSubmit)}
+                footer={
+                <CancelSaveButton
+                    onCancel={requestClose}
+                    onSave={handleSubmit(onSubmit)}
+                    onDelete={isEditMode ? deletion.open : undefined}
+                    deleteLabel={`delete ${tripLabel}`}
+                />
+                }
+                overlay={<DeleteDialog itemLabel={tripLabel} state={deletion.state} onConfirm={deletion.confirm} onCancel={deletion.cancel} />}
+            >
+                <div className="p-4 space-y-4">
                     <div className="grid grid-cols-2 gap-3">
                         <FormSelectInput
                             name="routeId"
@@ -338,18 +336,8 @@ export default function TripContentDetail() {
                     <TripOptional />
 
                     <TripStopSequence />
-
                 </div>
-
-                <CancelSaveButton
-                    onCancel={requestClose}
-                    onSave={handleSubmit(onSubmit)}
-                    onDelete={isEditMode ? deletion.open : undefined}
-                    deleteLabel={`delete ${tripLabel}`}
-                />
-            </form>
-            </FormProvider>
-            <DeleteDialog itemLabel={tripLabel} state={deletion.state} onConfirm={deletion.confirm} onCancel={deletion.cancel} />
-        </aside>
+            </RightPanel>
+        </FormProvider>
     );
 }

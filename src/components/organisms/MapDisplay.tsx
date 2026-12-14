@@ -23,17 +23,12 @@ export type MapDisplayProps = {
 }
 
 /** Right-hand map controls moved clear of an open right panel (panel width + 12 px gap) */
-const CONTROLS_CLEAR_OF = {
-    none: '',
-    detail: '[&_.mapboxgl-ctrl-top-right]:right-[350px]! [&_.mapboxgl-ctrl-bottom-right]:right-[350px]!',
-    planner: '[&_.mapboxgl-ctrl-top-right]:right-[380px]! [&_.mapboxgl-ctrl-bottom-right]:right-[380px]!',
-} as const
+const CONTROLS_CLEAR_OF_PANEL = '[&_.mapboxgl-ctrl-top-right]:right-[350px]! [&_.mapboxgl-ctrl-bottom-right]:right-[350px]!'
 
-/** The style switcher, centred between the left panel (344 px) and an open right panel (362 / 392 px) */
+/** The style switcher, centred between the left panel (344 px) and an open right panel (362 px) */
 const SWITCHER_CENTRE = {
-    none: 'left-[calc(50%+172px)]',
-    detail: 'left-[calc(50%-9px)]',
-    planner: 'left-[calc(50%-24px)]',
+    closed: 'left-[calc(50%+172px)]',
+    open: 'left-[calc(50%-9px)]',
 } as const
 
 export default function MapDisplay(props: MapDisplayProps) {
@@ -47,8 +42,8 @@ export default function MapDisplay(props: MapDisplayProps) {
     const containerRef = useRef<HTMLDivElement>(null)
     const isDetailOpen = useSelector((state: RootState) => isAnyDetailOpen(state.appState))
     const isPlannerOpen = useSelector((state: RootState) => state.appState.isPolygonPanelOpen)
-    const padding = panelPadding({ detail: isDetailOpen, planner: isPlannerOpen })
-    const rightPanel = isDetailOpen ? 'detail' : isPlannerOpen ? 'planner' : 'none'
+    const isRightPanelOpen = isDetailOpen || isPlannerOpen
+    const padding = panelPadding(isRightPanelOpen)
 
     // The map's padding is the space the floating panels cover, so flyTo / fitBounds centre the
     // selection in the visible part. It follows the panels as they open and close.
@@ -109,7 +104,7 @@ export default function MapDisplay(props: MapDisplayProps) {
         // button (both top-right), in the glass style. Mapbox's stylesheet is unlayered, so it
         // wins over Tailwind's layered utilities: the properties it sets need `!`. An open right
         // panel floats over the right edge, so the right-hand controls (zoom, attribution) move left of it.
-        <div ref={containerRef} className={`w-full h-screen relative overflow-hidden ${CONTROLS_CLEAR_OF[rightPanel]} [&_.mapboxgl-ctrl-top-right_.mapboxgl-ctrl-group]:mt-[45px]! [&_.mapboxgl-ctrl-group]:overflow-hidden [&_.mapboxgl-ctrl-group]:rounded-xl! [&_.mapboxgl-ctrl-group]:border [&_.mapboxgl-ctrl-group]:border-glass-border [&_.mapboxgl-ctrl-group]:bg-glass! [&_.mapboxgl-ctrl-group]:shadow-lg! [&_.mapboxgl-ctrl-group]:backdrop-blur-xl dark:[&_.mapboxgl-ctrl-icon]:invert`}>
+        <div ref={containerRef} className={`w-full h-screen relative overflow-hidden ${isRightPanelOpen ? CONTROLS_CLEAR_OF_PANEL : ''} [&_.mapboxgl-ctrl-top-right_.mapboxgl-ctrl-group]:mt-[45px]! [&_.mapboxgl-ctrl-group]:overflow-hidden [&_.mapboxgl-ctrl-group]:rounded-xl! [&_.mapboxgl-ctrl-group]:border [&_.mapboxgl-ctrl-group]:border-glass-border [&_.mapboxgl-ctrl-group]:bg-glass! [&_.mapboxgl-ctrl-group]:shadow-lg! [&_.mapboxgl-ctrl-group]:backdrop-blur-xl dark:[&_.mapboxgl-ctrl-icon]:invert`}>
             <Mapbox
                 id="default"
                 mapboxAccessToken={accessToken}
@@ -127,7 +122,7 @@ export default function MapDisplay(props: MapDisplayProps) {
                     <SearchLocation
                         placeholder="Search for a location"
                         map={mapRef.current?.getMap() || null}
-                        rightPanel={rightPanel}
+                        rightPanelOpen={isRightPanelOpen}
                     />
                 )}
                 <NavigationControl position="top-right" />
@@ -136,7 +131,7 @@ export default function MapDisplay(props: MapDisplayProps) {
 
             {/* Map style selector */}
             {/* Centred in the map area between the floating editor panel and an open right panel */}
-            <div className={`absolute top-3 ${SWITCHER_CENTRE[rightPanel]} z-10 flex -translate-x-1/2 gap-1 p-1 ${GLASS_FRAME} ${GLASS_FILL}`}>
+            <div className={`absolute top-3 ${SWITCHER_CENTRE[isRightPanelOpen ? 'open' : 'closed']} z-10 flex -translate-x-1/2 gap-1 p-1 ${GLASS_FRAME} ${GLASS_FILL}`}>
                 {MAP_STYLES.map((style) => (
                     <button
                         key={style.id}

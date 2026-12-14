@@ -8,13 +8,13 @@ export type SearchLocationProps = {
   position?: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left'
   placeholder?: string
   /** The right panel open over the map's right edge (the button sits left of it) */
-  rightPanel?: 'none' | 'detail' | 'planner'
+  rightPanelOpen?: boolean
 }
 
 export default function SearchLocation({
   map,
   placeholder = 'Search for a location',
-  rightPanel = 'none',
+  rightPanelOpen = false,
 }: SearchLocationProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -81,7 +81,7 @@ export default function SearchLocation({
   )
 
   return (
-    <div className={`absolute top-2 z-[1000] ${rightPanel === 'detail' ? 'right-[360px]' : rightPanel === 'planner' ? 'right-[390px]' : 'right-2.5'}`}>
+    <div className={`absolute top-2 z-[1000] ${rightPanelOpen ? 'right-[360px]' : 'right-2.5'}`}>
       {!isOpen ? (
         <button
           onClick={() => {

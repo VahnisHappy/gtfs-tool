@@ -130,10 +130,8 @@ describe('followContainerSize', () => {
 
 describe('panelPadding', () => {
     it('keeps the map clear of the left panel, plus an open right panel (gap + width + gap)', () => {
-        expect(panelPadding({ detail: false, planner: false })).toEqual({ top: 0, bottom: 0, left: 344, right: 0 });
-        expect(panelPadding({ detail: true, planner: false }).right).toBe(362);
-        expect(panelPadding({ detail: false, planner: true }).right).toBe(392);
-        // Both open: the detail panel is on top
-        expect(panelPadding({ detail: true, planner: true }).right).toBe(362);
+        expect(panelPadding(false)).toEqual({ top: 0, bottom: 0, left: 344, right: 0 });
+        // Detail panels and the planner share one width
+        expect(panelPadding(true)).toEqual({ top: 0, bottom: 0, left: 344, right: 362 });
     });
 });

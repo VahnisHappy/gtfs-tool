@@ -13,7 +13,7 @@ import CancelSaveButton from "../molecules/CancelSaveButton";
 import FormInput from "../molecules/FormInput";
 import FormSelectInput from "../molecules/FormSelectInput";
 import FormColorPicker from "../molecules/FormColorPicker";
-import { DETAIL_PANEL_FILL, PANEL_FRAME } from "../atoms/glass";
+import RightPanel from './RightPanel';
 import DeleteDialog from "./DeleteDialog";
 import { useDeleteFlow } from "../../hooks/useDeleteFlow";
 import { useGuardedPanel } from "../../hooks/unsavedChanges";
@@ -215,31 +215,30 @@ export default function RouteContentDetail() {
     };
 
     return (
-        <aside
-            aria-labelledby="route-panel-title"
-            className={`fixed right-3 top-3 bottom-3 z-50 w-[338px] transition-transform duration-200 ${PANEL_FRAME} ${DETAIL_PANEL_FILL} ${isOpen ? 'translate-x-0' : 'invisible translate-x-[calc(100%+0.75rem)]'}`}
-        >
-            <div className="flex flex-col h-full">
-                <div className="flex justify-between items-center p-4">
-                    <h3 id="route-panel-title" className="text-xl font-semibold">
-                        {selectedRoute?.mode === 'new'
-                            ? (watchedName || `new route`)
-                            : `${watchedName} (edit)`
-                        }
-                    </h3>
-                    <button
-                        onClick={requestClose}
-                        aria-label="Close route panel"
-                        className="rounded text-ink-muted hover:text-ink text-md absolute right-4 top-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
-                        type="button"
-                    >
-                       <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
-                    </button>
-                </div>
-
-                <FormProvider {...methods}>
-                    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
-                        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <FormProvider {...methods}>
+            <RightPanel
+                isOpen={isOpen}
+                titleId="route-panel-title"
+                title={selectedRoute?.mode === 'new'
+                    ? (watchedName || `new route`)
+                    : `${watchedName} (edit)`}
+                onClose={requestClose}
+                closeLabel="Close route panel"
+                onSubmit={handleSubmit(onSubmit)}
+                footer={<>
+                        {editingRoute && (
+                            <CancelSaveButton
+                                onCancel={requestClose}
+                                onSave={handleSubmit(onSubmit)}
+                                disabled={false} // Use RHF's loading state
+                                onDelete={selectedRoute?.mode === 'edit' ? deletion.open : undefined}
+                                deleteLabel={`delete ${routeLabel}`}
+                            />
+                        )}
+                </>}
+                overlay={<DeleteDialog itemLabel={routeLabel} state={deletion.state} onConfirm={deletion.confirm} onCancel={deletion.cancel} />}
+            >
+                <div className={`p-4 space-y-4 ${editingRoute ? '' : 'h-full'}`}>
                             {editingRoute ? (
                                 <>
                                     <div className="grid grid-cols-2 gap-3">
@@ -262,21 +261,8 @@ export default function RouteContentDetail() {
                                     <p className="text-ink-muted">no route selected</p>
                                 </div>
                             )}
-                        </div>
-
-                        {editingRoute && (
-                            <CancelSaveButton
-                                onCancel={requestClose}
-                                onSave={handleSubmit(onSubmit)}
-                                disabled={false} // Use RHF's loading state
-                                onDelete={selectedRoute?.mode === 'edit' ? deletion.open : undefined}
-                                deleteLabel={`delete ${routeLabel}`}
-                            />
-                        )}
-                    </form>
-                </FormProvider>
-            </div>
-            <DeleteDialog itemLabel={routeLabel} state={deletion.state} onConfirm={deletion.confirm} onCancel={deletion.cancel} />
-        </aside>
+                </div>
+            </RightPanel>
+        </FormProvider>
     );
 }

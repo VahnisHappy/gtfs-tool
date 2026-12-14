@@ -1,5 +1,5 @@
 import { useSelector, useDispatch } from 'react-redux';
-import { DETAIL_PANEL_FILL, PANEL_FRAME } from "../atoms/glass";
+import RightPanel from './RightPanel';
 import type { RootState } from '../../store';
 import { clearPolygon, setStationCount, setPlannedStations, clearStationPlan, setMode, setStationPlanRoutePath, setSelectedPOIs, setCoverageReport, setPriorityCategoryIds, setAllFoundCategories, setRouteOptions, selectRouteOption, startAdjustRoute, setAdjustedRoutePath, resetAdjustRoute, acceptRoute, editRoute } from '../../store/slices/appSlice';
 import { MapActions, StopActions, RouteActions } from '../../store/actions';
@@ -459,22 +459,14 @@ export default function PolygonResultsPanel() {
     const elbow = lastRun?.result.count ?? null;
 
     return (
-        <aside
-            aria-label="Station planner"
-            className={`fixed right-3 top-3 bottom-3 z-50 w-[368px] overflow-hidden transition-transform duration-300 ease-in-out ${PANEL_FRAME} ${DETAIL_PANEL_FILL} ${isOpen ? 'translate-x-0' : 'invisible translate-x-[calc(100%+0.75rem)]'}`}
+        <RightPanel
+            isOpen={isOpen}
+            titleId="planner-panel-title"
+            title="POI"
+            label="Station planner"
+            onClose={handleClose}
+            closeLabel="Close station planner"
         >
-            <div className="flex flex-col h-full">
-                {/* Header */}
-                <div className="flex justify-between items-center p-4 border-b border-glass-rule">
-                    <h3 className="text-lg font-semibold text-ink">POI</h3>
-                    <button onClick={handleClose} aria-label="Close station planner" className="p-1 rounded hover:bg-panel-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge">
-                        <svg className="w-5 h-5 text-ink-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
-                </div>
-
-                <div className="flex-1 overflow-y-auto">
                     {/* Step 1: Category Selection */}
                     <div className="p-4 border-b border-glass-rule">
                         <div className="flex items-center justify-between mb-3">
@@ -821,8 +813,6 @@ export default function PolygonResultsPanel() {
                             </div>
                         )}
                     </div>
-                </div>
-            </div>
-        </aside>
+        </RightPanel>
     );
 }

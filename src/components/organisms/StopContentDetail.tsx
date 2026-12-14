@@ -13,7 +13,7 @@ import { roundCoord } from '../../factory';
 import { FormProvider, useForm } from 'react-hook-form';
 import FormInput from '../molecules/FormInput';
 import FormNumberInput from '../molecules/FormNumberInput';
-import { DETAIL_PANEL_FILL, PANEL_FRAME } from "../atoms/glass";
+import RightPanel from './RightPanel';
 import DeleteDialog from './DeleteDialog';
 import { useDeleteFlow } from '../../hooks/useDeleteFlow';
 import { useGuardedPanel } from '../../hooks/unsavedChanges';
@@ -219,58 +219,15 @@ export default function StopContentDetail() {
   const stopLabel = `stop ${stopId}${selectedStop?.name.value ? ` (${selectedStop.name.value})` : ''}`;
 
   return (
-    <aside
-      aria-labelledby="stop-panel-title"
-      className={`fixed right-3 top-3 bottom-3 z-50 w-[338px] transition-transform duration-200 ${PANEL_FRAME} ${DETAIL_PANEL_FILL} ${isOpen ? 'translate-x-0' : 'invisible translate-x-[calc(100%+0.75rem)]'}`}
-    >
-
-      <FormProvider {...methods}>
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col h-full">
-          <div className="flex justify-between items-center p-4">
-            <h3 id="stop-panel-title" className="text-xl font-semibold">
-              {selectedStop?.mode === 'new' ? (watchedName || 'new stop') : (watchedName || 'edit Stop')}
-            </h3>
-            <button
-              onClick={requestClose}
-              aria-label="Close stop panel"
-              className="rounded text-ink-muted hover:text-ink text-md absolute right-4 top-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
-              type="button"
-            >
-              <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
-            </button>
-          </div>
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 mb-5">
-
-            <div className="grid grid-cols-2 gap-3">
-              <FormInput name="stop_id" label="stop id" placeholder="stop id"  rules={{ required: true }}
-                readOnly={selectedStop?.mode === 'edit'} hint={selectedStop?.mode === 'edit' ? ID_LOCKED_HINT : undefined} />
-              <FormInput name="stop_name" label="stop name" placeholder="stop name" rules={{ required: true }} />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <FormNumberInput
-                name="stop_lat"
-                label="stop lat"
-                placeholder="latitude"
-                step={0.000001}
-                min={-90}
-                max={90}
-                rules={{ required: true }}
-              />
-              <FormNumberInput
-                name="stop_lon"
-                label="stop lon"
-                placeholder="longitude"
-                step={0.000001}
-                min={-180}
-                max={180}
-                rules={{ required: true }}
-              />
-            </div>
-
-            <StopOptional />
-          </div>
-
+    <FormProvider {...methods}>
+      <RightPanel
+        isOpen={isOpen}
+        titleId="stop-panel-title"
+        title={selectedStop?.mode === 'new' ? (watchedName || 'new stop') : (watchedName || 'edit Stop')}
+        onClose={requestClose}
+        closeLabel="Close stop panel"
+        onSubmit={handleSubmit(onSubmit)}
+        footer={<>
           <ErrorMessage message={saveError} className="mx-4" />
 
           <CancelSaveButton
@@ -280,9 +237,41 @@ export default function StopContentDetail() {
             onDelete={selectedStop?.mode === 'edit' ? deletion.open : undefined}
             deleteLabel={`delete ${stopLabel}`}
           />
-        </form>
-      </FormProvider>
-      <DeleteDialog itemLabel={stopLabel} state={deletion.state} onConfirm={deletion.confirm} onCancel={deletion.cancel} />
-    </aside>
+        </>}
+        overlay={<DeleteDialog itemLabel={stopLabel} state={deletion.state} onConfirm={deletion.confirm} onCancel={deletion.cancel} />}
+      >
+        <div className="p-4 space-y-4">
+
+          <div className="grid grid-cols-2 gap-3">
+            <FormInput name="stop_id" label="stop id" placeholder="stop id"  rules={{ required: true }}
+              readOnly={selectedStop?.mode === 'edit'} hint={selectedStop?.mode === 'edit' ? ID_LOCKED_HINT : undefined} />
+            <FormInput name="stop_name" label="stop name" placeholder="stop name" rules={{ required: true }} />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <FormNumberInput
+              name="stop_lat"
+              label="stop lat"
+              placeholder="latitude"
+              step={0.000001}
+              min={-90}
+              max={90}
+              rules={{ required: true }}
+            />
+            <FormNumberInput
+              name="stop_lon"
+              label="stop lon"
+              placeholder="longitude"
+              step={0.000001}
+              min={-180}
+              max={180}
+              rules={{ required: true }}
+            />
+          </div>
+
+          <StopOptional />
+        </div>
+      </RightPanel>
+    </FormProvider>
   );
 }
