@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import appSlice, { addAreaVertex, clearAreaDrawing, discardPlan, finishArea, isAreaScanned, setAreaPOIs, startArea, acceptRoute, editRoute, selectRouteOption, setRouteOptions, setStationPlanPointA, setStationPlanRoutePath, closePlanner, hasUnsavedPlan, openPlanner, setImportedRoute, setPlannedStations } from '../slices/appSlice';
+import appSlice, { addAreaVertex, clearAreaDrawing, discardPlan, finishArea, isAreaScanned, setAreaPOIs, startArea, acceptRoute, editRoute, selectRouteOption, setRouteOptions, setStationPlanPointA, setStationPlanRoutePath, closePlanner, hasUnsavedPlan, openPlanner, setImportedRoute, setPlannedStations, planSaved } from '../slices/appSlice';
+import { plannerStepStatuses } from '../../services/plannerSteps';
+import { savedNoticeText } from '../../services/plannerSavedNotice';
 import { studyConditionFrom } from '../../config/studyCondition';
 import type { AppState } from '../states';
 
@@ -138,5 +140,45 @@ describe('step 1, area & POIs', () => {
         expect(state.plannedStations).toEqual([]);
         expect(state.routeReview).toBe('accepted');
         expect(state.areaPOIs).toEqual([school]);
+    });
+});
+
+describe('station planner: after a successful save', () => {
+    const planned = () => {
+        let state = reduce(undefined, openPlanner(), startArea(), at(1), at(2), at(3), finishArea(), setAreaPOIs([school]));
+        state = reduce(state, setStationPlanPointA({ lat: 13.74, lng: 100.53 }), setRouteOptions([{ path: path1, distanceM: 1, durationS: 1 }]), acceptRoute(), setPlannedStations([station]));
+        return { ...state, stationPlanPointB: { lat: 13.75, lng: 100.54 } };
+    };
+
+    it('goes back to the route step: area and POIs kept, A/B, route and results cleared', () => {
+        const state = reduce(planned(), planSaved());
+        expect(isAreaScanned(state)).toBe(true);
+        expect(state.areaPOIs).toEqual([school]);
+        expect(state.stationPlanPointA).toBeNull();
+        expect(state.stationPlanPointB).toBeNull();
+        expect(state.routeReview).toBe('none');
+        expect(state.stationPlanRoutePath).toEqual([]);
+        expect(state.plannedStations).toEqual([]);
+        expect(hasUnsavedPlan(state)).toBe(false);
+        expect(state.isPolygonPanelOpen).toBe(true);
+        // area done, route current, nothing planned: no results step
+        expect(plannerStepStatuses({ areaReady: true, routeReady: false, planned: state.plannedStations.length > 0 }))
+            .toEqual({ area: 'done', route: 'current', settings: 'next', results: 'next' });
+    });
+
+    it('a plan along an imported route also goes back to the route step', () => {
+        const route = { routeId: 'r', shortName: null, pointA: { lat: 0, lng: 0 }, pointB: { lat: 1, lng: 1 }, shape: [{ lat: 0, lng: 0 }, { lat: 1, lng: 1 }] };
+        let state = reduce(planned(), setImportedRoute(route as never), setPlannedStations([station]));
+        state = reduce(state, planSaved());
+        expect(state.importedRoute).toBeNull();
+        expect(state.stationPlanPointA).toBeNull();
+        expect(state.stationPlanRoutePath).toEqual([]);
+        expect(state.isPolygonPanelOpen).toBe(true);
+        expect(isAreaScanned(state)).toBe(true);
+    });
+
+    it('the notice says what was saved', () => {
+        expect(savedNoticeText({ kind: 'stops-and-route' })).toBe('stops and route saved');
+        expect(savedNoticeText({ kind: 'stops' })).toBe('stops saved');
     });
 });

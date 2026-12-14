@@ -28,6 +28,9 @@
   --field-readonly-bg: rgb(0 0 0 / 0.05);
   --popup-ink: #0D1B2A;
   --danger-ink: #b91c1c;               
+  --success-ink: #15803d;
+  --success-edge: rgb(21 128 61 / 0.3);
+  --success-tint: rgb(21 128 61 / 0.08);
   --primary: #0369a1;                 
   --primary-hover: #075985;          
   --primary-ink: #0369a1;
@@ -69,6 +72,9 @@
   --field-bg: rgb(255 255 255 / 0.1);
   --field-readonly-bg: rgb(255 255 255 / 0.05);
   --danger-ink: #fca5a5;               
+  --success-ink: #86efac;
+  --success-edge: rgb(134 239 172 / 0.3);
+  --success-tint: rgb(134 239 172 / 0.1);
   --primary-ink: #38bdf8;              
   --panel-glass: var(--glass-bg-dark);
   --panel-glass-detail: var(--glass-detail-bg-dark);
@@ -99,6 +105,9 @@
   --color-field-readonly: var(--field-readonly-bg);
   --color-popup-ink: var(--popup-ink);
   --color-danger-ink: var(--danger-ink);
+  --color-success-ink: var(--success-ink);
+  --color-success-edge: var(--success-edge);
+  --color-success-tint: var(--success-tint);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-ink: var(--primary-ink);

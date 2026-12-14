@@ -2,13 +2,13 @@ import { useSelector, useDispatch } from 'react-redux';
 import RightPanel from './RightPanel';
 import type { RootState } from '../../store';
 import {
-    startArea, finishArea, clearAreaDrawing, setAreaPOIs, setAreaCategories, discardPlan, closePlanner,
+    startArea, finishArea, clearAreaDrawing, planSaved, setAreaPOIs, setAreaCategories, discardPlan, closePlanner,
     setStationCount, setPlannedStations, clearStationPlan, setMode, setStationPlanRoutePath, setCoverageReport,
     setPriorityCategoryIds, setRouteOptions, selectRouteOption, startAdjustRoute, setAdjustedRoutePath, resetAdjustRoute,
     acceptRoute, editRoute,
 } from '../../store/slices/appSlice';
 import { MapActions, StopActions, RouteActions } from '../../store/actions';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { POI_CATEGORIES } from '../../services/poiSearch';
 import { findOptimalStationCountGridSa } from '../../services/stationPlanner';
 import { haversine } from '../../factory';
@@ -37,6 +37,8 @@ import { idInUse } from '../../services/uniqueIds';
 import type { Route } from '../../types';
 import PlannerStepper from '../molecules/PlannerStepper';
 import PlannerStep from '../molecules/PlannerStep';
+import PlannerSavedNotice from '../molecules/PlannerSavedNotice';
+import type { SavedNotice } from '../../services/plannerSavedNotice';
 import PlannerRouteStep from '../molecules/PlannerRouteStep';
 import PlannerAreaPoisStep from '../molecules/PlannerAreaPoisStep';
 import PlannerSettingsStep from '../molecules/PlannerSettingsStep';
@@ -46,7 +48,6 @@ import { SCAN_CORRIDOR_METERS } from '../../services/scanArea';
 import { DEFAULT_CANDIDATE_METHOD } from '../../constants/plannerMethod';
 import { routeThrough, suggestRoutes } from '../../services/routeSuggestion';
 import RouteReviewPanel from '../molecules/RouteReviewPanel';
-import { useEditorNavigation } from '../../hooks/editorNavigation';
 
 /** The result of the last "plan" click, with the inputs needed to export it */
 type LastRun = {
@@ -377,9 +378,9 @@ export default function PolygonResultsPanel() {
     const routeIdTaken = existingRouteIds.includes(routeId);
 
     const [saveError, setSaveError] = useState<string | null>(null);
-    /** What the last successful save stored, for the next-step message; null once there's new work */
-    const [savedNotice, setSavedNotice] = useState<'stops' | 'stops-and-route' | null>(null);
-    const { switchTab } = useEditorNavigation();
+    /** What the last successful save stored, shown briefly; null once there's new work */
+    const [savedNotice, setSavedNotice] = useState<SavedNotice | null>(null);
+    const dismissSavedNotice = useCallback(() => setSavedNotice(null), []);
     useEffect(() => {
         if (plannedStations.length > 0 || !isOpen || !areaLoaded) setSavedNotice(null);
     }, [plannedStations, isOpen, areaLoaded]);
@@ -450,8 +451,9 @@ export default function PolygonResultsPanel() {
             setRouteIdInput(null);
             setRouteNameInput(null);
             setPartialSave(null);
-            dispatch(clearStationPlan());
-            setSavedNotice(saved.route ? 'stops-and-route' : 'stops');
+            // Back to the route step: the area and its POIs stay, A/B and the results go
+            dispatch(planSaved());
+            setSavedNotice({ kind: saved.route ? 'stops-and-route' : 'stops' });
         } catch (err) {
             console.error('Failed to save stations:', err);
             // Keep the plan (it is only cleared on success) and remember what was saved
@@ -496,6 +498,7 @@ export default function PolygonResultsPanel() {
             closeLabel="Close station planner"
             fullHeight
         >
+            <PlannerSavedNotice notice={savedNotice} onDismiss={dismissSavedNotice} />
             <PlannerStepper statuses={steps} />
 
             <PlannerStep id="area" title="area & POIs">
@@ -590,23 +593,8 @@ export default function PolygonResultsPanel() {
                 </PlannerStep>
             )}
 
-            {(hasPlan || savedNotice) && (
+            {hasPlan && (
                 <PlannerStep id="results" title="results">
-                    {savedNotice && (
-                        <div role="status" className="rounded border border-glass-rule p-3">
-                            <p className="text-sm font-medium text-ink">
-                                {savedNotice === 'stops-and-route' ? 'Stops and route saved.' : 'Stops saved.'} Next: set up a calendar
-                            </p>
-                            <button
-                                type="button"
-                                onClick={() => switchTab('calendar')}
-                                className={`mt-2 h-9 rounded-md bg-primary px-3 text-sm font-medium text-white transition-colors hover:bg-primary-hover ${focusRing}`}
-                            >
-                                go to calendar
-                            </button>
-                        </div>
-                    )}
-
                     {hasPlan && (
                         <>
                             <p aria-live="polite" className="text-sm font-medium text-ink">{summary}</p>

@@ -216,6 +216,20 @@ const appSlice = createSlice({
             state.priorityCategoryIds = [];
             resetRouteReview(state);
         },
+        /**
+         * The plan was saved: back to the route step. The area and its POIs stay;
+         * A/B, the route (an imported one too) and the plan go.
+         */
+        planSaved: (state) => {
+            state.importedRoute = null;
+            state.stationPlanPointA = null;
+            state.stationPlanPointB = null;
+            state.stationCount = 3;
+            state.coverageReport = [];
+            state.priorityCategoryIds = [];
+            if (state.mode === 'pickA' || state.mode === 'pickB') state.mode = 'view';
+            resetRouteReview(state);
+        },
         setStationPlanRoutePath: (state, action: PayloadAction<Point[]>) => {
             state.stationPlanRoutePath = action.payload;
         },
@@ -333,6 +347,7 @@ export const {
     setStationCount,
     setPlannedStations,
     clearStationPlan,
+    planSaved,
     setStationPlanRoutePath,
     setCoverageReport,
     setPriorityCategoryIds,
