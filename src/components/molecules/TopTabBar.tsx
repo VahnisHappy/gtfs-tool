@@ -36,7 +36,7 @@ export default function TopTabBar<T extends string>({ tabs, value, onChange, lab
     const tabStop = Math.max(0, tabs.findIndex(t => t.id === value));
 
     return (
-        <div role="tablist" aria-label={label} className="flex shrink-0 gap-0.5 border-b border-glass-divider p-1 bg-panel-tint rounded-t-xl">
+        <div role="tablist" aria-label={label} className="flex shrink-0 gap-0.5 border-y border-glass-divider p-1 bg-panel-tint">
             {tabs.map((tab, index) => {
                 const selected = tab.id === value;
                 return (

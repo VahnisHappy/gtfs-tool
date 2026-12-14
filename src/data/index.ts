@@ -1,4 +1,4 @@
-export const sidebarContent = ['stops', 'routes', 'calendar', 'trips', 'project', 'exportGTFS']
+export const sidebarContent = ['stops', 'routes', 'calendar', 'trips', 'exportGTFS']
 export const modes = ['view', 'mark', 'draw', 'drag', 'new', 'polygon', 'pickA', 'pickB', 'addVia']
 export const routeTypeOptions = [
     { value: 0, label: 'Tram, Streetcar, Light rail' },

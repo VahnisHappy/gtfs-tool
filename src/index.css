@@ -24,15 +24,12 @@
   
   --surface-glass-border: rgb(0 0 0 / 0.05);        
   --field-ink: #0D1B2A;
-  /* Inputs and selects on the glass panels: mostly opaque fill; read-only: a translucent tint */
   --field-bg: rgb(255 255 255 / 0.8);
   --field-readonly-bg: rgb(0 0 0 / 0.05);
-  /* Text in solid white pop-ups (dropdowns, date/colour pickers, modals): dark in both themes */
   --popup-ink: #0D1B2A;
-  --danger-ink: #b91c1c;               /* red-700 */
-  /* Primary action blue, one colour app-wide (white text 5.9:1). --primary-ink: the blue as text */
-  --primary: #0369a1;                  /* sky-700 */
-  --primary-hover: #075985;            /* sky-800 */
+  --danger-ink: #b91c1c;               
+  --primary: #0369a1;                 
+  --primary-hover: #075985;          
   --primary-ink: #0369a1;
   --glass-bg-light: rgb(209 209 209 / 0.4);
   --glass-bg-dark: rgb(23 23 23 / 0.6);
