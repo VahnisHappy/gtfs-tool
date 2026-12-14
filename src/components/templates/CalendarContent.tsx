@@ -30,9 +30,16 @@ export default function CalendarContent() {
         dispatch(openCalendarDetail({ mode: 'new' }))
     })
 
-    // One click: select the calendar and open its panel (calendars have no place on the map)
+    /**
+     * Row click: select the calendar and open its panel (calendars have no place on the
+     * map). A click on the selected calendar deselects it and closes the panel (asking
+     * first about unsaved changes).
+     */
     const handleOpenCalendar = (index: number) => {
-        if (isCalendarDetailOpen && selectedCalendar?.mode === 'edit' && selectedCalendar.calendarIndex === index) return
+        if (isCalendarDetailOpen && selectedCalendar?.mode === 'edit' && selectedCalendar.calendarIndex === index) {
+            guard()
+            return
+        }
         guard(() => {
             dispatch(openCalendarDetail({ mode: 'edit', ...calendars[index], calendarIndex: index }))
         })

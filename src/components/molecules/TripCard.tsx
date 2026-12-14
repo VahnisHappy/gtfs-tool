@@ -18,7 +18,7 @@ export default function TripCard({ trip, routeName, calendarId, isSelected, onSe
             <button
                 type="button"
                 onClick={onSelect}
-                aria-current={isSelected ? 'true' : undefined}
+                aria-pressed={!!isSelected}
                 className={listRowClass(isSelected)}
             >
             <div className="space-y-1">

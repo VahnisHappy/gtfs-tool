@@ -175,15 +175,9 @@ export default function Map() {
       currentEditedRoute: currentEditedRoute
     })
 
-    // Toggle selection when clicking marker
+    // Select the clicked stop; the map stays where it is
     const currentSelected = stops[index] ? index : null;
     dispatch(StopActions.selectStop(currentSelected));
-
-    // Fly to the selected stop (skip in draw mode to avoid disrupting route building)
-    if (currentSelected !== null && mode !== 'draw') {
-      const stop = stops[currentSelected];
-      dispatch(MapActions.flyToLocation({ lat: stop.lat, lng: stop.lng, zoom: 16 }));
-    }
 
     if (mode === 'draw') {
       if (!currentEditedRoute) {

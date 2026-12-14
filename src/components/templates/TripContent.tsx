@@ -5,15 +5,12 @@ import { openTripDetail } from "../../store/slices/appSlice";
 import ButtonAction from "../atoms/ButtonAction";
 import TripContentDetail from "../organisms/TripContentDetail";
 import TripCard from "../molecules/TripCard";
-import { MapActions } from "../../store/actions";
-import { tripBounds } from "../../services/mapFocus";
 import { useUnsavedChanges } from "../../hooks/unsavedChanges";
 import ScrollArea from "../molecules/ScrollArea";
 import { indexesSortedById } from "../../services/naturalSort";
 
 export default function TripContent() {
     const trips = useSelector((state: RootState) => state.tripState.data);
-    const stops = useSelector((state: RootState) => state.stopState?.data || []);
     const isTripDetailOpen = useSelector((state: RootState) => state.appState.isTripDetailOpen);
     const selectedTripDetail = useSelector((state: RootState) => state.appState.selectedTrip);
     const dispatch = useDispatch();
@@ -29,14 +26,18 @@ export default function TripContent() {
         dispatch(openTripDetail({ mode: 'new' }));
     });
 
-    /** One click: select the trip, zoom the map to it and open its panel */
+    /**
+     * Row click: select the trip and open its panel. The map stays where it is ("zoom to
+     * trip" in the panel fits it). A click on the selected trip deselects it and closes the
+     * panel (asking first about unsaved changes).
+     */
     const handleOpenTrip = (index: number) => {
-        if (selectedTrip === index) return;
+        if (selectedTrip === index) {
+            guard();
+            return;
+        }
         guard(() => {
-            const trip = trips[index];
-            dispatch(openTripDetail({ mode: 'edit', ...trip, tripIndex: index }));
-            const bounds = tripBounds(trip, stops);
-            if (bounds) dispatch(MapActions.setBound(bounds));
+            dispatch(openTripDetail({ mode: 'edit', ...trips[index], tripIndex: index }));
         });
     };
 

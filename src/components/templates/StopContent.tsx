@@ -2,7 +2,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { useMemo, useRef } from "react";
 import type { RootState } from "../../store";
 import { openStopDetail } from "../../store/slices/appSlice";
-import { StopActions, MapActions } from "../../store/actions";
+import { StopActions } from "../../store/actions";
 import ButtonAction from "../atoms/ButtonAction";
 import StopContentDetail from "../organisms/StopContentDetail";
 import StopCard from "../molecules/StopCard";
@@ -25,13 +25,20 @@ export default function StopContent() {
 
     const handleNewStop = useStartNewStop();
 
-    // One click: select the stop, fly to it and open its panel (where it can be moved, edited or deleted)
+    /**
+     * Row click: select the stop and open its panel (where it can be moved, edited or
+     * deleted). The map stays where it is ("zoom to stop" in the panel moves it). A click
+     * on the selected stop deselects it and closes the panel (asking first about unsaved
+     * changes).
+     */
     const handleOpenStop = (index: number) => {
-        if (isStopDetailOpen && selectedStop?.mode === 'edit' && selectedStop.stopIndex === index) return;
+        if (isStopDetailOpen && selectedStop?.mode === 'edit' && selectedStop.stopIndex === index) {
+            guard();
+            return;
+        }
         guard(() => {
             const stop = stops[index];
             dispatch(StopActions.selectStop(index));
-            dispatch(MapActions.flyToLocation({ lat: stop.lat, lng: stop.lng, zoom: 16 }));
             dispatch(openStopDetail({ mode: 'edit', ...stop, stopIndex: index }));
         });
     };

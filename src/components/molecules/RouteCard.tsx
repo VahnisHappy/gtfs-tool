@@ -22,7 +22,7 @@ export default function RouteCard({ route, isSelected, onSelect }: RouteCardProp
             <button
                 type="button"
                 onClick={onSelect}
-                aria-current={isSelected ? 'true' : undefined}
+                aria-pressed={!!isSelected}
                 className={listRowClass(isSelected)}
             >
             <div className="flex items-center gap-4">

@@ -17,7 +17,7 @@ export default function CalendarCard({ calendar, isSelected, onSelect }: Calenda
             <button
                 type="button"
                 onClick={onSelect}
-                aria-current={isSelected ? 'true' : undefined}
+                aria-pressed={!!isSelected}
                 className={listRowClass(isSelected)}
             >
             <div className="space-y-1">
