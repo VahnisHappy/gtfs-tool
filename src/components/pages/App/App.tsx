@@ -9,6 +9,8 @@ import { useLoadCalendars } from '../../../services/useLoadCalendars'
 import { useLoadTrips } from '../../../services/useLoadTrips'
 import useDarkClass from '../../../hooks/useDarkClass'
 import { DARK_MAP_STYLE } from '../../../data'
+import UnsavedChangesProvider from '../../organisms/UnsavedChangesProvider'
+import EditorNavigationProvider from '../../organisms/EditorNavigationProvider'
 
 export default function App() {
   // Load stops, routes, calendars, and trips from backend on app initialization
@@ -21,13 +23,19 @@ export default function App() {
   const mapStyle = useSelector((state: RootState) => state.mapState.mapStyle);
   useDarkClass(mapStyle === DARK_MAP_STYLE);
 
-  // The map fills the screen; the editor panel (Content) and the detail panels float over it
+  // The map fills the screen; the editor panel (Content) and the detail panels float over it.
+  // Both sit inside the providers: the map's planner button and the planner use the same
+  // unsaved-changes check and navigation as the editor panel.
   return (
-    <div className="relative h-screen overflow-hidden">
-      <div className="absolute inset-0 flex">
-        <Map/>
-      </div>
-      <Content />
-    </div>
+    <UnsavedChangesProvider>
+      <EditorNavigationProvider>
+        <div className="relative h-screen overflow-hidden">
+          <div className="absolute inset-0 flex">
+            <Map/>
+          </div>
+          <Content />
+        </div>
+      </EditorNavigationProvider>
+    </UnsavedChangesProvider>
   )
 }

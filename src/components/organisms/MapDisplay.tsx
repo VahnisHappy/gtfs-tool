@@ -8,6 +8,7 @@ import MapActions from "../../store/slices/mapSlice"
 import { useEffect, useRef, useState } from "react"
 import 'mapbox-gl/dist/mapbox-gl.css'
 import SearchLocation from "../molecules/SearchLocation"
+import PlanStationsButton from "../molecules/PlanStationsButton"
 import { MAP_STYLES } from "../../data"
 import { GLASS_FILL, GLASS_FRAME } from "../atoms/glass"
 import { isAnyDetailOpen } from "../../store/slices/appSlice"
@@ -118,16 +119,20 @@ export default function MapDisplay(props: MapDisplayProps) {
                 // Padding is set from the open panels (above), never from the saved view
                 padding={undefined}
             >
+                <NavigationControl position="top-right" />
+                {props.children}
+            </Mapbox>
+
+            {/* Top-right map controls: plan stations, then search; left of an open right panel */}
+            <div className={`absolute top-2 z-[1000] flex items-start gap-2 ${isRightPanelOpen ? 'right-[360px]' : 'right-2.5'}`}>
+                <PlanStationsButton />
                 {mapLoaded && (
                     <SearchLocation
                         placeholder="Search for a location"
                         map={mapRef.current?.getMap() || null}
-                        rightPanelOpen={isRightPanelOpen}
                     />
                 )}
-                <NavigationControl position="top-right" />
-                {props.children}
-            </Mapbox>
+            </div>
 
             {/* Map style selector */}
             {/* Centred in the map area between the floating editor panel and an open right panel */}

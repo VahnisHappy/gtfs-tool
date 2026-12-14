@@ -1,12 +1,10 @@
-import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
 import type { RootState } from "../../store";
 import type { Content } from "../../types";
-import { setContent } from "../../store/slices/appSlice";
 import TopTabBar from "../molecules/TopTabBar";
 import type { TopTab } from "../molecules/TopTabBar";
 import ProjectBackButton from "../molecules/ProjectBackButton";
-import { useUnsavedChanges } from "../../hooks/unsavedChanges";
+import { useEditorNavigation } from "../../hooks/editorNavigation";
 import { EDITOR_TABPANEL_ID, EDITOR_TAB_ID_PREFIX } from "./editorTabIds";
 
 /** In GTFS order: stops, the routes serving them, the service calendar, the trips, then export */
@@ -20,22 +18,17 @@ export const EDITOR_TABS: readonly TopTab<Content>[] = [
 
 /** The editor panel's header: back to the dashboard, then the section tabs */
 export default function EditorTabs() {
-    const dispatch = useDispatch();
-    const navigate = useNavigate();
     const content = useSelector((state: RootState) => state.appState.content);
 
-    const { guard } = useUnsavedChanges();
-
-    // Leaving the tab (or the editor) closes its panel, so ask first if it has unsaved changes
+    // Leaving the tab (or the editor) closes its panels; the navigation asks first about unsaved work
+    const { switchTab, leaveEditor } = useEditorNavigation();
     const handleChange = (tab: Content) => {
-        if (tab === content) return;
-        guard(() => dispatch(setContent(tab)));
+        if (tab !== content) switchTab(tab);
     };
-    const handleBack = () => guard(() => navigate("/"));
 
     return (
         <>
-            <ProjectBackButton onBack={handleBack} />
+            <ProjectBackButton onBack={leaveEditor} />
             <TopTabBar
                 tabs={EDITOR_TABS}
                 value={content}

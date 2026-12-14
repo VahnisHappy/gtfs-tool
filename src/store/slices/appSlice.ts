@@ -333,3 +333,6 @@ export default appSlice;
 /** Whether any right-hand detail panel (stop, route, calendar, trip) is open */
 export const isAnyDetailOpen = (state: AppState): boolean =>
     Boolean(state.isStopDetailOpen || state.isRouteDetailOpen || state.isCalendarDetailOpen || state.isTripDetailOpen);
+
+/** The planner holds a computed plan that hasn't been saved (leaving the stops tab would lose it) */
+export const hasUnsavedPlan = (state: AppState): boolean => state.plannedStations.length > 0;

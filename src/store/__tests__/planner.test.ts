@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import appSlice, { addPolygonVertex, clearPolygon, closePlanner, closePolygon, openPlanner, setImportedRoute } from '../slices/appSlice';
+import appSlice, { addPolygonVertex, clearPolygon, closePlanner, closePolygon, hasUnsavedPlan, openPlanner, setImportedRoute, setPlannedStations } from '../slices/appSlice';
+import { studyConditionFrom } from '../../config/studyCondition';
 import type { AppState } from '../states';
 
 const reduce = (state: AppState | undefined, ...actions: Parameters<typeof appSlice.reducer>[1][]) =>
@@ -40,5 +41,25 @@ describe('station planner: area step', () => {
         expect(state.importedRoute).toBeNull();
         expect(state.stationPlanRoutePath).toEqual([]);
         expect(state.mode).toBe('view');
+    });
+});
+
+describe('leaving the stops tab', () => {
+    it('only a computed, unsaved plan counts as unsaved (a drawn area alone does not)', () => {
+        const drawn = reduce(undefined, openPlanner(), corner(1), corner(2), corner(3), closePolygon());
+        expect(hasUnsavedPlan(drawn)).toBe(false);
+        const planned = reduce(drawn, setPlannedStations([{ index: 1, position: { lat: 1, lng: 100 }, nearbyPOIs: [] } as never]));
+        expect(hasUnsavedPlan(planned)).toBe(true);
+        expect(hasUnsavedPlan(reduce(planned, closePlanner()))).toBe(false);
+    });
+});
+
+describe('study condition flag', () => {
+    it('is Manual only when set to "manual"', () => {
+        expect(studyConditionFrom('manual')).toBe('manual');
+        expect(studyConditionFrom(' Manual ')).toBe('manual');
+        expect(studyConditionFrom(undefined)).toBe('assisted');
+        expect(studyConditionFrom('')).toBe('assisted');
+        expect(studyConditionFrom('assisted')).toBe('assisted');
     });
 });
