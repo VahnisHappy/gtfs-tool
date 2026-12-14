@@ -142,7 +142,7 @@ export default function SelectDate({ label, value, onChange, placeholder = "Sele
             </button>
 
             {isOpen && (
-                <div className="absolute top-full left-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg z-50 p-3 w-64">
+                <div className="absolute top-full left-0 mt-1 bg-white ink-field border border-gray-300 rounded-lg shadow-lg z-50 p-3 w-64">
                     {/* Header with month/year navigation */}
                     <div className="flex items-center justify-between mb-3">
                         <button

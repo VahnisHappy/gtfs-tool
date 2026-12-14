@@ -54,7 +54,7 @@ export default function StopSequenceItem({
     };
 
     return (
-        <div className="border border-gray-300 rounded-sm mb-1 bg-white overflow-hidden">
+        <div className="border border-gray-300 rounded-sm mb-1 bg-white ink-field overflow-hidden">
             {/* Stop Header - Collapsible */}
             <button
                 type="button"

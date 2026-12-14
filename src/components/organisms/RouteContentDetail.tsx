@@ -13,6 +13,7 @@ import CancelSaveButton from "../molecules/CancelSaveButton";
 import FormInput from "../molecules/FormInput";
 import FormSelectInput from "../molecules/FormSelectInput";
 import FormColorPicker from "../molecules/FormColorPicker";
+import { PANEL_FILL, PANEL_FRAME } from "../atoms/glass";
 import DeleteDialog from "./DeleteDialog";
 import { useDeleteFlow } from "../../hooks/useDeleteFlow";
 import { useGuardedPanel } from "../../hooks/unsavedChanges";
@@ -216,8 +217,7 @@ export default function RouteContentDetail() {
     return (
         <aside
             aria-labelledby="route-panel-title"
-            className={`fixed right-0 top-0 h-screen w-[350px] shadow-xl z-50 bg-[#F5F7F9] ${isOpen ? 'translate-x-0' : 'translate-x-full'
-                }`}
+            className={`fixed right-3 top-3 bottom-3 z-50 w-[338px] transition-transform duration-200 ${PANEL_FRAME} ${PANEL_FILL} ${isOpen ? 'translate-x-0' : 'invisible translate-x-[calc(100%+0.75rem)]'}`}
         >
             <div className="flex flex-col h-full">
                 <div className="flex justify-between items-center p-4">
@@ -230,10 +230,10 @@ export default function RouteContentDetail() {
                     <button
                         onClick={requestClose}
                         aria-label="Close route panel"
-                        className="rounded text-gray-400 hover:text-gray-600 text-md absolute right-4 top-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
+                        className="rounded text-ink-muted hover:text-ink text-md absolute right-4 top-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
                         type="button"
                     >
-                       <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="#000000" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
+                       <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
                     </button>
                 </div>
 
@@ -259,7 +259,7 @@ export default function RouteContentDetail() {
                                 </>
                             ) : (
                                 <div className="flex items-center justify-center h-full">
-                                    <p className="text-gray-500">no route selected</p>
+                                    <p className="text-ink-muted">no route selected</p>
                                 </div>
                             )}
                         </div>

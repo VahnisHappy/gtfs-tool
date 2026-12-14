@@ -54,7 +54,7 @@ export default function NumberInput({
                 max={max}
                 className={`border ${
                     error ? 'border-red-500' : 'border-gray-300 focus:border-[#1A6EBF]'
-                } ${disabled ? 'bg-gray-100 cursor-not-allowed' : 'bg-white'}`}
+                } ${disabled ? 'bg-gray-100 ink-field cursor-not-allowed' : 'bg-white ink-field'}`}
             />
         </div>
     );

@@ -68,7 +68,7 @@ export default function ColorPicker({ value, onChange, label }: ColorPickerProps
                     {/* Popup */}
                     <div
                         ref={popupRef}
-                        className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 p-4 bg-white rounded-lg shadow-2xl border border-gray-200 z-50 w-72"
+                        className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 p-4 bg-white ink-field rounded-lg shadow-2xl border border-gray-200 z-50 w-72"
                     >
                         <div className="flex items-center justify-between mb-3">
                             <p className="text-sm font-semibold text-gray-700">select color</p>

@@ -23,6 +23,12 @@
   --accent: #b6ebff;                   /* active tab, selected row */
   --accent-ink: #075985;               /* sky-800: text on --accent */
   --accent-edge: #0369a1;              /* sky-700: selected-row bar, focus ring */
+  /* The editor panels themselves (left tab panel, right detail panels): almost opaque,
+     the map only faintly visible. Transparency is in the colour only, never `opacity`. */
+  --surface-glass: rgb(255 255 255 / 0.9);          /* white/90 */
+  --surface-glass-border: rgb(0 0 0 / 0.05);         /* black/5 */
+  /* Text on the light fields and cards inside the panels (inputs, pop-ups): dark in both themes */
+  --field-ink: #0D1B2A;
 }
 
 .dark {
@@ -35,9 +41,11 @@
   --ink: #f9fafb;                      /* gray-50 */
   --ink-soft: #e5e7eb;                 /* gray-200 */
   --ink-muted: #d1d5db;                /* gray-300 */
-  --accent: #161a1d;                    /* sky-900 */
+  --accent: #333533;                    /* sky-900 */
   --accent-ink: #e0f2fe;               /* sky-100 */
   --accent-edge: #38bdf8;              /* sky-400 */
+  --surface-glass: rgb(23 23 23 / 0.9);             /* neutral-900/90 */
+  --surface-glass-border: rgb(255 255 255 / 0.1);    /* white/10 */
 }
 
 /* The tokens as Tailwind colours: bg-glass, text-ink, border-glass-divider, … */
@@ -54,6 +62,22 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-edge: var(--accent-edge);
+  --color-surface-glass: var(--surface-glass);
+  --color-surface-glass-border: var(--surface-glass-border);
+  --color-field-ink: var(--field-ink);
+}
+
+/* Text colours of a panel surface: body text, and labels/h4 headings (the global rules
+   below read --label-ink, so labels follow the theme inside the panels only) */
+@utility ink-panel {
+  color: var(--ink-soft);
+  --label-ink: var(--ink);
+}
+
+/* A light field or card inside a panel (white input, pop-up): dark text in both themes */
+@utility ink-field {
+  color: var(--field-ink);
+  --label-ink: var(--field-ink);
 }
 
 body {
@@ -71,7 +95,7 @@ select:focus {
 h4 {
   font-size: 14px;
   font-weight: 600;
-  color: #0D1B2A;
+  color: var(--label-ink, #0D1B2A);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   margin-bottom: 0.75rem;
@@ -80,7 +104,7 @@ h4 {
 label {
   margin-bottom: 0.5rem;
   font-weight: 500;
-  color: #0D1B2A;
+  color: var(--label-ink, #0D1B2A);
 }
 
 input,

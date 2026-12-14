@@ -55,7 +55,7 @@ export default function RouteStopsSection({ stopIds }: RouteStopsSectionProps) {
             </label>
             
             {orderedStops.length > 0 ? (
-                <div className="space-y-1 border border-gray-200 rounded-md overflow-hidden">
+                <div className="space-y-1 border border-gray-200 rounded-md overflow-hidden ink-field">
                     {orderedStops.map((stopId, idx) => {
                         const stop = stopById.get(stopId);
                         const isDragging = draggedIdx === idx;
@@ -98,7 +98,7 @@ export default function RouteStopsSection({ stopIds }: RouteStopsSectionProps) {
                     })}
                 </div>
             ) : (
-                <p className="text-sm text-gray-500 italic">
+                <p className="text-sm text-ink-muted italic">
                     no stops added yet. click on the map to add stops.
                 </p>
             )}

@@ -10,3 +10,11 @@
  */
 export const GLASS_FRAME = 'rounded-xl border border-glass-border shadow-lg';
 export const GLASS_FILL = 'bg-glass backdrop-blur-2xl';
+
+/**
+ * The editor panels themselves (left tab panel, right detail panels): almost
+ * opaque, light blur, subtle border. PANEL_FILL may need a layer of its own
+ * for the same reason as GLASS_FILL (see above).
+ */
+export const PANEL_FRAME = 'rounded-xl border border-surface-glass-border shadow-lg ink-panel';
+export const PANEL_FILL = 'bg-surface-glass backdrop-blur-sm';

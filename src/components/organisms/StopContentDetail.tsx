@@ -13,6 +13,7 @@ import { roundCoord } from '../../factory';
 import { FormProvider, useForm } from 'react-hook-form';
 import FormInput from '../molecules/FormInput';
 import FormNumberInput from '../molecules/FormNumberInput';
+import { PANEL_FILL, PANEL_FRAME } from "../atoms/glass";
 import DeleteDialog from './DeleteDialog';
 import { useDeleteFlow } from '../../hooks/useDeleteFlow';
 import { useGuardedPanel } from '../../hooks/unsavedChanges';
@@ -220,7 +221,7 @@ export default function StopContentDetail() {
   return (
     <aside
       aria-labelledby="stop-panel-title"
-      className={`fixed right-0 top-0 h-screen w-[350px] shadow-xl z-50 bg-[#F5F7F9] ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
+      className={`fixed right-3 top-3 bottom-3 z-50 w-[338px] transition-transform duration-200 ${PANEL_FRAME} ${PANEL_FILL} ${isOpen ? 'translate-x-0' : 'invisible translate-x-[calc(100%+0.75rem)]'}`}
     >
 
       <FormProvider {...methods}>
@@ -232,10 +233,10 @@ export default function StopContentDetail() {
             <button
               onClick={requestClose}
               aria-label="Close stop panel"
-              className="rounded text-gray-400 hover:text-gray-600 text-md absolute right-4 top-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
+              className="rounded text-ink-muted hover:text-ink text-md absolute right-4 top-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
               type="button"
             >
-              <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="#000000" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
+              <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
             </button>
           </div>
           <div className="flex-1 overflow-y-auto p-4 space-y-4 mb-5">

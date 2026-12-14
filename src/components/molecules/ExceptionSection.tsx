@@ -36,18 +36,18 @@ export default function ExceptionSection({
             <button
                 type="button"
                 onClick={onAddException}
-                className="w-full px-4 py-3 border-2 border-dashed border-gray-300 rounded-md text-gray-600 hover:bg-gray-50 transition-colors mb-4"
+                className="w-full px-4 py-3 border-2 border-dashed border-glass-rule rounded-md text-ink-soft hover:bg-glass-hover transition-colors mb-4"
             >
                 add exception date
             </button>
 
             {exceptions.length === 0 && (
-                <p className="text-xs text-gray-400 italic py-2">no exception dates</p>
+                <p className="text-xs text-ink-muted italic py-2">no exception dates</p>
             )}
 
             <div className="space-y-2">
                 {exceptions.map((exception) => (
-                    <div key={exception.id.value} className="flex flex-col gap-1.5 p-2 bg-gray-50 rounded-md border border-gray-100 group relative bg-white">
+                    <div key={exception.id.value} className="flex flex-col gap-1.5 p-2 bg-gray-50 rounded-md border border-gray-100 group relative bg-white ink-field">
                         <div className="flex items-center gap-2">
                             <div className="flex-1">
                                 <SelectDate

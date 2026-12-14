@@ -31,9 +31,9 @@ export default function TextInput({ label, value, onChange, placeholder = "", er
                 aria-describedby={hint ? hintId : undefined}
                 className={`border ${
                     error ? 'border-red-500' : 'border-gray-300 focus:border-[#1A6EBF]'
-                } ${disabled ? 'bg-gray-100 cursor-not-allowed' : readOnly ? 'bg-gray-100 text-gray-600' : 'bg-white'}`}
+                } ${disabled ? 'bg-gray-100 ink-field cursor-not-allowed' : readOnly ? 'bg-gray-100 text-gray-600' : 'bg-white ink-field'}`}
             />
-            {hint && <p id={hintId} className="mt-1 text-xs text-gray-600">{hint}</p>}
+            {hint && <p id={hintId} className="mt-1 text-xs text-ink-muted">{hint}</p>}
         </div>
     );
 }

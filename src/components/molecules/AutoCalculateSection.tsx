@@ -130,7 +130,7 @@ export default function AutoCalculateSection({
                     />
 
                     {/* Modal Content */}
-                    <div className="relative bg-white rounded-lg shadow-xl w-[320px] max-h-[90vh] overflow-auto z-10">
+                    <div className="relative bg-white ink-field rounded-lg shadow-xl w-[320px] max-h-[90vh] overflow-auto z-10">
                         {/* Header */}
                         <div className="flex items-center justify-between px-4 py-3 border-b">
                             <h3 className="text-lg font-semibold text-gray-900">auto calculate times</h3>

@@ -90,7 +90,7 @@ export default function SelectInput({ label, value, onChange, options = [], plac
                 </button>
 
                 {isOpen && (
-                    <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg">
+                    <div className="absolute z-10 w-full mt-1 bg-white ink-field border border-gray-300 rounded-md shadow-lg">
                         {/* Search input */}
                         {searchable && (
                             <div className="p-2 border-b border-gray-200">

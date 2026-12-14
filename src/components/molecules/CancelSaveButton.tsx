@@ -33,14 +33,14 @@ export default function CancelSaveButton({
         <button
           type="button"
           onClick={onCancel}
-          className={`px-6 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md border border-gray-200 transition-colors ${focusRing}`}
+          className={`px-6 py-2 text-sm text-ink-soft hover:bg-glass-hover hover:text-ink rounded-md border border-glass-rule transition-colors ${focusRing}`}
         >
           cancel
         </button>
         <button
           type="button"
           onClick={onSave}
-          className={`px-6 py-2 text-sm text-white bg-[#00A8E8] hover:bg-[#009AD6] rounded-md border border-[#009AD6] transition-colors ${focusRing}`}
+          className={`px-6 py-2 text-sm text-white bg-sky-700 hover:bg-sky-800 rounded-md border border-sky-700 transition-colors ${focusRing}`}
           disabled={disabled}
         >
           save
