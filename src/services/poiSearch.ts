@@ -127,74 +127,6 @@ function groupByKey(): Record<string, string[]> {
 const OSM_GROUPS = groupByKey();
 
 /**
- * Search for POIs within a polygon via the backend Overpass service.
- *
- * Makes one backend request per OSM key (amenity, shop, etc.),
- * maps results to POI shape, and deduplicates.
- */
-export async function searchPOIs(
-    polygonVertices: Point[],
-    _categories?: POICategory[],
-): Promise<POI[]> {
-    return (await searchPOIsWithSource(polygonVertices, _categories)).pois;
-}
-
-/** searchPOIs plus the Overpass source metadata (endpoint, timestamp_osm_base) for frozen snapshots */
-export async function searchPOIsWithSource(
-    polygonVertices: Point[],
-    _categories?: POICategory[],
-    /** endpoint: pin the backend's Overpass endpoint (one OSM data version for a snapshot) */
-    options: { endpoint?: string, fresh?: boolean } = {},
-): Promise<{ pois: POI[], source: SearchPoisResponse['source'] | null }> {
-    if (polygonVertices.length < 3) return { pois: [], source: null };
-
-    // Convert Point[] to [lon, lat][] (GeoJSON order) and close the ring
-    const polygon: [number, number][] = polygonVertices.map(v => [v.lng, v.lat]);
-    // Ensure closed ring (first === last)
-    if (
-        polygon.length >= 3 &&
-        (polygon[0][0] !== polygon[polygon.length - 1][0] ||
-            polygon[0][1] !== polygon[polygon.length - 1][1])
-    ) {
-        polygon.push([...polygon[0]] as [number, number]);
-    }
-
-    // Build filters array from OSM_GROUPS — sent as a SINGLE request
-    const filters = Object.entries(OSM_GROUPS).map(([key, values]) => ({
-        key,
-        values,
-    }));
-
-    const response = await poiApi.search(polygon, filters, options);
-    if (response.truncated) {
-        console.warn(`[POI search] Overpass result limit reached — only the first ${response.items.length} POIs were returned`);
-    }
-
-    // Deduplicate by ID and map to POI
-    const seen = new Set<number>();
-    const result: POI[] = [];
-
-    for (const poi of response.items) {
-        if (seen.has(poi.id)) continue;
-        seen.add(poi.id);
-
-        // Determine category from tags
-        const categoryLabel = resolveCategory(poi);
-        if (!categoryLabel) continue; // skip unrecognized
-
-        result.push({
-            id: String(poi.id),
-            name: poi.name,
-            categoryLabel,
-            coordinates: [poi.lon, poi.lat],
-            weight: 1.0,
-        });
-    }
-
-    return { pois: result, source: response.source ?? null };
-}
-
-/**
  * Result limit for batch snapshots: far above any route's POI count. The
  * backend asks Overpass for limit+1, so a response that reaches the limit
  * may be cut — searchPOIsComplete then fails instead of returning it.
@@ -217,17 +149,33 @@ export type PoiFetchStats = {
     unrecognized: number,
 };
 
+/** The search reached its result limit, so the list may be cut: it is never used */
+export class PoiTruncatedError extends Error {
+    readonly rawCount: number;
+    readonly limit: number;
+    constructor(rawCount: number, limit: number) {
+        super(`POI search truncated: ${rawCount} elements for a limit of ${limit}`);
+        this.name = 'PoiTruncatedError';
+        this.rawCount = rawCount;
+        this.limit = limit;
+    }
+}
+
 /**
- * POIs within a polygon for batch snapshots: one query with a limit of
- * BATCH_POI_LIMIT, deduplicated by (OSM type, id), so a node and a way that
- * share a numeric id both stay. Throws if the response is (or may be)
- * truncated — rawCount ≥ limit — or if the backend doesn't report its limit.
- * The UI keeps using searchPOIs (1000 limit, numeric-id dedup), unchanged.
+ * POIs within a polygon: one query with a limit of BATCH_POI_LIMIT,
+ * deduplicated by (OSM type, id), so a node and a way that share a numeric id
+ * both stay. Throws PoiTruncatedError if the response is (or may be)
+ * truncated — rawCount ≥ limit — and an error if the backend doesn't report
+ * its limit. Used by the batch snapshots and the planner's scans alike, so
+ * both get the same POIs for the same area.
+ *
+ * options.signal cancels the request; it is not sent to the backend.
  */
 export async function searchPOIsComplete(
     polygonVertices: Point[],
-    options: { endpoint?: string, fresh?: boolean } = {},
+    options: { endpoint?: string, fresh?: boolean, signal?: AbortSignal } = {},
 ): Promise<{ pois: POI[], source: SearchPoisResponse['source'] | null, stats: PoiFetchStats }> {
+    const { signal, ...query } = options;
     if (polygonVertices.length < 3) throw new Error('POI search polygon needs at least 3 vertices');
     const polygon: [number, number][] = polygonVertices.map(v => [v.lng, v.lat]);
     if (polygon[0][0] !== polygon[polygon.length - 1][0] || polygon[0][1] !== polygon[polygon.length - 1][1]) {
@@ -235,13 +183,13 @@ export async function searchPOIsComplete(
     }
     const filters = Object.entries(OSM_GROUPS).map(([key, values]) => ({ key, values }));
     const limit = BATCH_POI_LIMIT;
-    const response = await poiApi.search(polygon, filters, { ...options, limit });
+    const response = await poiApi.search(polygon, filters, { ...query, limit }, { signal });
 
     if (response.limit !== limit || response.rawCount === undefined || !response.rawTypeCounts) {
         throw new Error(`POI search: the backend did not confirm limit ${limit} (got ${response.limit ?? 'none'}) — restart it with the current code`);
     }
     if (response.truncated || response.rawCount >= limit) {
-        throw new Error(`POI search truncated: ${response.rawCount} elements for a limit of ${limit}`);
+        throw new PoiTruncatedError(response.rawCount, limit);
     }
 
     const seen = new Set<string>();

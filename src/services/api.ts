@@ -266,16 +266,19 @@ export const poiApi = {
    * @param options endpoint: pin the Overpass endpoint; fresh: bypass the
    * server caches; limit: result limit (backend default 1000). Omitted keys are
    * not sent, so the UI's request body is unchanged.
+   * @param init signal: cancels the request (it is not part of the body)
    */
   async search(
     polygon: [number, number][],
     filters: { key: string; values: string[] }[],
     options: { endpoint?: string; fresh?: boolean; limit?: number } = {},
+    init: { signal?: AbortSignal } = {},
   ): Promise<SearchPoisResponse> {
     const response = await authFetch(`${API_BASE_URL}/poi/search`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ polygon, filters, ...options }),
+      signal: init.signal,
     });
     return handleResponse<SearchPoisResponse>(response);
   },
