@@ -303,7 +303,7 @@ export default function CalendarContentDetail() {
                                 <FormInput name="service_id" label="service id" placeholder="service id" rules={{ required: true }}
                                     readOnly={originalServiceId !== null} hint={originalServiceId !== null ? ID_LOCKED_HINT : undefined} />
                                 {serviceIdTaken && (
-                                    <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-300">
+                                    <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
                                         A calendar with this service ID already exists — saving will replace it.
                                     </p>
                                 )}

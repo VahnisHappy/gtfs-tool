@@ -73,7 +73,7 @@ export default function RoutePlannerForm({
                         </button>
                     )}
                 </div>
-                <p className="text-[11px] text-ink-muted mt-1">
+                <p className="text-xs text-ink-muted mt-1">
                     {customStationCount !== null
                         ? `Will place exactly ${customStationCount} station${customStationCount !== 1 ? 's' : ''}`
                         : 'Auto-detected via SIC analysis'}

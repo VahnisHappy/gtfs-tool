@@ -18,7 +18,7 @@ function FixedPoint({ label, point, color }: { label: string; point: Point | nul
     return (
         <div className="flex items-center gap-2 py-1 text-xs text-ink-muted">
             <span
-                className="w-5 h-5 rounded-full text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0"
+                className="w-5 h-5 rounded-full text-white text-xs font-bold flex items-center justify-center flex-shrink-0"
                 style={{ backgroundColor: color }}
             >
                 {label}
@@ -36,7 +36,7 @@ export default function PlannerRouteStep({ pointA, pointB, mode, onPickA, onPick
                 <>
                     <FixedPoint label="A" point={pointA} color="#c86bfa" />
                     <FixedPoint label="B" point={pointB} color="#ffd500" />
-                    <p className="text-[11px] text-ink-muted">start and end of the GTFS route — no A→B routing</p>
+                    <p className="text-xs text-ink-muted">start and end of the GTFS route — no A→B routing</p>
                 </>
             ) : (
                 <>

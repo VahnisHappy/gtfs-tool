@@ -56,7 +56,7 @@ export default function CalendarContent() {
                         <ButtonAction label="new schedule" onClick={handleNewCalendar} fullWidth />
                     </div>
                 <div className="shrink-0 py-2">
-                    <h3 className="font-semibold text-ink">calendar list ({calendars.length})</h3>
+                    <h3 className="text-sm font-semibold text-ink">calendar list ({calendars.length})</h3>
                 </div>
                 <ScrollArea>
                         {calendars.length === 0 ? (

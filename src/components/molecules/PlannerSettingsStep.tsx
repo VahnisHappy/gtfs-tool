@@ -47,7 +47,7 @@ export default function PlannerSettingsStep({ customStationCount, candidateMetho
                         </button>
                     )}
                 </div>
-                <p className="text-[11px] text-ink-muted mt-1">
+                <p className="text-xs text-ink-muted mt-1">
                     {customStationCount !== null
                         ? `will place exactly ${customStationCount} station${customStationCount !== 1 ? 's' : ''}`
                         : 'auto-detected via SIC analysis'}
@@ -76,7 +76,7 @@ export default function PlannerSettingsStep({ customStationCount, candidateMetho
                         </button>
                     ))}
                 </div>
-                <p id="planner-method-help" className="text-[11px] text-ink-muted mt-1">
+                <p id="planner-method-help" className="text-xs text-ink-muted mt-1">
                     {METHOD_HELP[candidateMethod]}
                 </p>
             </div>

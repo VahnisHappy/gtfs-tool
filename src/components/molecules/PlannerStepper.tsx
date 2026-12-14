@@ -27,8 +27,8 @@ function StepLabel({ id, label }: { id: PlannerStepId, label: string }) {
 export default function PlannerStepper({ statuses }: { statuses: Record<PlannerStepId, PlannerStepStatus> }) {
     return (
         <nav aria-label="Planner steps" className="border-b border-glass-rule py-3">
-            {/* Six equal columns across the full panel width (~56 px each): at 11 px the longest
-                word, "categories", is 51 px, so every label fits its column */}
+            {/* Six equal columns across the full panel width (~56 px each): at 12 px with tight
+                tracking the longest word, "categories", is ~54 px, so every label fits its column */}
             <ol className="grid grid-cols-6">
                 {PLANNER_STEPS.map((step, i) => {
                     const status = statuses[step.id];
@@ -55,7 +55,7 @@ export default function PlannerStepper({ statuses }: { statuses: Record<PlannerS
                             >
                                 {status === 'done' ? <CheckIcon /> : i + 1}
                             </span>
-                            <span className={`mt-1.5 px-0.5 text-center text-[11px] leading-tight ${status === 'next' ? 'text-ink-muted' : 'text-ink'}`}>
+                            <span className={`mt-1.5 text-center text-xs leading-tight tracking-tight ${status === 'next' ? 'text-ink-muted' : 'text-ink'}`}>
                                 <StepLabel id={step.id} label={step.label} />
                                 <span className="sr-only">, {STATUS_TEXT[status]}</span>
                             </span>

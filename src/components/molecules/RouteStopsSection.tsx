@@ -50,7 +50,7 @@ export default function RouteStopsSection({ stopIds }: RouteStopsSectionProps) {
 
     return (
         <div className="border-t pt-4">
-            <label className="block text-sm font-medium mb-2">
+            <label className="block text-sm font-semibold mb-2">
                 stop sequence ({orderedStops.length})
             </label>
             

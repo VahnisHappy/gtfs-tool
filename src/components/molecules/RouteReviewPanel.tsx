@@ -31,12 +31,12 @@ export default function RouteReviewPanel({
     onSelect, onAccept, onAdjust, onResetAdjust, onEdit, onRetry,
 }: Props) {
     if (!ready) {
-        return <p className="text-[11px] text-ink-muted mb-2">set A and B to get a suggested route</p>;
+        return <p className="text-xs text-ink-muted mb-2">set A and B to get a suggested route</p>;
     }
 
     return (
         <div className="mb-3 p-2.5 rounded-md border border-glass-rule">
-            <p className="text-[11px] font-semibold text-ink-muted mb-1.5">Route</p>
+            <p className="text-xs font-semibold text-ink-muted mb-1.5">route</p>
 
             {error && (
                 <div className="mb-2 text-xs text-danger-ink">

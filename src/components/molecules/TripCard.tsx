@@ -25,10 +25,10 @@ export default function TripCard({ trip, routeName, calendarId, isSelected, onSe
                 <div className="flex items-center justify-between">
                     {isEmpty ? (
                         <span className="text-ink-muted italic">
-                            New Trip (unsaved)
+                            new trip (unsaved)
                         </span>
                     ) : (
-                        <span className="font-semibold text-ink">
+                        <span className="font-medium text-ink">
                             {trip.id.value}
                         </span>
                     )}
@@ -36,10 +36,10 @@ export default function TripCard({ trip, routeName, calendarId, isSelected, onSe
                 {!isEmpty && (
                     <div className="text-xs text-ink-muted space-y-0.5">
                         {routeName && (
-                            <div>Route: {routeName}</div>
+                            <div>route: {routeName}</div>
                         )}
                         {calendarId && (
-                            <div>Service: {calendarId}</div>
+                            <div>service: {calendarId}</div>
                         )}
                         <div>{stopCount} stop{stopCount !== 1 ? 's' : ''}</div>
                     </div>

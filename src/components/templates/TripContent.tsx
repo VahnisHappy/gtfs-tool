@@ -49,7 +49,7 @@ export default function TripContent() {
                 </div>
 
             <div className="shrink-0 py-2">
-                <h3 className="font-semibold">trip list ({trips.length})</h3>
+                <h3 className="text-sm font-semibold text-ink">trip list ({trips.length})</h3>
             </div>
             <ScrollArea>
                     {trips.length === 0 ? (

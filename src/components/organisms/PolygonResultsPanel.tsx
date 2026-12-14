@@ -744,7 +744,7 @@ export default function PolygonResultsPanel() {
                                     <span className="font-semibold text-ink-soft">{plannedStations.length}</span> station{plannedStations.length !== 1 ? 's' : ''} optimized by SIC
                                 </p>
                                 {lastRun && (
-                                    <p className="text-[11px] text-ink-muted mb-2">
+                                    <p className="text-xs text-ink-muted mb-2">
                                         seed {lastRun.result.plan.diagnostics.seed} · {lastRun.result.plan.diagnostics.objective} ·{' '}
                                         {lastRun.result.plan.diagnostics.methodUsed}
                                         {lastRun.result.plan.diagnostics.methodUsed !== lastRun.method && ` (requested ${lastRun.method})`} ·{' '}
@@ -782,7 +782,7 @@ export default function PolygonResultsPanel() {
                                 {/* Elbow curve of the automatic station count */}
                                 {elbow && (
                                     <div className="mt-3 p-3 rounded border border-glass-rule">
-                                        <p className="text-[11px] font-semibold text-ink-muted mb-2">
+                                        <p className="text-xs font-semibold text-ink-muted mb-2">
                                             Auto count: elbow search
                                         </p>
                                         <table className="w-full text-xs">
@@ -811,7 +811,7 @@ export default function PolygonResultsPanel() {
                                                 })}
                                             </tbody>
                                         </table>
-                                        <p className="text-[11px] text-ink-muted mt-2">
+                                        <p className="text-xs text-ink-muted mt-2">
                                             {elbow.diagnostics.noCoverage
                                                 ? 'no POI is reachable from any candidate — defaulted to 1 station'
                                                 : elbow.diagnostics.coverageTargetReached
@@ -824,7 +824,7 @@ export default function PolygonResultsPanel() {
                                 {/* Coverage Report */}
                                 {coverageReport.length > 0 && (
                                     <div className="mt-3 p-3 rounded border border-glass-rule">
-                                        <p className="text-[11px] font-semibold text-ink-muted mb-2">POI coverage (500 m radius)</p>
+                                        <p className="text-xs font-semibold text-ink-muted mb-2">POI coverage (500 m radius)</p>
                                         <div className="space-y-1.5">
                                             {coverageReport.map((entry) => {
                                                 const pct = entry.coverageRate;
@@ -861,7 +861,7 @@ export default function PolygonResultsPanel() {
 
                                 {/* Customizable Stop ID & Name Prefix */}
                                 <div className="mt-3 space-y-2">
-                                    <p className="text-[11px] font-semibold text-ink-muted">Stop naming</p>
+                                    <p className="text-xs font-semibold text-ink-muted">stop naming</p>
                                     <div className="flex items-center gap-2">
                                         <label className="text-xs text-ink-muted w-16 flex-shrink-0">ID prefix</label>
                                         <input
@@ -895,7 +895,7 @@ export default function PolygonResultsPanel() {
                                             onChange={(e) => setSaveRoute(e.target.checked)}
                                             className="w-3.5 h-3.5 rounded border-glass-rule text-primary-ink focus:ring-primary"
                                         />
-                                        <span className="text-[11px] font-semibold text-ink-muted">Also save route</span>
+                                        <span className="text-xs font-semibold text-ink-muted">also save route</span>
                                     </label>
                                     {saveRoute && (
                                         <>
@@ -910,7 +910,7 @@ export default function PolygonResultsPanel() {
                                                 />
                                             </div>
                                             {routeIdTaken && (
-                                                <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                                                <p className="text-xs text-amber-700 dark:text-amber-300">
                                                     A route with this ID already exists — saving will replace it.
                                                 </p>
                                             )}
@@ -924,7 +924,7 @@ export default function PolygonResultsPanel() {
                                                     placeholder={routeDefaults.name}
                                                 />
                                             </div>
-                                            <p className="text-[11px] text-ink-muted">
+                                            <p className="text-xs text-ink-muted">
                                                 The {importedRoute ? 'GTFS route shape' : 'accepted route'} between A → B will be saved as a route with {plannedStations.length} linked stop{plannedStations.length !== 1 ? 's' : ''}
                                             </p>
                                         </>

@@ -8,7 +8,7 @@ export type ButtonActionProps = {
 }
 
 export default function ButtonAction({ label, onClick, disabled, variant = 'primary', fullWidth = false }: ButtonActionProps) {
-    const baseClass = `inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md shadow transition-colors min-w-[120px] justify-center${fullWidth ? ' w-full' : ''}`;
+    const baseClass = `inline-flex h-9 items-center gap-2 px-4 text-sm font-medium rounded-md shadow transition-colors min-w-[120px] justify-center${fullWidth ? ' w-full' : ''}`;
     const variantClass = disabled
         ? 'bg-gray-300 text-white cursor-not-allowed'
         : variant === 'secondary'

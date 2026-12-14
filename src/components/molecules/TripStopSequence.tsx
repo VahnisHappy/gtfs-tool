@@ -79,7 +79,7 @@ export default function TripStopSequence() {
     return (
         <div className="space-y-2 border-t pt-4">
             <div className="flex justify-between items-center mb-2">
-                <label>stop sequence <p>({stopSequence.length} stops)</p></label>
+                <h3 className="text-sm font-semibold text-ink">stop sequence ({stopSequence.length})</h3>
                 {stopSequence.length >= 2 && (
                 <AutoCalculateSection
                     stops={stopSequence.map(s => ({ stopId: s.stopId, stopSequence: 0 }))}

@@ -73,7 +73,7 @@ export default function SelectInput({ label, value, onChange, options = [], plac
                 <button
                     type="button"
                     onClick={handleToggle}
-                    className={`w-full px-3 py-2 border rounded-md bg-field text-left focus:outline-none flex items-center justify-between ${error ? 'border-red-500' : 'border-gray-300'}`}
+                    className={`flex h-9 w-full items-center justify-between px-3 text-sm border rounded-md bg-field text-left focus:outline-none ${error ? 'border-red-500' : 'border-gray-300'}`}
                 >
                     <span className={`block truncate mr-2 ${selectedOption ? 'text-field-ink' : 'text-ink-muted'}`}
                         title={displayText}>

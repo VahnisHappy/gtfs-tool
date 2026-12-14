@@ -131,7 +131,7 @@ export default function SelectDate({ label, value, onChange, placeholder = "Sele
             <button
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className={`w-full bg-field border rounded px-2 py-2.5 text-md text-left focus:outline-none  flex items-center justify-between ${
+                className={`h-9 w-full bg-field border rounded-md px-3 text-sm text-left focus:outline-none  flex items-center justify-between ${
                     error ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-gray-300 focus:border-primary'
                 } ${value ? 'text-field-ink' : 'text-ink-muted'}`}
             >

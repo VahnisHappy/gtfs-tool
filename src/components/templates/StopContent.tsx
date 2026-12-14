@@ -59,7 +59,7 @@ export default function StopContent() {
                     )}
                 </div>
                 <div className="shrink-0 py-2">
-                    <h3 className="font-semibold text-ink">stop list ({stops.length})</h3>
+                    <h3 className="text-sm font-semibold text-ink">stop list ({stops.length})</h3>
                 </div>
                 <ScrollArea>
                     {stops.length === 0 ? (

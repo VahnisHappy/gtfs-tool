@@ -30,11 +30,11 @@ export default function RouteCard({ route, isSelected, onSelect }: RouteCardProp
                     <div className="flex items-baseline gap-4">
                         {isEmpty ? (
                             <span className="text-ink-muted italic">
-                                New Route (unsaved)
+                                new route (unsaved)
                             </span>
                         ) : (
                             <>
-                            <span className="font-semibold text-ink">
+                            <span className="font-medium text-ink">
                             {route.id.value}
                             </span>
                             <span className="text-ink">

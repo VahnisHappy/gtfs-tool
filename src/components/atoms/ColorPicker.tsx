@@ -49,12 +49,11 @@ export default function ColorPicker({ value, onChange, label }: ColorPickerProps
                 ref={triggerRef}
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className="flex items-center gap-3 px-3 py-1.5 border border-gray-300 rounded-md transition-colors bg-field hover:bg-panel-hover"
+                className="flex h-9 items-center gap-3 px-2 text-sm border border-gray-300 rounded-md transition-colors bg-field hover:bg-panel-hover"
             >
-                <div
-                    className="w-8 h-7 rounded-sm border border-gray-200 flex-shrink-0"
-                    style={{ backgroundColor: value }}
-                />
+                <svg aria-hidden="true" viewBox="0 0 32 24" className="h-6 w-8 shrink-0 rounded-sm border border-gray-200">
+                    <rect width="32" height="24" fill={value} />
+                </svg>
                 <span className="text-sm font-mono text-field-ink">{value.toLowerCase()}</span>
             </button>
 

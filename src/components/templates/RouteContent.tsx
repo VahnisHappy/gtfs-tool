@@ -65,7 +65,7 @@ export default function RouteContent() {
                     <ButtonAction label="new route" onClick={handleNewRoute} fullWidth />
                 </div>
                 <div className="shrink-0 py-2">
-                    <h3 className="font-semibold text-ink">route list ({routes.length})</h3>
+                    <h3 className="text-sm font-semibold text-ink">route list ({routes.length})</h3>
                 </div>
                 <ScrollArea>
                     {routes.length === 0 ? (

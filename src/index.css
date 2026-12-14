@@ -119,18 +119,21 @@
 @utility ink-panel {
   color: var(--ink-soft);
   --label-ink: var(--ink);
+  --label-muted: var(--ink-muted);
 }
 
 /* A light field or card inside a panel (white input, pop-up): dark text in both themes */
 @utility ink-field {
   color: var(--field-ink);
   --label-ink: var(--field-ink);
+  --label-muted: #4b5563;
 }
 
 /* A solid white pop-up (dropdown, picker, modal): dark text in both themes */
 @utility ink-popup {
   color: var(--popup-ink);
   --label-ink: var(--popup-ink);
+  --label-muted: #4b5563;
 }
 
 body {
@@ -165,4 +168,24 @@ select {
   width: 100%;
   border-radius: 6px;
   padding: 8px 12px;
+}
+
+/* The side panels' compact type scale (the left editor panel and the right-hand
+   panels are ink-panel): field labels 12 px medium in the muted ink; text inputs
+   and selects 36 px high (h-9) with 14 px text. Labels that only wrap a checkbox or
+   radio keep the body text. */
+.ink-panel label:not(:has(input[type="checkbox"], input[type="radio"])) {
+  margin-bottom: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  color: var(--label-muted, var(--ink-muted));
+}
+
+.ink-panel input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+.ink-panel select {
+  height: 2.25rem;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 0.875rem;
 }
