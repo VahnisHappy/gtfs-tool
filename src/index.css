@@ -31,6 +31,9 @@
   --primary: #0369a1;                 
   --primary-hover: #075985;          
   --primary-ink: #0369a1;
+  --plan-accent: #ff7a2f;
+  --plan-accent-hover: #f0691a;
+  --plan-accent-ink: #0D1B2A;
   --glass-bg-light: rgb(209 209 209 / 0.4);
   --glass-bg-dark: rgb(23 23 23 / 0.6);
   --glass-blur: 5px;
@@ -96,6 +99,9 @@
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-ink: var(--primary-ink);
+  --color-plan-accent: var(--plan-accent);
+  --color-plan-accent-hover: var(--plan-accent-hover);
+  --color-plan-accent-ink: var(--plan-accent-ink);
   --color-panel-glass: var(--panel-glass);
   --color-panel-glass-detail: var(--panel-glass-detail);
   --color-panel-glass-highlight: var(--panel-glass-highlight);

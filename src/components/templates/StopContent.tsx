@@ -7,6 +7,7 @@ import ButtonAction from "../atoms/ButtonAction";
 import StopContentDetail from "../organisms/StopContentDetail";
 import StopCard from "../molecules/StopCard";
 import ScrollArea from "../molecules/ScrollArea";
+import PlanStationsLink from "../molecules/PlanStationsLink";
 import { indexesSortedById } from "../../services/naturalSort";
 import { useStartNewStop } from "../../hooks/useStartNewStop";
 import { useUnsavedChanges } from "../../hooks/unsavedChanges";
@@ -44,13 +45,22 @@ export default function StopContent() {
             >
                 <div className="shrink-0 pb-2 border-b border-glass-rule">
                     <ButtonAction label="new stop" onClick={handleNewStop} fullWidth />
+                    {stops.length > 0 && (
+                        <div className="mt-1.5 flex justify-center">
+                            <PlanStationsLink />
+                        </div>
+                    )}
                 </div>
                 <div className="shrink-0 py-2">
                     <h3 className="font-semibold text-ink">stop list ({stops.length})</h3>
                 </div>
                 <ScrollArea>
                     {stops.length === 0 ? (
-                        <p className="text-ink-muted text-sm px-4 py-4 text-center">no stops created yet. click "new stop" to add one.</p>
+                        <div className="flex flex-col items-center gap-3 px-4 py-4 text-center">
+                            <p className="text-ink-muted text-sm">No stops created yet.</p>
+                            <ButtonAction label="new stop" onClick={handleNewStop} />
+                            <PlanStationsLink alternative arrow />
+                        </div>
                     ) : (
                         <ul className="space-y-0">
                             {/* Sorted by ID for display; each card keeps its position in the stop list */}
