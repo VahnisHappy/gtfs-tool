@@ -1,7 +1,7 @@
 import { useSelector, useDispatch } from 'react-redux';
 import RightPanel from './RightPanel';
 import type { RootState } from '../../store';
-import { clearPolygon, closePolygon, closePlanner, setStationCount, setPlannedStations, clearStationPlan, setMode, setStationPlanRoutePath, setSelectedPOIs, setCoverageReport, setPriorityCategoryIds, setAllFoundCategories, setRouteOptions, selectRouteOption, startAdjustRoute, setAdjustedRoutePath, resetAdjustRoute, acceptRoute, editRoute } from '../../store/slices/appSlice';
+import { chooseCustomArea, chooseRouteCorridor, clearPolygon, closePolygon, closePlanner, setStationCount, setPlannedStations, clearStationPlan, setMode, setStationPlanRoutePath, setSelectedPOIs, setCoverageReport, setPriorityCategoryIds, setAllFoundCategories, setRouteOptions, selectRouteOption, startAdjustRoute, setAdjustedRoutePath, resetAdjustRoute, acceptRoute, editRoute } from '../../store/slices/appSlice';
 import { MapActions, StopActions, RouteActions } from '../../store/actions';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { searchPOIs, POI_CATEGORIES } from '../../services/poiSearch';
@@ -24,6 +24,7 @@ import { errorReason, stopsApi, routesApi } from '../../services/api';
 import { PLAN_ROUTE_COLOR, planHasRoute, planRouteDefaults, planStopLabels, savePlan } from '../../services/planSave';
 import type { PlanStopLabel } from '../../services/planSave';
 import ErrorMessage from '../molecules/ErrorMessage';
+import ConfirmDialog from '../molecules/ConfirmDialog';
 import { idInUse } from '../../services/uniqueIds';
 import type { Route } from '../../types';
 import PlannerStepper from '../molecules/PlannerStepper';
@@ -221,13 +222,30 @@ export default function PolygonResultsPanel() {
         dispatch(closePlanner());
     };
 
-    const handlePickA = () => {
-        dispatch(setMode('pickA'));
+    // ── Changes to an earlier step drop the plan built on it: ask first when there is one ──
+    const [pendingDiscard, setPendingDiscard] = useState<(() => void) | null>(null);
+    const confirmDiscardPlan = (change: () => void) => {
+        if (plannedStations.length > 0) setPendingDiscard(() => change);
+        else change();
     };
 
-    const handlePickB = () => {
+    /**
+     * Step 1 boundary: the route changes (new A or B, editing, adjusting, another suggestion).
+     * The corridor is rebuilt and rescanned once the new route is accepted.
+     */
+    const handleRouteChange = (change: () => void) => confirmDiscardPlan(change);
+    /** Step 2 boundary: switch the scan area between the route corridor and a drawn area */
+    const handleScanAreaChange = (area: 'corridor' | 'custom') => confirmDiscardPlan(() => {
+        dispatch(area === 'custom' ? chooseCustomArea() : chooseRouteCorridor());
+    });
+
+    const handlePickA = () => handleRouteChange(() => {
+        dispatch(setMode('pickA'));
+    });
+
+    const handlePickB = () => handleRouteChange(() => {
         dispatch(setMode('pickB'));
-    };
+    });
 
     /** Per-category share of POIs within the walking radius of any planned station */
     const coverageFor = (stations: PlannedStation[], allCategories: string[], priorityCategories: string[]) =>
@@ -512,11 +530,11 @@ export default function PolygonResultsPanel() {
                                     adjusted={adjustedRoute}
                                     loading={routeLoading}
                                     error={routeError}
-                                    onSelect={i => dispatch(selectRouteOption(i))}
+                                    onSelect={i => handleRouteChange(() => dispatch(selectRouteOption(i)))}
                                     onAccept={() => dispatch(acceptRoute())}
-                                    onAdjust={() => dispatch(startAdjustRoute())}
-                                    onResetAdjust={() => { setRouteError(null); dispatch(resetAdjustRoute()); }}
-                                    onEdit={() => dispatch(editRoute())}
+                                    onAdjust={() => handleRouteChange(() => dispatch(startAdjustRoute()))}
+                                    onResetAdjust={() => handleRouteChange(() => { setRouteError(null); dispatch(resetAdjustRoute()); })}
+                                    onEdit={() => handleRouteChange(() => dispatch(editRoute()))}
                                     onRetry={() => setRouteRequest(n => n + 1)}
                                 />
                             )}
@@ -534,7 +552,9 @@ export default function PolygonResultsPanel() {
                         pointCount={polygonVertices.length}
                         polygonClosed={polygonClosed}
                         onDone={() => dispatch(closePolygon())}
-                        onClear={() => dispatch(clearPolygon())}
+                        onClear={() => confirmDiscardPlan(() => dispatch(clearPolygon()))}
+                        onUseCustomArea={() => handleScanAreaChange('custom')}
+                        onUseCorridor={() => handleScanAreaChange('corridor')}
                     />
                 </PlannerStep>
             )}
@@ -871,6 +891,18 @@ export default function PolygonResultsPanel() {
                         )}
                 </PlannerStep>
             </>)}
+
+            <ConfirmDialog
+                isOpen={pendingDiscard !== null}
+                title="Discard the current plan?"
+                confirmLabel="discard"
+                cancelLabel="keep plan"
+                tone="danger"
+                onConfirm={() => { const change = pendingDiscard; setPendingDiscard(null); change?.(); }}
+                onCancel={() => setPendingDiscard(null)}
+            >
+                <p>The planned stations haven't been saved. Changing the route or scan area clears them; the chosen POI categories are kept.</p>
+            </ConfirmDialog>
         </RightPanel>
     );
 }

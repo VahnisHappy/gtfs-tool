@@ -8,13 +8,6 @@ import { GLASS_FILL, GLASS_FRAME } from '../atoms/glass';
 const DISABLED_HINT = 'Available on the Stops tab';
 const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge';
 
-/**
- * "Plan stations", the primary action among the map's top-right controls
- * (orange, unlike the glass search button): opens the station planner. Only
- * on the stops tab; elsewhere it stays visible but disabled (focusable, with a
- * tooltip saying where it works). Not rendered at all in the Manual study
- * condition.
- */
 export default function PlanStationsButton() {
     const onStopsTab = useSelector((state: RootState) => state.appState.content === 'stops');
     const plannerOpen = useSelector((state: RootState) => state.appState.isPolygonPanelOpen);
@@ -42,7 +35,7 @@ export default function PlanStationsButton() {
                 <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <polygon points="12,2 22,8.5 18,21 6,21 2,8.5" strokeLinejoin="round" />
                 </svg>
-                Plan stations
+                plan stations
             </button>
         </Tooltip>
     );

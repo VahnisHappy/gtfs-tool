@@ -61,3 +61,45 @@ describe('scan area: categories', () => {
         expect(poisInCategories(pois, new Set(['school', 'health'])).map(p => p.id)).toEqual(['b', 'c']);
     });
 });
+
+describe('scan area: a changed route is scanned again', () => {
+    it('refetches POIs for the new corridor and keeps the chosen categories', async () => {
+        const { default: appSlice, acceptRoute, editRoute, openPlanner, selectRouteOption, setRouteOptions, setStationPlanRoutePath } = await import('../../store/slices/appSlice');
+        type Action = Parameters<typeof appSlice.reducer>[1];
+        const reduce = (state: ReturnType<typeof appSlice.reducer> | undefined, ...actions: Action[]) =>
+            actions.reduce((s, a) => appSlice.reducer(s, a), state ?? appSlice.reducer(undefined, { type: 'init' }));
+        const sourceOf = (s: ReturnType<typeof appSlice.reducer>) => scanSourceFor(s);
+
+        const route2 = route.map(p => ({ lat: p.lat + 0.01, lng: p.lng }));
+        const options = [{ path: route, distanceM: 2500, durationS: 300 }, { path: route2, distanceM: 2600, durationS: 320 }];
+        // The fake POI search: what each corridor contains
+        const searched: Point[][] = [];
+        const search = async (ring: Point[]) => {
+            searched.push(ring);
+            return searched.length === 1
+                ? [poi('cafe', 13.7460, 100.5330, 'food'), poi('school', 13.7470, 100.5320, 'school')]
+                : [poi('school-2', 13.7560, 100.5320, 'school'), poi('clinic', 13.7600, 100.5410, 'health'), poi('noodles', 13.7550, 100.5310, 'food')];
+        };
+        const chosen = new Set(['school', 'health']); // the user's categories
+
+        // Route 1 accepted → scanned
+        let state = reduce(undefined, openPlanner(), setRouteOptions(options), acceptRoute());
+        const first = sourceOf(state)!;
+        expect(poisInCategories(await scanPOIs(first, search), chosen).map(p => p.id)).toEqual(['school']);
+
+        // Planning re-sets the drawn path: same scan source, no refetch
+        expect(sourceOf(reduce(state, setStationPlanRoutePath([...route])))).toEqual(first);
+        expect(reduce(state, setStationPlanRoutePath([...route])).scanRoute).toBe(state.scanRoute);
+
+        // The route changes (another suggestion, accepted): a new source → refetched around route 2
+        state = reduce(state, editRoute());
+        expect(sourceOf(state)).toBeNull(); // nothing scanned while the route is being changed
+        state = reduce(state, selectRouteOption(1), acceptRoute());
+        const second = sourceOf(state)!;
+        expect(second).toEqual({ kind: 'corridor', path: route2 });
+        const pois = await scanPOIs(second, search);
+        expect(searched).toEqual([routeQueryRing(route, 700), routeQueryRing(route2, 700)]);
+        // Same categories, applied to the new POIs
+        expect(poisInCategories(pois, chosen).map(p => p.id)).toEqual(['school-2', 'clinic']);
+    });
+});
