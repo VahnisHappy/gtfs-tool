@@ -9,4 +9,4 @@
  * puts GLASS_FILL on a background layer of its own.
  */
 export const GLASS_FRAME = 'rounded-xl border border-glass-border shadow-lg';
-export const GLASS_FILL = 'bg-glass backdrop-blur-xl';
+export const GLASS_FILL = 'bg-glass backdrop-blur-2xl';

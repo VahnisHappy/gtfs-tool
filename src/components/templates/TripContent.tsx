@@ -1,59 +1,44 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../../store";
 import { openTripDetail } from "../../store/slices/appSlice";
-import EditDeleteButton from "../molecules/EditDeleteButton";
 import ButtonAction from "../atoms/ButtonAction";
 import TripContentDetail from "../organisms/TripContentDetail";
 import TripCard from "../molecules/TripCard";
-import { useDeleteTripMutation } from "../../services/gtfsApi";
+import { MapActions } from "../../store/actions";
+import { tripBounds } from "../../services/mapFocus";
+import { useUnsavedChanges } from "../../hooks/unsavedChanges";
 import ScrollArea from "../molecules/ScrollArea";
 import { indexesSortedById } from "../../services/naturalSort";
 
 export default function TripContent() {
     const trips = useSelector((state: RootState) => state.tripState.data);
-
-    const dispatch = useDispatch();
-    // const isTripDetailOpen = useSelector((state: RootState) => state.appState.isTripDetailOpen);
-    const [selectedTrip, setSelectedTrip] = useState<number | null>(null);
+    const stops = useSelector((state: RootState) => state.stopState?.data || []);
+    const isTripDetailOpen = useSelector((state: RootState) => state.appState.isTripDetailOpen);
     const selectedTripDetail = useSelector((state: RootState) => state.appState.selectedTrip);
-    const [deleteTrip] = useDeleteTripMutation();
+    const dispatch = useDispatch();
+    const { guard } = useUnsavedChanges();
     const displayOrder = useMemo(() => indexesSortedById(trips, t => t.id.value), [trips]);
-    
-    const handleNewTrip = () => {
-        setSelectedTrip(null);
+
+    // The highlighted row is the trip whose panel is open
+    const selectedTrip = isTripDetailOpen && selectedTripDetail?.mode === 'edit'
+        ? selectedTripDetail.tripIndex ?? null
+        : null;
+
+    const handleNewTrip = () => guard(() => {
         dispatch(openTripDetail({ mode: 'new' }));
-    }
+    });
 
-    const handleSelectTrip = (index: number) => {
-        const newSelection = selectedTrip === index ? null : index;
-        setSelectedTrip(newSelection);
-    }
-
-    const handleEditTrip = () => {
-        if (selectedTrip === null) return;
-        const trip = trips[selectedTrip]
-        dispatch(openTripDetail({
-            mode: 'edit',
-            ...trip,
-            tripIndex: selectedTrip
-        }))
-    }
-
-    const handleDeleteTrip = async () => {
-        if (selectedTrip === null) return;
-        
-        const trip = trips[selectedTrip];
-        if (window.confirm(`Are you sure you want to delete trip "${trip.id.value}"?`)) {
-            try {
-                await deleteTrip(trip.id.value).unwrap();
-                setSelectedTrip(null);
-            } catch (error) {
-                console.error('Failed to delete trip:', error);
-                alert('Failed to delete trip. Please try again.');
-            }
-        }
-    }
+    /** One click: select the trip, zoom the map to it and open its panel */
+    const handleOpenTrip = (index: number) => {
+        if (selectedTrip === index) return;
+        guard(() => {
+            const trip = trips[index];
+            dispatch(openTripDetail({ mode: 'edit', ...trip, tripIndex: index }));
+            const bounds = tripBounds(trip, stops);
+            if (bounds) dispatch(MapActions.setBound(bounds));
+        });
+    };
 
     return (
         <div className="flex min-h-0 w-full flex-1">
@@ -62,9 +47,8 @@ export default function TripContent() {
                     <ButtonAction label="new trip" onClick={handleNewTrip} />
                 </div>
 
-            <div className="shrink-0 py-2 flex justify-between">
+            <div className="shrink-0 py-2">
                 <h3 className="font-semibold">trip list ({trips.length})</h3>
-                <EditDeleteButton onEdit={handleEditTrip} onDelete={handleDeleteTrip} disabled={selectedTrip === null} isEditing={selectedTripDetail?.mode === 'edit'} />
             </div>
             <ScrollArea>
                     {trips.length === 0 ? (
@@ -84,7 +68,7 @@ export default function TripContent() {
                                     routeName={routeName}
                                     calendarId={calendarId}
                                     isSelected={selectedTrip === index}
-                                    onSelect={() => handleSelectTrip(index)}
+                                    onSelect={() => handleOpenTrip(index)}
                                 />
                             );
                         })}

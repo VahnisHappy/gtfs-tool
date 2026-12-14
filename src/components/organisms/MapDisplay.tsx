@@ -29,10 +29,13 @@ export default function MapDisplay(props: MapDisplayProps) {
     const [mapLoaded, setMapLoaded] = useState(false)
 
 
+    // Fit a route or trip into view, clear of the floating editor panel on the left. The map
+    // may have just narrowed (a detail panel opened), so it is resized first.
     useEffect(() => {
         const map = mapRef.current
         if (!map || !bounds) return
-        map.fitBounds(bounds)
+        map.resize()
+        map.fitBounds(bounds, { padding: { left: 360, right: 48, top: 72, bottom: 64 }, maxZoom: 16, duration: 1000 })
     }, [bounds])
 
     // Fly to location when flyTo changes
@@ -40,6 +43,7 @@ export default function MapDisplay(props: MapDisplayProps) {
         const map = mapRef.current
         if (!map || !flyTo) return
 
+        map.resize()
         map.flyTo({
             center: [flyTo.lng, flyTo.lat],
             zoom: flyTo.zoom || 16,

@@ -2,26 +2,28 @@ import { useDispatch, useSelector } from "react-redux";
 import { useMemo, useRef } from "react";
 import type { RootState } from "../../store";
 import { openStopDetail } from "../../store/slices/appSlice";
-import { StopActions, MapActions, RouteActions } from "../../store/actions";
+import { StopActions, MapActions } from "../../store/actions";
 import ButtonAction from "../atoms/ButtonAction";
 import StopContentDetail from "../organisms/StopContentDetail";
-import EditDeleteButton from "../molecules/EditDeleteButton";
 import StopCard from "../molecules/StopCard";
-import { stopsApi, ApiError, deleteConflict } from "../../services/api";
 import PolygonToolbar from "../molecules/PolygonToolbar";
 import ScrollArea from "../molecules/ScrollArea";
 import { indexesSortedById } from "../../services/naturalSort";
 import { nextFreeStopId } from "../../services/uniqueIds";
+import { useUnsavedChanges } from "../../hooks/unsavedChanges";
 
 export default function StopContent() {
     const stops = useSelector((state: RootState) => state.stopState.data);
     const selectedStopIndex = useSelector((state: RootState) => state.stopState.selectedIndex);
     const selectedStop = useSelector((state: RootState) => state.appState.selectedStop);
+    const isStopDetailOpen = useSelector((state: RootState) => state.appState.isStopDetailOpen);
     const dispatch = useDispatch();
     const stopListRef = useRef<HTMLDivElement>(null);
     const displayOrder = useMemo(() => indexesSortedById(stops, s => s.id.value), [stops]);
 
-    const handleNewStop = () => {
+    const { guard } = useUnsavedChanges();
+
+    const handleNewStop = () => guard(() => {
         dispatch(StopActions.selectStop(null));
         // Open detail panel in 'new' mode, which also sets mode to 'mark'
         dispatch(openStopDetail({
@@ -31,63 +33,18 @@ export default function StopContent() {
             lat: null,
             lng: null
         }));
-    }
+    });
 
-    const handleEditStop = () => {
-        if (selectedStopIndex === null) return;
-        const stop = stops[selectedStopIndex];
-        dispatch(openStopDetail({
-            mode: 'edit',
-            ...stop,
-            stopIndex: selectedStopIndex
-        }));
-    }
-
-    const handleDeleteStop = async () => {
-        if (selectedStopIndex === null) return;
-
-        // Confirm deletion
-        const stop = stops[selectedStopIndex];
-        if (window.confirm(`Are you sure you want to delete "stop: ${stop.name.value}"?`)) {
-            try {
-                // Delete from backend (cascades to routes)
-                const result = await stopsApi.delete(stop.id.value) as {
-                    deletedRouteIds?: string[];
-                    updatedRouteIds?: string[];
-                };
-                console.log('Stop deleted from backend successfully');
-
-                // Remove from local state: the stop, the routes the backend deleted with it
-                // (left with < 2 stops), and the stop from the other routes (by stop_id)
-                dispatch(StopActions.removeStopByIndex(selectedStopIndex));
-                dispatch(StopActions.selectStop(null));
-                dispatch(RouteActions.stopDeleted({ stopId: stop.id.value, deletedRouteIds: result.deletedRouteIds ?? [] }));
-            } catch (err) {
-                console.error('Failed to delete stop:', err);
-
-                const conflict = deleteConflict(err);
-                if (conflict) {
-                    alert(`Stop ${stop.id.value} is used by trips: ${conflict.tripIds.join(', ')}. Remove it from these trips first.`);
-                } else if (err instanceof ApiError) {
-                    alert(`Failed to delete stop: ${err.message}`);
-                } else {
-                    alert('An unexpected error occurred. Please try again.');
-                }
-            }
-        }
-    }
-
-    const handleSelectStop = (index: number) => {
-        // Toggle selection: if clicking the same stop, deselect it
-        const newSelection = selectedStopIndex === index ? null : index;
-        dispatch(StopActions.selectStop(newSelection));
-
-        // Fly to the selected stop
-        if (newSelection !== null) {
-            const stop = stops[newSelection];
+    // One click: select the stop, fly to it and open its panel (where it can be moved, edited or deleted)
+    const handleOpenStop = (index: number) => {
+        if (isStopDetailOpen && selectedStop?.mode === 'edit' && selectedStop.stopIndex === index) return;
+        guard(() => {
+            const stop = stops[index];
+            dispatch(StopActions.selectStop(index));
             dispatch(MapActions.flyToLocation({ lat: stop.lat, lng: stop.lng, zoom: 16 }));
-        }
-    }
+            dispatch(openStopDetail({ mode: 'edit', ...stop, stopIndex: index }));
+        });
+    };
 
     return ( // TODO Can search stops by name or id (searchbox)
         
@@ -100,9 +57,8 @@ export default function StopContent() {
                     <PolygonToolbar />
                     <ButtonAction label="new stop" onClick={handleNewStop} fullWidth />
                 </div>
-                <div className="shrink-0 py-2 flex justify-between">
-                    <h3 className="font-semibold">stop list ({stops.length})</h3>
-                        <EditDeleteButton onEdit={handleEditStop} onDelete={handleDeleteStop} disabled={selectedStopIndex === null} isEditing={selectedStop?.mode === 'edit'} />
+                <div className="shrink-0 py-2">
+                    <h3 className="font-semibold text-ink">stop list ({stops.length})</h3>
                 </div>
                 <ScrollArea>
                     {stops.length === 0 ? (
@@ -116,7 +72,7 @@ export default function StopContent() {
                                     stop={stops[index]}
                                     index={index}
                                     isSelected={selectedStopIndex === index}
-                                    onSelect={() => handleSelectStop(index)}
+                                    onSelect={() => handleOpenStop(index)}
                                 />
                             ))}
                         </ul>

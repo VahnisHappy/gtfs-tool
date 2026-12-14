@@ -14,10 +14,13 @@ export default function TripCard({ trip, routeName, calendarId, isSelected, onSe
     const stopCount = trip.stopTimes.length;
 
     return (
-        <li
-            onClick={onSelect}
-            className={listRowClass(isSelected)}
-        >
+        <li>
+            <button
+                type="button"
+                onClick={onSelect}
+                aria-current={isSelected ? 'true' : undefined}
+                className={listRowClass(isSelected)}
+            >
             <div className="space-y-1">
                 <div className="flex items-center justify-between">
                     {isEmpty ? (
@@ -42,6 +45,7 @@ export default function TripCard({ trip, routeName, calendarId, isSelected, onSe
                     </div>
                 )}
             </div>
+        </button>
         </li>
     );
 }

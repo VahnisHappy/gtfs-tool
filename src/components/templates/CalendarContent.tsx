@@ -2,68 +2,40 @@ import { useDispatch, useSelector } from "react-redux"
 import type { RootState } from "../../store"
 import ButtonAction from "../atoms/ButtonAction"
 import { openCalendarDetail } from "../../store/slices/appSlice"
-import { useMemo, useRef, useState } from "react"
+import { useMemo, useRef } from "react"
 import CalendarContentDetail from "../organisms/CalendarContentDetail"
-import EditDeleteButton from "../molecules/EditDeleteButton"
 import CalendarCard from "../molecules/CalendarCard"
 import ScrollArea from "../molecules/ScrollArea"
 import { indexesSortedById } from "../../services/naturalSort"
 import { CalendarActions } from "../../store/actions"
-import { calendarsApi, deleteConflict } from "../../services/api"
 import { createCalendar } from "../../factory"
+import { useUnsavedChanges } from "../../hooks/unsavedChanges"
 
 export default function CalendarContent() {
     const calendars = useSelector((state: RootState) => state.calendarState.data)
     const dispatch = useDispatch()
-    // const isCalendarDetailOpen = useSelector((state: RootState) => state.appState.isCalendarDetailOpen)
-    const [selectedCalendarIndex, setSelectedCalendarIndex] = useState<number | null>(null)
+    const isCalendarDetailOpen = useSelector((state: RootState) => state.appState.isCalendarDetailOpen)
     const selectedCalendar = useSelector((state: RootState) => state.appState.selectedCalendar)
+    // The selected calendar is the one whose panel is open
+    const selectedCalendarIndex = isCalendarDetailOpen ? selectedCalendar?.calendarIndex ?? null : null
     const calendarListRef = useRef<HTMLDivElement>(null)
     const displayOrder = useMemo(() => indexesSortedById(calendars, c => c.id.value), [calendars])
 
-    const handleNewCalendar = () => {
+    const { guard } = useUnsavedChanges()
+
+    const handleNewCalendar = () => guard(() => {
         // Add placeholder calendar to Redux
         const newCalendar = createCalendar();
         dispatch(CalendarActions.addCalendar(newCalendar));
-        // setSelectedCalendarIndex(calendars.length); // Select the new calendar
         dispatch(openCalendarDetail({ mode: 'new' }))
-    }
+    })
 
-    const handEditCalendar = () => {
-        if (selectedCalendarIndex === null) return
-        const calendar = calendars[selectedCalendarIndex]
-        dispatch(openCalendarDetail({
-            mode: 'edit',
-            ...calendar,
-            calendarIndex: selectedCalendarIndex
-        }))
-    }
-
-    const handleDeleteCalendar = async () => {
-        if (selectedCalendarIndex === null) return
-        
-        const calendar = calendars[selectedCalendarIndex]
-        if (window.confirm(`Are you sure you want to delete calendar "${calendar.id.value}"?`)) {
-            try {
-                // Delete from database (the backend removes its exception dates in the same transaction)
-                await calendarsApi.delete(calendar.id.value);
-                // Remove from Redux state
-                dispatch(CalendarActions.removeCalendar(selectedCalendarIndex));
-                setSelectedCalendarIndex(null);
-            } catch (error) {
-                console.error('Failed to delete calendar:', error);
-                const conflict = deleteConflict(error);
-                alert(conflict
-                    ? `Calendar ${calendar.id.value} is used by trips: ${conflict.tripIds.join(', ')}. Remove it from these trips first.`
-                    : 'Failed to delete calendar from database');
-            }
-        }
-    }
-
-    const handleSelectCalendar = (index: number) => {
-        // Toggle selection: if clicking the same calendar, deselect it
-        const newSelection = selectedCalendarIndex === index ? null : index;
-        setSelectedCalendarIndex(newSelection);
+    // One click: select the calendar and open its panel (calendars have no place on the map)
+    const handleOpenCalendar = (index: number) => {
+        if (isCalendarDetailOpen && selectedCalendar?.mode === 'edit' && selectedCalendar.calendarIndex === index) return
+        guard(() => {
+            dispatch(openCalendarDetail({ mode: 'edit', ...calendars[index], calendarIndex: index }))
+        })
     }
 
     return (
@@ -76,9 +48,8 @@ export default function CalendarContent() {
                     <div className="flex shrink-0 items-center gap-2 justify-end pb-2 border-b border-glass-rule">
                         <ButtonAction label="new schedule" onClick={handleNewCalendar} />
                     </div>
-                <div className="shrink-0 py-2 flex justify-between">
-                    <h3 className="font-semibold">calendar list ({calendars.length})</h3>
-                    <EditDeleteButton onEdit={handEditCalendar} onDelete={handleDeleteCalendar} disabled={selectedCalendarIndex === null} isEditing={selectedCalendar?.mode === 'edit'} />
+                <div className="shrink-0 py-2">
+                    <h3 className="font-semibold text-ink">calendar list ({calendars.length})</h3>
                 </div>
                 <ScrollArea>
                         {calendars.length === 0 ? (
@@ -91,7 +62,7 @@ export default function CalendarContent() {
                                         key={index}
                                         calendar={calendars[index]}
                                         isSelected={selectedCalendarIndex === index}
-                                        onSelect={() => handleSelectCalendar(index)}
+                                        onSelect={() => handleOpenCalendar(index)}
                                     />
                                 ))}
                             </ul>

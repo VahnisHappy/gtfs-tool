@@ -13,6 +13,10 @@ import CancelSaveButton from "../molecules/CancelSaveButton";
 import FormInput from "../molecules/FormInput";
 import FormSelectInput from "../molecules/FormSelectInput";
 import FormColorPicker from "../molecules/FormColorPicker";
+import DeleteDialog from "./DeleteDialog";
+import { useDeleteFlow } from "../../hooks/useDeleteFlow";
+import { useGuardedPanel } from "../../hooks/unsavedChanges";
+import { routeDeleteImpact } from "../../services/deleteImpact";
 
 interface RouteFormData {
     route_id: string;
@@ -37,9 +41,10 @@ export default function RouteContentDetail() {
     const selectedRoute = useSelector((state: RootState) => state.appState.selectedRoute);
     const routes = useSelector((state: RootState) => state.routeState.data);
 
+    const trips = useSelector((state: RootState) => state.tripState.data);
+
     // Find the route currently being edited
     const editingRoute = routes.find(r => r.edit);
-    const editingRouteRef = useRef(editingRoute);
     const isInitialMount = useRef(true);
 
     const methods = useForm<RouteFormData>({
@@ -66,44 +71,65 @@ export default function RouteContentDetail() {
         }
     }, [watchedColor, dispatch]);
 
+    // Reset the form each time the panel opens for a route (new or existing), and only then
+    const formKey = isOpen && selectedRoute ? `${selectedRoute.mode}:${selectedRoute.routeIndex ?? ''}:${editingRoute?.id.value ?? ''}` : null;
+    const lastFormKey = useRef<string | null>(null);
     useEffect(() => {
-        if (editingRoute) {
-            // Track if this is a new route being edited
-            const isNewRoute = editingRouteRef.current?.id.value !== editingRoute.id.value;
-            editingRouteRef.current = editingRoute;
+        if (formKey === lastFormKey.current) return;
+        lastFormKey.current = formKey;
+        if (!formKey || !editingRoute) return;
+        isInitialMount.current = true;
+        reset({
+            route_id: editingRoute.id.value,
+            route_short_name: editingRoute.name.value,
+            route_type: editingRoute.routeType,
+            route_color: editingRoute.color || '#00a8e8',
+        });
+        // Allow color sync after the form has loaded
+        setTimeout(() => {
+            isInitialMount.current = false;
+        }, 100);
+    }, [formKey, editingRoute, reset]);
 
-            if (isNewRoute || isInitialMount.current) {
-                reset({
-                    route_id: editingRoute.id.value,
-                    route_short_name: editingRoute.name.value,
-                    route_type: editingRoute.routeType,
-                    route_color: editingRoute.color,
-                });
-                // Allow color sync after initial mount
-                setTimeout(() => {
-                    isInitialMount.current = false;
-                }, 100);
+    // Unsaved changes: the form, or the stops added/removed/reordered on the map or in the list
+    const originalStopIds = selectedRoute?.stopIds ?? [];
+    const stopsChanged = JSON.stringify(editingRoute?.stopIds ?? []) !== JSON.stringify(originalStopIds);
+    const isDirty = methods.formState.isDirty || stopsChanged;
+
+    /** Close and drop the changes: remove an unsaved new route, restore an edited one as it was opened */
+    const discard = () => {
+        if (selectedRoute?.routeIndex !== undefined) {
+            if (selectedRoute.mode === 'new') {
+                dispatch(RouteActions.removeRoute(selectedRoute.routeIndex));
+            } else {
+                const r = selectedRoute;
+                dispatch(RouteActions.updateRoute({
+                    index: r.routeIndex!,
+                    route: {
+                        id: r.id, name: r.name, routeType: r.routeType, color: r.color,
+                        stopIds: r.stopIds, path: r.path, variants: r.variants, edit: false, isNew: false,
+                    },
+                }));
             }
-        } else if (selectedRoute?.mode === 'new') {
-            reset({
-                route_id: '',
-                route_short_name: '',
-                route_type: 3,
-                route_color: '#00a8e8'
-            });
-            setTimeout(() => {
-                isInitialMount.current = false;
-            }, 100);
         }
-    }, [editingRoute?.id.value, selectedRoute, reset]);
-
-    const handleClose = () => {
-        if (selectedRoute?.mode === 'new' && selectedRoute.routeIndex !== undefined) {
-            dispatch(RouteActions.removeRoute(selectedRoute.routeIndex));
-        }
+        dispatch(RouteActions.cancelEditingRoute());
         dispatch(closeRouteDetail());
     };
 
+    const routeId = selectedRoute?.mode === 'edit' ? selectedRoute.id.value : '';
+    const requestClose = useGuardedPanel({ isOpen: !!isOpen, isDirty, label: routeId ? `route ${routeId}` : 'the new route', discard });
+
+    const deletion = useDeleteFlow({
+        impact: () => routeDeleteImpact(routeId, trips),
+        remove: () => routesApi.delete(routeId),
+        onDeleted: () => {
+            const index = routes.findIndex(r => r.id.value === routeId);
+            if (index >= 0) dispatch(RouteActions.removeRoute(index));
+            dispatch(RouteActions.cancelEditingRoute());
+            dispatch(closeRouteDetail());
+        },
+    });
+    const routeLabel = `route ${routeId}${selectedRoute?.name.value ? ` (${selectedRoute.name.value})` : ''}`;
 
     const onSubmit = async (data: RouteFormData) => {
         if (!editingRoute) return;
@@ -189,23 +215,25 @@ export default function RouteContentDetail() {
 
     return (
         <aside
+            aria-labelledby="route-panel-title"
             className={`fixed right-0 top-0 h-screen w-[350px] shadow-xl z-50 bg-[#F5F7F9] ${isOpen ? 'translate-x-0' : 'translate-x-full'
                 }`}
         >
             <div className="flex flex-col h-full">
                 <div className="flex justify-between items-center p-4">
-                    <h3 className="text-xl font-semibold">
+                    <h3 id="route-panel-title" className="text-xl font-semibold">
                         {selectedRoute?.mode === 'new'
                             ? (watchedName || `new route`)
                             : `${watchedName} (edit)`
                         }
                     </h3>
                     <button
-                        onClick={handleClose}
-                        className="text-gray-400 hover:text-gray-600 text-md absolute right-4 top-4"
+                        onClick={requestClose}
+                        aria-label="Close route panel"
+                        className="rounded text-gray-400 hover:text-gray-600 text-md absolute right-4 top-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
                         type="button"
                     >
-                       <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="#000000" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
+                       <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="#000000" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
                     </button>
                 </div>
 
@@ -238,14 +266,17 @@ export default function RouteContentDetail() {
 
                         {editingRoute && (
                             <CancelSaveButton
-                                onCancel={handleClose}
+                                onCancel={requestClose}
                                 onSave={handleSubmit(onSubmit)}
                                 disabled={false} // Use RHF's loading state
+                                onDelete={selectedRoute?.mode === 'edit' ? deletion.open : undefined}
+                                deleteLabel={`delete ${routeLabel}`}
                             />
                         )}
                     </form>
                 </FormProvider>
             </div>
+            <DeleteDialog itemLabel={routeLabel} state={deletion.state} onConfirm={deletion.confirm} onCancel={deletion.cancel} />
         </aside>
     );
 }

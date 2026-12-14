@@ -44,11 +44,12 @@ export default function StopMarker({ stop, isSelected = false, isDraggable = fal
                 onClick={() => onClick?.(stop)}
             >
                 <div style={{
-                    width: isSelected ? '28px' : '20px',
-                    height: isSelected ? '28px' : '20px',
+                    width: isSelected ? '13px' : '9px',
+                    height: isSelected ? '13px' : '9px',
                     backgroundColor: isSelected ? '#2FA6FF' : 'red',
+                    border: isSelected ? '1.5px solid gray' : 'none',
                     borderRadius: '50%',
-                    border: isDraggable ? '3px solid white' : 'none',
+                    // border: isDraggable ? '3px solid white' : 'none',
                     cursor: isDraggable ? 'grab' : 'pointer',
                     boxShadow: isDraggable ? '0 0 8px rgba(47, 166, 255, 0.5)' : 'none',
                     transition: 'all 0.2s ease'
@@ -78,7 +79,7 @@ export default function StopMarker({ stop, isSelected = false, isDraggable = fal
                         transition: 'background 0.2s ease',
                     }}>
                         <div style={{ fontWeight: 600, marginBottom: '2px', fontSize: '10px', opacity: 0.8 }}>
-                            {isDragging ? '📍 Dragging...' : '✓ New position'}
+                            {isDragging ? 'Dragging...' : 'New position'}
                         </div>
                         <div>Lat: {dragCoords.lat.toFixed(6)}</div>
                         <div>Lng: {dragCoords.lng.toFixed(6)}</div>

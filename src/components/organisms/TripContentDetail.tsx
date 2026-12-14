@@ -2,17 +2,20 @@ import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../../store";
 import { closeTripDetail } from "../../store/slices/appSlice";
 import tripSlice from "../../store/slices/tripSlice";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import FormSelectInput from "../molecules/FormSelectInput";
 import CancelSaveButton from "../molecules/CancelSaveButton";
 import TripStopSequence from "../molecules/TripStopSequence";
 import TripOptional from "../molecules/TripOptional";
 import { useForm, Controller, FormProvider } from "react-hook-form";
 import type { Trip, StopTime, Time } from "../../types";
-import { useAddTripMutation, useUpdateTripMutation } from "../../services/gtfsApi";
+import { useAddTripMutation, useDeleteTripMutation, useUpdateTripMutation } from "../../services/gtfsApi";
 import FormInput from "../molecules/FormInput";
 import { routeStopSequence, tripStopTimesPayload } from "../../services/tripStopTimes";
 import { ID_LOCKED_HINT } from "../../services/uniqueIds";
+import DeleteDialog from "./DeleteDialog";
+import { useDeleteFlow } from "../../hooks/useDeleteFlow";
+import { useGuardedPanel } from "../../hooks/unsavedChanges";
 
 interface StopTimeData {
     arrivalTime: string;
@@ -41,6 +44,20 @@ interface TripFormData {
     bikesAllowed: string;
 }
 
+const EMPTY_TRIP_FORM: TripFormData = {
+    routeId: '',
+    serviceId: '',
+    tripId: '',
+    tripName: '',
+    stopSequence: [],
+    headsign: '',
+    shortName: '',
+    direction: '',
+    blockId: '',
+    wheelchairAccessible: '',
+    bikesAllowed: ''
+};
+
 export default function TripContentDetail() {
     const isOpen = useSelector((state: RootState) => state.appState.isTripDetailOpen);
     const selectedTrip = useSelector((state: RootState) => state.appState.selectedTrip);
@@ -51,6 +68,7 @@ export default function TripContentDetail() {
     const routes = useSelector((state: RootState) => state.routeState.data);
     const calendars = useSelector((state: RootState) => state.calendarState.data);
     const stops = useSelector((state: RootState) => state.stopState?.data || []);
+    const trips = useSelector((state: RootState) => state.tripState.data);
     
     const isEditMode = selectedTrip?.mode === 'edit';
     
@@ -58,21 +76,7 @@ export default function TripContentDetail() {
     const routeOptions = routes.filter(r => r.id.value).map(r => ({ value: r.id.value, label: r.id.value }));
     const serviceOptions = calendars.filter(c => c.id.value).map(c => ({ value: c.id.value, label: c.id.value }));
 
-    const methods = useForm<TripFormData>({
-        defaultValues: {
-            routeId: '',
-            serviceId: '',
-            tripId: '',
-            tripName: '',
-            stopSequence: [],
-            headsign: '',
-            shortName: '',
-            direction: '',
-            blockId: '',
-            wheelchairAccessible: '',
-            bikesAllowed: ''
-        }
-    });
+    const methods = useForm<TripFormData>({ defaultValues: EMPTY_TRIP_FORM });
 
     const { control, handleSubmit, watch, setValue, reset } = methods;
 
@@ -104,21 +108,21 @@ export default function TripContentDetail() {
         return `${h}:${m}:${s}`;
     };
 
-    // Populate form with selected trip data when in edit mode
+    // Load the selected trip into the form once each time its panel opens (as the form's
+    // starting values, so an unchanged trip is not "dirty")
+    const formKey = isOpen && selectedTrip ? `${selectedTrip.mode}:${selectedTrip.tripIndex ?? ''}:${selectedTrip.id?.value ?? ''}` : null;
+    const lastFormKey = useRef<string | null>(null);
     useEffect(() => {
+        if (formKey === lastFormKey.current) return;
+        lastFormKey.current = formKey;
         if (isOpen && isEditMode && selectedTrip) {
-            // Set basic fields from Trip type
-            setValue('tripId', selectedTrip.id?.value || '');
-            setValue('tripName', selectedTrip.id?.value || ''); // Use trip ID as name since tripName doesn't exist
-            setValue('routeId', selectedTrip.routeId ?? '');
-            setValue('serviceId', selectedTrip.serviceId ?? '');
-            
             // Optional fields are not stored in Trip type, so we leave them empty for edit
             // They would need to be fetched from the backend if we want to populate them
+            let sequence: StopSequenceItem[] = [];
 
             // Build stop sequence from trip's stopTimes
             if (selectedTrip.stopTimes && selectedTrip.stopTimes.length > 0) {
-                const sequence: StopSequenceItem[] = selectedTrip.stopTimes.map((st: StopTime) => {
+                sequence = selectedTrip.stopTimes.map((st: StopTime) => {
                     const stop = stops.find(s => s.id.value === st.stopId);
                     return {
                         stopId: st.stopId,
@@ -129,14 +133,40 @@ export default function TripContentDetail() {
                         }
                     };
                 });
-                setValue('stopSequence', sequence);
             }
+            reset({
+                ...EMPTY_TRIP_FORM,
+                tripId: selectedTrip.id?.value || '',
+                tripName: selectedTrip.id?.value || '', // Use trip ID as name since tripName doesn't exist
+                routeId: selectedTrip.routeId ?? '',
+                serviceId: selectedTrip.serviceId ?? '',
+                stopSequence: sequence,
+            });
         }
-    }, [isOpen, isEditMode, selectedTrip, stops, setValue]);
+    }, [formKey, isOpen, isEditMode, selectedTrip, stops, reset]);
 
-    const handleClose = () => {
+    /** Close and drop the changes (nothing is stored before saving) */
+    const discard = () => {
         dispatch(closeTripDetail());
     };
+
+    const tripId = isEditMode ? selectedTrip?.id?.value ?? '' : '';
+    const requestClose = useGuardedPanel({
+        isOpen: !!isOpen, isDirty: methods.formState.isDirty, label: tripId ? `trip ${tripId}` : 'the new trip', discard,
+    });
+
+    const [deleteTrip] = useDeleteTripMutation();
+    const deletion = useDeleteFlow({
+        // Nothing refers to a trip: its stop_times go with it
+        impact: () => ({ blockingTrips: [], routesUpdated: [], routesDeleted: [] }),
+        remove: () => deleteTrip(tripId).unwrap(),
+        onDeleted: () => {
+            const index = trips.findIndex(t => t.id.value === tripId);
+            if (index >= 0) dispatch(tripSlice.actions.removeTrip(index));
+            dispatch(closeTripDetail());
+        },
+    });
+    const tripLabel = `trip ${tripId}`;
 
     // Parse time string (HH:MM:SS) to Time object
     const parseTimeString = (timeStr: string): Time | null => {
@@ -244,21 +274,23 @@ export default function TripContentDetail() {
 
     return (
         <aside
+            aria-labelledby="trip-panel-title"
             className={`fixed right-0 top-0 h-screen w-[350px] shadow-xl z-50 bg-[#F5F7F9] ${isOpen ? 'translate-x-0' : 'translate-x-full'
                 }`}
         >
             <FormProvider {...methods}>
                 <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col h-full">
                 <div className="flex justify-between items-center p-4">
-                    <h3 className="text-xl font-semibold">
+                    <h3 id="trip-panel-title" className="text-xl font-semibold">
                         {isEditMode ? (watch('tripId') || 'edit trip') : (watch('tripName') || 'new trip')}
                     </h3>
                     <button
-                        onClick={handleClose}
-                        className="text-gray-400 hover:text-gray-600 text-md absolute right-4 top-4"
+                        onClick={requestClose}
+                        aria-label="Close trip panel"
+                        className="rounded text-gray-400 hover:text-gray-600 text-md absolute right-4 top-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
                         type="button"
                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="#000000" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
+                        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="#000000" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
                     </button>
                 </div>
 
@@ -309,9 +341,15 @@ export default function TripContentDetail() {
 
                 </div>
 
-                <CancelSaveButton onCancel={handleClose} onSave={handleSubmit(onSubmit)} />
+                <CancelSaveButton
+                    onCancel={requestClose}
+                    onSave={handleSubmit(onSubmit)}
+                    onDelete={isEditMode ? deletion.open : undefined}
+                    deleteLabel={`delete ${tripLabel}`}
+                />
             </form>
             </FormProvider>
+            <DeleteDialog itemLabel={tripLabel} state={deletion.state} onConfirm={deletion.confirm} onCancel={deletion.cancel} />
         </aside>
     );
 }

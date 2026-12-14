@@ -13,11 +13,11 @@
 :root {
   --glass: rgb(255 255 255 / 0.8);
   --glass-border: rgb(255 255 255 / 0.6);
-  --glass-rule: #d1d5db;               /* section rules (gray-300) */
-  --glass-divider: rgb(0 0 0 / 0.05);  /* list row dividers */
-  --glass-hover: rgb(255 255 255 / 0.5);
+  --glass-rule: #d1d5db;               
+  --glass-divider: rgb(0 0 0 / 0.05);
+  --glass-hover: #e9ecef;
   --glass-scrollbar: rgb(0 0 0 / 0.25);
-  --ink: #111827;                      /* gray-900 */
+  --ink: #0D1B2A;                      /* gray-900 */
   --ink-soft: #374151;                 /* gray-700 */
   --ink-muted: #4b5563;                /* gray-600 */
   --accent: #b6ebff;                   /* active tab, selected row */
@@ -26,16 +26,16 @@
 }
 
 .dark {
-  --glass: rgb(17 24 39 / 0.8);        /* gray-900 */
+  --glass:#0b090a;
   --glass-border: rgb(255 255 255 / 0.1);
   --glass-rule: rgb(255 255 255 / 0.15);
   --glass-divider: rgb(255 255 255 / 0.08);
-  --glass-hover: rgb(255 255 255 / 0.08);
+  --glass-hover: rgb(255 255 255 / 0.08); 
   --glass-scrollbar: rgb(255 255 255 / 0.3);
   --ink: #f9fafb;                      /* gray-50 */
   --ink-soft: #e5e7eb;                 /* gray-200 */
   --ink-muted: #d1d5db;                /* gray-300 */
-  --accent: #0c4a6e;                   /* sky-900 */
+  --accent: #161a1d;                    /* sky-900 */
   --accent-ink: #e0f2fe;               /* sky-100 */
   --accent-edge: #38bdf8;              /* sky-400 */
 }

@@ -16,10 +16,13 @@ export default function StopCard({ stop, isSelected, onSelect }: StopCardProps) 
     const isEmpty = !stop.id.value && !stop.name.value;
     
     return (
-        <li
-            onClick={onSelect}
-            className={listRowClass(isSelected)}
-        >
+        <li>
+            <button
+                type="button"
+                onClick={onSelect}
+                aria-current={isSelected ? 'true' : undefined}
+                className={listRowClass(isSelected)}
+            >
             <div className="flex items-center gap-4">
                 <div className="flex-1">
                     <div className="flex items-baseline gap-4">
@@ -41,6 +44,7 @@ export default function StopCard({ stop, isSelected, onSelect }: StopCardProps) 
                     </div>
                 </div>
             </div>
+        </button>
         </li>
     );
 };

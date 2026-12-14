@@ -13,6 +13,10 @@ import { roundCoord } from '../../factory';
 import { FormProvider, useForm } from 'react-hook-form';
 import FormInput from '../molecules/FormInput';
 import FormNumberInput from '../molecules/FormNumberInput';
+import DeleteDialog from './DeleteDialog';
+import { useDeleteFlow } from '../../hooks/useDeleteFlow';
+import { useGuardedPanel } from '../../hooks/unsavedChanges';
+import { stopDeleteImpact } from '../../services/deleteImpact';
 
 interface StopFormData {
   stop_id: string,
@@ -38,6 +42,8 @@ export default function StopContentDetail() {
   const isOpen = useSelector((state: RootState) => state.appState.isStopDetailOpen);
   const selectedStop = useSelector((state: RootState) => state.appState.selectedStop);
   const stops = useSelector((state: RootState) => state.stopState.data);
+  const routes = useSelector((state: RootState) => state.routeState.data);
+  const trips = useSelector((state: RootState) => state.tripState.data);
 
   const methods = useForm<StopFormData>({
     defaultValues: {
@@ -49,6 +55,9 @@ export default function StopContentDetail() {
   });
 
   const { handleSubmit, reset, watch, setValue } = methods;
+  const { isDirty } = methods.formState;
+  /** Where the opened stop was, to put it back if the panel is discarded after a drag */
+  const original = useRef<{ index: number, lat: number, lng: number } | null>(null);
 
   const watchedName = watch("stop_name");
 
@@ -68,6 +77,9 @@ export default function StopContentDetail() {
     lastFormKey.current = formKey;
     if (selectedStop) {
       if (selectedStop.mode === 'edit') {
+        original.current = selectedStop.stopIndex !== undefined
+          ? { index: selectedStop.stopIndex, lat: selectedStop.lat, lng: selectedStop.lng }
+          : null;
         reset({
           stop_id: selectedStop.id.value,
           stop_name: selectedStop.name.value,
@@ -96,8 +108,9 @@ export default function StopContentDetail() {
       typeof selectedStop.lat === 'number' &&
       typeof selectedStop.lng === 'number'
     ) {
-      setValue('stop_lat', roundCoord(selectedStop.lat));
-      setValue('stop_lon', roundCoord(selectedStop.lng));
+      // Moving the marker is a change: it makes the form dirty unless it is back where it was
+      setValue('stop_lat', roundCoord(selectedStop.lat), { shouldDirty: true });
+      setValue('stop_lon', roundCoord(selectedStop.lng), { shouldDirty: true });
     }
   }, [selectedStop?.lat, selectedStop?.lng, setValue]);
 
@@ -175,30 +188,54 @@ export default function StopContentDetail() {
     }
   };
 
-  const handleCancel = () => {
-    // If it's a new stop that hasn't been saved, remove the placeholder (and any route's use of it)
+  /** Close and drop the changes: remove an unsaved new stop, put a dragged stop back */
+  const discard = () => {
     if (selectedStop?.mode === 'new' && selectedStop.stopIndex !== undefined) {
       dispatch(StopActions.removeStopByIndex(selectedStop.stopIndex));
       if (selectedStop.id?.value) dispatch(RouteActions.stopDeleted({ stopId: selectedStop.id.value, deletedRouteIds: [] }));
+    } else if (selectedStop?.mode === 'edit' && original.current && stops[original.current.index]) {
+      dispatch(StopActions.setCoordinates(original.current));
     }
+    dispatch(StopActions.selectStop(null));
     dispatch(closeStopDetail());
   };
 
+  const stopId = selectedStop?.id?.value ?? '';
+  const requestClose = useGuardedPanel({ isOpen, isDirty, label: `stop ${stopId || '(new)'}`, discard });
+
+  const deletion = useDeleteFlow({
+    impact: () => stopDeleteImpact(stopId, routes, trips),
+    remove: () => stopsApi.delete(stopId) as Promise<{ deletedRouteIds?: string[] }>,
+    onDeleted: result => {
+      const index = stops.findIndex(s => s.id.value === stopId);
+      if (index >= 0) dispatch(StopActions.removeStopByIndex(index));
+      dispatch(StopActions.selectStop(null));
+      // Routes left with < 2 stops were deleted with it; the others no longer serve it
+      dispatch(RouteActions.stopDeleted({ stopId, deletedRouteIds: result.deletedRouteIds ?? [] }));
+      dispatch(closeStopDetail());
+    },
+  });
+  const stopLabel = `stop ${stopId}${selectedStop?.name.value ? ` (${selectedStop.name.value})` : ''}`;
+
   return (
-    <aside className={`fixed right-0 top-0 h-screen w-[350px] shadow-xl z-50 bg-[#F5F7F9] ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+    <aside
+      aria-labelledby="stop-panel-title"
+      className={`fixed right-0 top-0 h-screen w-[350px] shadow-xl z-50 bg-[#F5F7F9] ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
+    >
 
       <FormProvider {...methods}>
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col h-full">
           <div className="flex justify-between items-center p-4">
-            <h3 className="text-xl font-semibold">
+            <h3 id="stop-panel-title" className="text-xl font-semibold">
               {selectedStop?.mode === 'new' ? (watchedName || 'new stop') : (watchedName || 'edit Stop')}
             </h3>
             <button
-              onClick={handleCancel}
-              className="text-gray-400 hover:text-gray-600 text-md absolute right-4 top-4"
+              onClick={requestClose}
+              aria-label="Close stop panel"
+              className="rounded text-gray-400 hover:text-gray-600 text-md absolute right-4 top-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
               type="button"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="#000000" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
+              <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="#000000" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
             </button>
           </div>
           <div className="flex-1 overflow-y-auto p-4 space-y-4 mb-5">
@@ -236,12 +273,15 @@ export default function StopContentDetail() {
           <ErrorMessage message={saveError} className="mx-4" />
 
           <CancelSaveButton
-            onCancel={handleCancel}
+            onCancel={requestClose}
             onSave={handleSubmit(onSubmit)}
             disabled={false}
+            onDelete={selectedStop?.mode === 'edit' ? deletion.open : undefined}
+            deleteLabel={`delete ${stopLabel}`}
           />
         </form>
       </FormProvider>
+      <DeleteDialog itemLabel={stopLabel} state={deletion.state} onConfirm={deletion.confirm} onCancel={deletion.cancel} />
     </aside>
   );
 }

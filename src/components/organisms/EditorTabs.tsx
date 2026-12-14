@@ -5,6 +5,7 @@ import type { Content } from "../../types";
 import { setContent } from "../../store/slices/appSlice";
 import TopTabBar from "../molecules/TopTabBar";
 import type { TopTab } from "../molecules/TopTabBar";
+import { useUnsavedChanges } from "../../hooks/unsavedChanges";
 import { EDITOR_TABPANEL_ID, EDITOR_TAB_ID_PREFIX } from "./editorTabIds";
 
 const EDITOR_TABS: readonly TopTab<Content>[] = [
@@ -21,9 +22,15 @@ export default function EditorTabs() {
     const navigate = useNavigate();
     const content = useSelector((state: RootState) => state.appState.content);
 
+    const { guard } = useUnsavedChanges();
+
+    // Leaving the tab closes its panel, so ask first if it has unsaved changes
     const handleChange = (tab: Content) => {
-        navigate(tab === "project" ? "/" : "/app");
-        dispatch(setContent(tab));
+        if (tab === content) return;
+        guard(() => {
+            navigate(tab === "project" ? "/" : "/app");
+            dispatch(setContent(tab));
+        });
     };
 
     return (

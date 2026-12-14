@@ -1,43 +1,100 @@
-import type { ReactNode } from 'react';
+import { useEffect, useId, useRef } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 export type ModalProps = {
   isOpen: boolean;
   onClose: () => void;
   children: ReactNode;
   title?: string;
+  /** Classes of the dialog box (default: the white card used by the project form) */
+  panelClassName?: string;
+  /** Classes of the title (default: large bold) */
+  titleClassName?: string;
 };
 
-export default function Modal({ isOpen, onClose, children, title }: ModalProps) {
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * A modal dialog, rendered at the page root (a portal: an ancestor with a
+ * transform or translate would otherwise trap a fixed overlay inside it).
+ * Escape closes it; focus moves into it (an element marked data-autofocus,
+ * else the first focusable one), stays inside while it is open, and returns
+ * to where it was when it closes.
+ */
+export default function Modal({
+  isOpen, onClose, children, title,
+  panelClassName = 'bg-white rounded-lg shadow-xl max-w-2xl',
+  titleClassName = 'text-2xl font-bold',
+}: ModalProps) {
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const panel = panelRef.current;
+    const target = panel?.querySelector<HTMLElement>('[data-autofocus]') ?? panel?.querySelector<HTMLElement>(FOCUSABLE);
+    target?.focus();
+    return () => previous?.focus();
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      onClose();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    // Keep Tab / Shift+Tab inside the dialog
+    const focusables = [...(panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
+  return createPortal(
+    <div className="fixed inset-0 z-[2000] flex items-center justify-center" onKeyDown={handleKeyDown}>
       {/* Backdrop */}
-      <div 
-        className="absolute inset-0 backdrop-blur-none backdrop-invert backdrop-opacity-10 backdrop-brightness-150" 
-        onClick={onClose}
-      />
-      
-      {/* Modal Content */}
-      <div className="relative bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-        {/* Header */}
+      <div className="absolute inset-0 bg-black/30" aria-hidden="true" onClick={onClose} />
+
+      {/* Dialog */}
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        className={`relative w-full mx-4 max-h-[90vh] overflow-y-auto ${panelClassName}`}
+      >
         {title && (
-          <div className="flex items-center justify-between p-6 border-b">
-            <h2 className="text-2xl font-bold">{title}</h2>
+          <div className="flex items-center justify-between p-6 border-b border-black/10">
+            <h2 id={titleId} className={titleClassName}>{title}</h2>
             <button
+              type="button"
               onClick={onClose}
-              className="text-gray-400 hover:text-gray-600 text-2xl font-bold"
+              aria-label="Close"
+              className="rounded p-1 text-gray-500 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="#000000" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
             </button>
           </div>
         )}
-        
+
         {/* Body */}
         <div className="p-6">
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

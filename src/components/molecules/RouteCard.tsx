@@ -18,10 +18,13 @@ export default function RouteCard({ route, isSelected, onSelect }: RouteCardProp
         // <div>
         //     <li key={route.id.value}>{route.name.value}</li>
         // </div>
-        <li 
-            onClick={onSelect}
-            className={listRowClass(isSelected)}
-        >
+        <li>
+            <button
+                type="button"
+                onClick={onSelect}
+                aria-current={isSelected ? 'true' : undefined}
+                className={listRowClass(isSelected)}
+            >
             <div className="flex items-center gap-4">
                 <div className="flex-1">
                     <div className="flex items-baseline gap-4">
@@ -45,6 +48,7 @@ export default function RouteCard({ route, isSelected, onSelect }: RouteCardProp
                 </div>
             </div>
 
+        </button>
         </li>
     )
 }

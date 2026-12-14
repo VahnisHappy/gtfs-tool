@@ -13,10 +13,13 @@ const dayColorClasses = ['bg-[#ef4444]', 'bg-[#ffe100]', 'bg-[#ec4899]', 'bg-[#2
 
 export default function CalendarCard({ calendar, isSelected, onSelect }: CalendarCardProps) {
     return (
-        <li
-            onClick={onSelect}
-            className={listRowClass(isSelected)}
-        >
+        <li>
+            <button
+                type="button"
+                onClick={onSelect}
+                aria-current={isSelected ? 'true' : undefined}
+                className={listRowClass(isSelected)}
+            >
             <div className="space-y-1">
                 <div className="flex items-center justify-between">
                     <span className="font-semibold text-ink">
@@ -38,6 +41,7 @@ export default function CalendarCard({ calendar, isSelected, onSelect }: Calenda
                     ))}
                 </div>
             </div>
+        </button>
         </li>
     );
 }

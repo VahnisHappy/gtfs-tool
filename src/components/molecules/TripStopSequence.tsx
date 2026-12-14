@@ -55,7 +55,7 @@ export default function TripStopSequence() {
             }
             return stop;
         });
-        setValue('stopSequence', updatedSequence);
+        setValue('stopSequence', updatedSequence, { shouldDirty: true });
         setCalculatedTimesKey(prev => prev + 1);
     };
 
@@ -73,7 +73,7 @@ export default function TripStopSequence() {
             }
             return stop;
         });
-        setValue('stopSequence', updatedSequence);
+        setValue('stopSequence', updatedSequence, { shouldDirty: true });
     };
 
     return (

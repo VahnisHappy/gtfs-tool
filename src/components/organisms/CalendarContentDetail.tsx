@@ -13,6 +13,10 @@ import ExceptionSection from "../molecules/ExceptionSection";
 import { calendarsApi, calendarDatesApi, errorReason } from "../../services/api";
 import ErrorMessage from "../molecules/ErrorMessage";
 import { ID_LOCKED_HINT, idInUse } from "../../services/uniqueIds";
+import DeleteDialog from "./DeleteDialog";
+import { useDeleteFlow } from "../../hooks/useDeleteFlow";
+import { useGuardedPanel } from "../../hooks/unsavedChanges";
+import { calendarDeleteImpact } from "../../services/deleteImpact";
 
 interface CalendarFormData {
     service_id: string;
@@ -32,6 +36,7 @@ export default function CalendarContentDetail() {
     const isOpen = useSelector((state: RootState) => state.appState.isCalendarDetailOpen)
     const selectedCalendar = useSelector((state: RootState) => state.appState.selectedCalendar)
     const calendars = useSelector((state: RootState) => state.calendarState.data)
+    const trips = useSelector((state: RootState) => state.tripState.data)
     const [exceptions, setExceptions] = useState<ExceptionDate[]>([])
     const [saveError, setSaveError] = useState<string | null>(null)
     // An error belongs to the calendar it was shown for
@@ -101,13 +106,31 @@ export default function CalendarContentDetail() {
         }
     }, [selectedCalendar, reset]);
 
-    const handleCancel = () => {
-        // If it's a new calendar that hasn't been saved, remove the placeholder
+    /** Close and drop the changes (an unsaved new calendar's placeholder is removed) */
+    const discard = () => {
         if (selectedCalendar?.mode === 'new') {
             dispatch(CalendarActions.removeLastCalendar());
         }
         dispatch(closeCalendarDetail());
     }
+
+    // Unsaved changes: the form (days included) or the exception dates
+    const exceptionsChanged = JSON.stringify(exceptions) !== JSON.stringify(selectedCalendar?.mode === 'edit' ? selectedCalendar.exceptions ?? [] : []);
+    const isDirty = methods.formState.isDirty || exceptionsChanged;
+    const requestClose = useGuardedPanel({
+        isOpen: !!isOpen, isDirty, label: originalServiceId ? `calendar ${originalServiceId}` : 'the new calendar', discard,
+    });
+
+    const deletion = useDeleteFlow({
+        impact: () => calendarDeleteImpact(originalServiceId ?? '', trips),
+        remove: () => calendarsApi.delete(originalServiceId ?? ''),
+        onDeleted: () => {
+            const index = calendars.findIndex(c => c.id.value === originalServiceId);
+            if (index >= 0) dispatch(CalendarActions.removeCalendar(index));
+            dispatch(closeCalendarDetail());
+        },
+    });
+    const calendarLabel = `calendar ${originalServiceId ?? ''}`;
 
     const handleAddException = () => {
         setExceptions([...exceptions, {
@@ -253,23 +276,25 @@ export default function CalendarContentDetail() {
 
     return (
         <aside
+            aria-labelledby="calendar-panel-title"
             className={`fixed right-0 top-0 h-screen w-[350px] shadow-xl z-50 bg-[#F5F7F9] ${isOpen ? 'translate-x-0' : 'translate-x-full'
                 }`}
         >
             <div className="flex flex-col h-full">
                 <div className="flex justify-between items-center p-4">
-                    <h3 className="text-xl font-semibold">
+                    <h3 id="calendar-panel-title" className="text-xl font-semibold">
                         {selectedCalendar?.mode === 'new'
                             ? (watchedServiceId || 'new calendar')
                             : `${watchedServiceId} (edit)`
                         }
                     </h3>
                     <button
-                        onClick={handleCancel}
-                        className="text-gray-400 hover:text-gray-600 text-md absolute right-4 top-4"
+                        onClick={requestClose}
+                        aria-label="Close calendar panel"
+                        className="rounded text-gray-400 hover:text-gray-600 text-md absolute right-4 top-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
                         type="button"
                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="#000000" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
+                        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="#000000" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
                     </button>
                 </div>
 
@@ -316,7 +341,7 @@ export default function CalendarContentDetail() {
                                                 <span className="text-xs mb-1">{label}</span>
                                                 <button
                                                     type="button"
-                                                    onClick={() => setValue(dayFieldName as keyof CalendarFormData, isActive ? 0 : 1)}
+                                                    onClick={() => setValue(dayFieldName as keyof CalendarFormData, isActive ? 0 : 1, { shouldDirty: true })}
                                                     className={`w-full h-12 border rounded transition-colors cursor-pointer ${isActive
                                                         ? ''
                                                         : 'bg-white border-gray-300 hover:bg-gray-50'
@@ -394,13 +419,16 @@ export default function CalendarContentDetail() {
                         <ErrorMessage message={saveError} className="mx-4" />
 
                         <CancelSaveButton
-                            onCancel={handleCancel}
+                            onCancel={requestClose}
                             onSave={handleSubmit(onSubmit)}
                             disabled={false}
+                            onDelete={originalServiceId !== null ? deletion.open : undefined}
+                            deleteLabel={`delete ${calendarLabel}`}
                         />
                     </form>
                 </FormProvider>
             </div>
+            <DeleteDialog itemLabel={calendarLabel} state={deletion.state} onConfirm={deletion.confirm} onCancel={deletion.cancel} />
         </aside>
     )
 }
