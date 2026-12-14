@@ -101,6 +101,7 @@ export default function PlannerExploreStep({
                         <button type="button" onClick={onClear} className={linkClass}>
                             {failure.kind === 'truncated' ? 'draw a smaller area' : 'redraw'}
                         </button>
+                        <button type="button" onClick={onSkip} className={linkClass}>skip</button>
                     </span>
                 </div>
             )}

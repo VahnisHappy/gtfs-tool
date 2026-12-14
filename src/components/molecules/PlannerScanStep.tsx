@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ScanAreaKind } from '../../services/scanArea';
 import { SCAN_CORRIDOR_METERS } from '../../services/scanArea';
 import PlannerAreaStep from './PlannerAreaStep';
@@ -7,6 +8,10 @@ import { formatElapsed, useElapsed } from '../../hooks/useElapsed';
 
 interface Props {
     kind: ScanAreaKind;
+    /** The custom area is the explored area (nothing to draw) */
+    customFromExplore?: boolean;
+    /** The POIs were taken from the explored area instead of fetched */
+    reused?: boolean;
     status: ScanStatus;
     error: string | null;
     poiCount: number;
@@ -20,8 +25,10 @@ interface Props {
     polygonClosed: boolean;
     onDone: () => void;
     onClear: () => void;
-    /** Switch to a drawn area / back to the corridor (omit to hide the switch) */
-    onUseCustomArea?: () => void;
+    /** Use the explored area as the custom area (omit when there is none) */
+    onUseExploredArea?: () => void;
+    /** Draw a new custom area / back to the corridor (omit to hide the switch) */
+    onDrawArea?: () => void;
     onUseCorridor?: () => void;
 }
 
@@ -29,18 +36,33 @@ const linkClass = 'rounded text-xs font-medium text-primary-ink underline-offset
 
 /** Planner step 3: the area POIs are fetched from, and the fetch's progress */
 export default function PlannerScanStep({
-    kind, status, error, poiCount, onRetry, onCancel, startedAt, pointCount, polygonClosed, onDone, onClear, onUseCustomArea, onUseCorridor,
+    kind, customFromExplore = false, reused = false, status, error, poiCount, onRetry, onCancel, startedAt,
+    pointCount, polygonClosed, onDone, onClear, onUseExploredArea, onDrawArea, onUseCorridor,
 }: Props) {
     const elapsed = useElapsed(status === 'loading' ? startedAt : null);
+    // "Use a custom area instead" with an explored area: choose it or draw a new one
+    const [choosingArea, setChoosingArea] = useState(false);
+    const handleUseCustomArea = () => {
+        if (onUseExploredArea) setChoosingArea(true);
+        else onDrawArea?.();
+    };
+    const choose = (pick: (() => void) | undefined) => {
+        setChoosingArea(false);
+        pick?.();
+    };
     return (
         <>
             {kind === 'corridor' ? (
                 <p className="text-sm text-ink-soft">Scan area: {SCAN_CORRIDOR_METERS} m around the route</p>
             ) : (
-                <>
-                    <p className="mb-1 text-sm text-ink-soft">Scan area: custom area</p>
-                    <PlannerAreaStep pointCount={pointCount} closed={polygonClosed} onDone={onDone} onClear={onClear} />
-                </>
+                customFromExplore ? (
+                    <p className="text-sm text-ink-soft">Scan area: the explored area</p>
+                ) : (
+                    <>
+                        <p className="mb-1 text-sm text-ink-soft">Scan area: custom area</p>
+                        <PlannerAreaStep pointCount={pointCount} closed={polygonClosed} onDone={onDone} onClear={onClear} />
+                    </>
+                )
             )}
 
             {status === 'loading' && (
@@ -70,14 +92,31 @@ export default function PlannerScanStep({
             {status === 'done' && (
                 <p aria-live="polite" className="mt-1 text-xs text-ink-muted">
                     {poiCount > 0 ? `${poiCount} POI${poiCount !== 1 ? 's' : ''} found` : 'no important places found in this area'}
+                    {reused && ' · taken from the explored area'}
                 </p>
             )}
 
-            {kind === 'corridor' && onUseCustomArea && (
-                <button type="button" onClick={onUseCustomArea} className={`mt-2 ${linkClass}`}>Use a custom area instead</button>
+            {kind === 'corridor' && onDrawArea && !choosingArea && (
+                <button type="button" onClick={handleUseCustomArea} className={`mt-2 ${linkClass}`}>Use a custom area instead</button>
             )}
-            {kind === 'custom' && onUseCorridor && (
-                <button type="button" onClick={onUseCorridor} className={`mt-2 ${linkClass}`}>Use route corridor</button>
+            {kind === 'corridor' && choosingArea && (
+                <div role="group" aria-label="custom area" className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {onUseExploredArea && (
+                        <button type="button" onClick={() => choose(onUseExploredArea)} className={linkClass}>use the explored area</button>
+                    )}
+                    <button type="button" onClick={() => choose(onDrawArea)} className={linkClass}>draw a new area</button>
+                    <button type="button" onClick={() => setChoosingArea(false)} className={linkClass}>keep the corridor</button>
+                </div>
+            )}
+            {kind === 'custom' && (
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {customFromExplore && onDrawArea && (
+                        <button type="button" onClick={onDrawArea} className={linkClass}>draw a new area</button>
+                    )}
+                    {onUseCorridor && (
+                        <button type="button" onClick={onUseCorridor} className={linkClass}>Use route corridor</button>
+                    )}
+                </div>
             )}
         </>
     );

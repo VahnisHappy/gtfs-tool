@@ -9,8 +9,8 @@ import { findOptimalStationCountGridSa } from '../../services/stationPlanner';
 import { haversine } from '../../factory';
 import type { CandidateMethod, PlannedStation, PlanRoute, POI, RouteOption } from '../../types';
 import CategoryList from '../molecules/CategoryList';
-import { poisInCategories, scanPOIs, scanSourceFor } from '../../services/scanArea';
-import type { ScanSource } from '../../services/scanArea';
+import { poisInCategories, scanPOIs, scanSourceFor, scanWithExplored } from '../../services/scanArea';
+import type { ExploredArea, ScanSource } from '../../services/scanArea';
 import { usePoiScan } from '../../hooks/usePoiScan';
 import { plannerStepStatuses } from '../../services/plannerSteps';
 import {
@@ -47,8 +47,14 @@ type LastRun = {
     method: CandidateMethod,
 };
 
-/** The scan step's fetch: the active area's POIs, with the batch fetch rules */
+/** The explore step's fetch: the drawn area's POIs, with the batch fetch rules */
 const scanPOIsOf = (source: ScanSource, signal: AbortSignal) => scanPOIs(source, undefined, signal);
+
+/** What the scan step scans: the active area, and the explored area it may reuse */
+type ScanInput = { source: ScanSource, explored: ExploredArea | null };
+/** The scan step's POIs: from the explored area when the rules allow, else fetched with the batch rules */
+const scanAreaPOIs = ({ source, explored }: ScanInput, signal: AbortSignal) =>
+    scanWithExplored(source, explored, undefined, signal);
 
 export default function PolygonResultsPanel() {
     const dispatch = useDispatch();
@@ -67,6 +73,7 @@ export default function PolygonResultsPanel() {
     const importedRoute = useSelector((state: RootState) => state.appState.importedRoute);
     const scanArea = useSelector((state: RootState) => state.appState.scanArea);
     const scanRoute = useSelector((state: RootState) => state.appState.scanRoute);
+    const customAreaFrom = useSelector((state: RootState) => state.appState.customAreaFrom);
     const exploreStep = useSelector((state: RootState) => state.appState.exploreStep);
     const exploreVertices = useSelector((state: RootState) => state.appState.exploreVertices);
     const explorePOIs = useSelector((state: RootState) => state.appState.explorePOIs);
@@ -158,22 +165,28 @@ export default function PolygonResultsPanel() {
     }, [exploreScan.result, dispatch]);
 
     // ── Step 3, scan area: fetch the POIs of the active area (route corridor or drawn polygon) ──
-    // A changed area (a newly accepted route, a switch to or from a custom area) is scanned
-    // again; the chosen categories are kept and applied to the new POIs.
+    // A changed area (a newly accepted route, a switch to or from a custom area, a redrawn
+    // explored area) is scanned again; the chosen categories are kept and applied to the new
+    // POIs. Nothing is scanned while explore is unfinished. When the area lies inside the
+    // explored area, its POIs are taken from there (scanWithExplored) instead of fetched.
     const scanSource = useMemo(
         () => scanSourceFor({ scanArea, scanRoute, polygonClosed, polygonVertices }),
         [scanArea, scanRoute, polygonClosed, polygonVertices],
     );
+    const scanInput = useMemo<ScanInput | null>(() => {
+        if (!exploreFinished || !scanSource) return null;
+        return { source: scanSource, explored: exploreLoaded ? { ring: exploreVertices, pois: explorePOIs } : null };
+    }, [exploreFinished, scanSource, exploreLoaded, exploreVertices, explorePOIs]);
     // One scan at a time, with cancel and the 3-minute limit (usePoiScan); a stopped, failed
     // or cut scan gives no POIs
-    const scan = usePoiScan(scanSource, scanPOIsOf);
+    const scan = usePoiScan(scanInput, scanAreaPOIs);
     const scanStatus = scan.status;
     const selectedCategoriesRef = useRef(selectedCategories);
     useEffect(() => { selectedCategoriesRef.current = selectedCategories; }, [selectedCategories]);
 
     /** Step 3 boundary: the scan area's POIs arrived (or were dropped for a new scan) */
     useEffect(() => {
-        const pois = scan.result ?? [];
+        const pois = scan.result?.pois ?? [];
         setAllPOIs(pois);
         dispatch(setSelectedPOIs(poisInCategories(pois, selectedCategoriesRef.current)));
         if (scan.result) dispatch(setAllFoundCategories(Array.from(new Set(pois.map(p => p.categoryLabel)))));
@@ -243,9 +256,12 @@ export default function PolygonResultsPanel() {
      * The corridor is rebuilt and rescanned once the new route is accepted.
      */
     const handleRouteChange = (change: () => void) => confirmDiscardPlan(change);
-    /** Step 3 boundary: switch the scan area between the route corridor and a drawn area */
-    const handleScanAreaChange = (area: 'corridor' | 'custom') => confirmDiscardPlan(() => {
-        dispatch(area === 'custom' ? chooseCustomArea() : chooseRouteCorridor());
+    /**
+     * Step 3 boundary: switch the scan area between the route corridor, the explored
+     * area and a newly drawn area
+     */
+    const handleScanAreaChange = (area: 'corridor' | 'explored' | 'draw') => confirmDiscardPlan(() => {
+        dispatch(area === 'corridor' ? chooseRouteCorridor() : chooseCustomArea(area === 'explored' ? 'explore' : 'draw'));
     });
 
     /** Step 1: start drawing the explored area */
@@ -590,10 +606,11 @@ export default function PolygonResultsPanel() {
             </PlannerStep>
             )}
 
-            {routeReady && (
+            {routeReady && exploreFinished && (
                 <PlannerStep id="scan" title="scan area">
                     <PlannerScanStep
                         kind={scanArea}
+                        customFromExplore={customAreaFrom === 'explore'}
                         status={scanStatus}
                         error={scan.failure?.message ?? null}
                         poiCount={allPOIs.length}
@@ -604,7 +621,9 @@ export default function PolygonResultsPanel() {
                         polygonClosed={polygonClosed}
                         onDone={() => dispatch(closePolygon())}
                         onClear={() => confirmDiscardPlan(() => dispatch(clearPolygon()))}
-                        onUseCustomArea={() => handleScanAreaChange('custom')}
+                        reused={scan.result?.reused ?? false}
+                        onUseExploredArea={exploreStep === 'drawn' && exploreLoaded ? () => handleScanAreaChange('explored') : undefined}
+                        onDrawArea={() => handleScanAreaChange('draw')}
                         onUseCorridor={() => handleScanAreaChange('corridor')}
                     />
                 </PlannerStep>
