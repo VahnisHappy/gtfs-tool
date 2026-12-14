@@ -61,8 +61,8 @@ export default function RouteContent() {
                 className="flex-1 flex flex-col min-h-0 transition-all duration-300 ease-in-out"
                 ref={routeListRef}
             >
-                <div className="flex shrink-0 items-center gap-2 justify-end pb-2 border-b border-glass-rule">
-                        <ButtonAction label="new route" onClick={handleNewRoute} />
+                <div className="shrink-0 pb-2 border-b border-glass-rule">
+                    <ButtonAction label="new route" onClick={handleNewRoute} fullWidth />
                 </div>
                 <div className="shrink-0 py-2">
                     <h3 className="font-semibold text-ink">route list ({routes.length})</h3>

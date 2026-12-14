@@ -52,8 +52,8 @@ export default function CalendarContent() {
                 ref={calendarListRef}
             >
             <div className="flex-1 flex flex-col min-h-0 transition-all duration-300 ease-in-out">
-                    <div className="flex shrink-0 items-center gap-2 justify-end pb-2 border-b border-glass-rule">
-                        <ButtonAction label="new schedule" onClick={handleNewCalendar} />
+                    <div className="shrink-0 pb-2 border-b border-glass-rule">
+                        <ButtonAction label="new schedule" onClick={handleNewCalendar} fullWidth />
                     </div>
                 <div className="shrink-0 py-2">
                     <h3 className="font-semibold text-ink">calendar list ({calendars.length})</h3>
