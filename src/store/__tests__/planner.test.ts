@@ -63,3 +63,13 @@ describe('study condition flag', () => {
         expect(studyConditionFrom('assisted')).toBe('assisted');
     });
 });
+
+describe('planner method selector', () => {
+    it('offers Grid-SA and Gravity-SA, starts with Gravity-SA, and has one help line for each', async () => {
+        const { CANDIDATE_METHODS } = await import('../../constants/methods');
+        const { DEFAULT_CANDIDATE_METHOD, METHOD_HELP } = await import('../../constants/plannerMethod');
+        expect([...CANDIDATE_METHODS]).toEqual(['grid-sa', 'gravity-sa']);
+        expect(DEFAULT_CANDIDATE_METHOD).toBe('gravity-sa');
+        for (const id of CANDIDATE_METHODS) expect(METHOD_HELP[id]).toMatch(/^[^\n]{1,80}$/);
+    });
+});

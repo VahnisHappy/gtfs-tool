@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { CandidateMethod, Point } from '../../types';
 import { CANDIDATE_METHODS, methodLabel } from '../../constants/methods';
+import { METHOD_HELP } from '../../constants/plannerMethod';
 import PointPicker from '../atoms/PointPicker';
 
 interface Props {
@@ -117,16 +118,17 @@ export default function RouteStopBySIC({
 
             {/* Method Toggle */}
             <div className="mt-3 mb-2">
-                <label className="block text-xs font-medium text-ink-muted mb-1.5">
-                    candidate generation method
-                </label>
-                <div className="flex rounded-md border border-glass-rule overflow-hidden">
+                <p id="planner-method-label" className="block text-xs font-medium text-ink-muted mb-1.5">
+                    method
+                </p>
+                <div role="group" aria-labelledby="planner-method-label" aria-describedby="planner-method-help" className="flex rounded-md border border-glass-rule overflow-hidden">
                     {CANDIDATE_METHODS.map((id, i) => (
                         <button
                             key={id}
                             type="button"
                             onClick={() => onMethodChange(id)}
-                            className={`flex-1 py-1.5 text-xs font-medium transition-colors ${i > 0 ? 'border-l border-glass-rule' : ''} ${
+                            aria-pressed={candidateMethod === id}
+                            className={`flex-1 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-edge ${i > 0 ? 'border-l border-glass-rule' : ''} ${
                                 candidateMethod === id
                                     ? 'bg-primary text-white'
                                     : 'bg-panel-tint text-ink-muted hover:bg-panel-hover'
@@ -136,10 +138,8 @@ export default function RouteStopBySIC({
                         </button>
                     ))}
                 </div>
-                <p className="text-[11px] text-ink-muted mt-1">
-                    {candidateMethod === 'gravity-sa'
-                        ? 'Gravity-SA: candidates at POI gravity-potential peaks'
-                        : 'Grid-SA: candidates evenly spaced along the route (default)'}
+                <p id="planner-method-help" className="text-[11px] text-ink-muted mt-1">
+                    {METHOD_HELP[candidateMethod]}
                 </p>
             </div>
 

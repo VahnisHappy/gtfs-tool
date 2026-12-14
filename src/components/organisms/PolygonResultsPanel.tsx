@@ -26,6 +26,7 @@ import ErrorMessage from '../molecules/ErrorMessage';
 import { idInUse } from '../../services/uniqueIds';
 import type { Route } from '../../types';
 import RouteStopBySIC from '../molecules/RouteStopBySIC';
+import { DEFAULT_CANDIDATE_METHOD } from '../../constants/plannerMethod';
 import { routeThrough, suggestRoutes } from '../../services/routeSuggestion';
 import RouteReviewPanel from '../molecules/RouteReviewPanel';
 import PlannerAreaStep from '../molecules/PlannerAreaStep';
@@ -58,7 +59,7 @@ export default function PolygonResultsPanel() {
     const [calculating, setCalculating] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [customStationCount, setCustomStationCount] = useState<number | null>(null);
-    const [candidateMethod, setCandidateMethod] = useState<CandidateMethod>('grid-sa');
+    const [candidateMethod, setCandidateMethod] = useState<CandidateMethod>(DEFAULT_CANDIDATE_METHOD);
     const [planError, setPlanError] = useState<string | null>(null);
     const [lastRun, setLastRun] = useState<LastRun | null>(null);
     const priorityCategoryIds = useSelector((state: RootState) => state.appState.priorityCategoryIds);
