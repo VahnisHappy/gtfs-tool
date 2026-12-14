@@ -76,7 +76,7 @@ export const poi_categories = [
         icon: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256"><path d="M128,24,24,80V96H232V80ZM40,112H64v80H40Zm48,0h24v80H88Zm56,0h24v80H144Zm48,0h24v80H192ZM24,208H232v24H24Z"/></svg>',
     },
     {
-        id: 'healthcare', label: 'healthcare', color: '#c9184a', weight: 1.0,
+        id: 'healthcare', label: 'healthcare', color: '#80b918', weight: 1.0,
         icon: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256"><path d="M216,64H176V56a24,24,0,0,0-24-24H104A24,24,0,0,0,80,56v8H40A16,16,0,0,0,24,80V208a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V80A16,16,0,0,0,216,64ZM96,56a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96ZM216,208H40V80H216V208Zm-72-64H152V136a8,8,0,0,0-16,0v8H128V136a8,8,0,0,0-16,0v8H104a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0V160h8v8a8,8,0,0,0,16,0V160h8a8,8,0,0,0,0-16Z"/></svg>',
     },
     {
