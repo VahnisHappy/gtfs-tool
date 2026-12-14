@@ -8,10 +8,7 @@ export type ProjectBackButtonProps = {
     onBack: () => void;
 };
 
-/**
- * "← <project name>" at the top of the editor panel: back to the dashboard.
- * A long name is truncated; the tooltip then shows it in full.
- */
+
 export default function ProjectBackButton({ onBack }: ProjectBackButtonProps) {
     const projectName = useSelector((state: RootState) => {
         const { data, activeAgencyId } = state.agencyState;
@@ -27,7 +24,7 @@ export default function ProjectBackButton({ onBack }: ProjectBackButtonProps) {
     const label = projectName || 'projects';
 
     return (
-        <div className="flex shrink-0 px-2 pt-2 pb-1.5">
+        <div className="flex shrink-0 px-2 pt-2 pb-1.5 bg-panel-tint rounded-t-xl">
             <Tooltip id="project-name-tooltip" text={label} show={truncated} className="min-w-0 max-w-full">
                 <button
                     type="button"

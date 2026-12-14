@@ -36,7 +36,7 @@ export default function TopTabBar<T extends string>({ tabs, value, onChange, lab
     const tabStop = Math.max(0, tabs.findIndex(t => t.id === value));
 
     return (
-        <div role="tablist" aria-label={label} className="flex shrink-0 gap-0.5 border-y border-glass-divider p-1 bg-panel-tint">
+        <div role="tablist" aria-label={label} className="flex shrink-0 gap-0.5 border-y border-glass-divider p-1 bg-panel-tint mt-2 mx-2 rounded-md">
             {tabs.map((tab, index) => {
                 const selected = tab.id === value;
                 return (
@@ -52,7 +52,7 @@ export default function TopTabBar<T extends string>({ tabs, value, onChange, lab
                         onClick={() => onChange(tab.id)}
                         onKeyDown={e => handleKeyDown(e, index)}
                         // Equal widths where the labels allow; a longer label ("calendar") widens its tab rather than being cut
-                        className={`flex-1 whitespace-nowrap rounded-full px-1 py-1.5 text-center text-[11px] font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge ${
+                        className={`flex-1 whitespace-nowrap rounded-md px-1 py-1.5 text-center text-[11px] font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge ${
                             selected
                                 ? 'bg-panel-selected text-accent-ink'
                                 : 'text-ink-soft hover:bg-panel-hover hover:text-ink'

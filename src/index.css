@@ -40,8 +40,8 @@
   --glass-saturate: 1.6;
   --panel-glass: var(--glass-bg-light);
   /* Right-hand panels (detail panels, planner): whiter than the tab panel; same blur/saturate */
-  --glass-detail-bg-light: rgb(255 255 255 / 0.85);
-  --glass-detail-bg-dark: rgb(23 23 23 / 0.85);
+  --glass-detail-bg-light: rgb(255 255 255 / 0.5);
+  --glass-detail-bg-dark: rgb(40 40 40 / 0.85);
   --panel-glass-detail: var(--glass-detail-bg-light);
   --panel-glass-highlight: rgb(255 255 255 / 0.4);  
   --panel-tint: #f8f9fa;                 
@@ -66,14 +66,14 @@
   --field-ink: #f9fafb;
   --field-bg: rgb(255 255 255 / 0.1);
   --field-readonly-bg: rgb(255 255 255 / 0.05);
-  --danger-ink: #fca5a5;               /* red-300 */
-  --primary-ink: #38bdf8;              /* sky-400 */
+  --danger-ink: #fca5a5;               
+  --primary-ink: #38bdf8;              
   --panel-glass: var(--glass-bg-dark);
   --panel-glass-detail: var(--glass-detail-bg-dark);
   --panel-glass-highlight: rgb(255 255 255 / 0.05);
   --panel-tint: #000814;
   --panel-hover: rgb(255 255 255 / 0.08);
-  --panel-selected: rgb(255 255 255 / 0.12);
+  --panel-selected: #333533;
 }
 
 /* The tokens as Tailwind colours: bg-glass, text-ink, border-glass-divider, … */
