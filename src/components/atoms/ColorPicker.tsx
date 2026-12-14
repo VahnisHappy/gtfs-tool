@@ -82,7 +82,7 @@ export default function ColorPicker({ value, onChange, label }: ColorPickerProps
                                 </svg>
                             </button>
                         </div>
-                        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Custom</p>
+                        <p className="text-xs font-semibold text-gray-500 mb-2">custom</p>
                         <div className="flex items-center gap-2 mb-3">
                             <input
                                 type="color"
@@ -113,7 +113,7 @@ export default function ColorPicker({ value, onChange, label }: ColorPickerProps
                                 />
                             </div>
                         </div>
-                        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">presets</p>
+                        <p className="text-xs font-semibold text-gray-500 mb-2">presets</p>
                         <div className="grid grid-cols-6 gap-2 mb-3">
                             {PRESET_COLORS.map((color) => (
                                 <button

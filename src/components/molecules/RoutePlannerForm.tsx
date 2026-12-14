@@ -30,8 +30,8 @@ export default function RoutePlannerForm({
 }: Props) {
     return (
         <>
-            <h4 className="text-sm font-semibold text-ink-muted uppercase tracking-wider mb-3">
-                Set Route & Plan Stations
+            <h4 className="text-sm font-semibold text-ink-muted mb-3">
+                set route & plan stations
             </h4>
 
             <PointPicker label="A" point={pointA} activeColor="#c86bfa" isPicking={mode === 'pickA'} onPick={onPickA} />

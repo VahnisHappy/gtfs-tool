@@ -29,7 +29,6 @@ export default function Login() {
           font-weight: 300;
           font-size: 11px;
           letter-spacing: 0.18em;
-          text-transform: uppercase;
           color: #aaa;
           margin-bottom: 48px;
         }
@@ -69,7 +68,6 @@ export default function Login() {
           font-family: 'DM Mono', monospace;
           font-size: 10px;
           letter-spacing: 0.12em;
-          text-transform: uppercase;
           color: #bbb;
         }
 
@@ -190,7 +188,7 @@ export default function Login() {
       <div className="login-root">
         {/* Left — Introduction */}
         <div className="login-left">
-          <p className="login-left-wordmark">GTFS Tool</p>
+          <p className="login-left-wordmark">GTFS tool</p>
 
           <h2>plan and export transit data to GTFS</h2>
           <p>
