@@ -1,7 +1,7 @@
 import { useSelector, useDispatch } from 'react-redux';
 import RightPanel from './RightPanel';
 import type { RootState } from '../../store';
-import { chooseCustomArea, chooseRouteCorridor, clearPolygon, closePolygon, closePlanner, setStationCount, setPlannedStations, clearStationPlan, setMode, setStationPlanRoutePath, setSelectedPOIs, setCoverageReport, setPriorityCategoryIds, setAllFoundCategories, setRouteOptions, selectRouteOption, startAdjustRoute, setAdjustedRoutePath, resetAdjustRoute, acceptRoute, editRoute } from '../../store/slices/appSlice';
+import { chooseCustomArea, chooseRouteCorridor, startExplore, finishExplore, clearExplore, skipExplore, setExplorePOIs, setExploreCategories, isExploreFinished, clearPolygon, closePolygon, closePlanner, setStationCount, setPlannedStations, clearStationPlan, setMode, setStationPlanRoutePath, setSelectedPOIs, setCoverageReport, setPriorityCategoryIds, setAllFoundCategories, setRouteOptions, selectRouteOption, startAdjustRoute, setAdjustedRoutePath, resetAdjustRoute, acceptRoute, editRoute } from '../../store/slices/appSlice';
 import { MapActions, StopActions, RouteActions } from '../../store/actions';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { POI_CATEGORIES } from '../../services/poiSearch';
@@ -33,6 +33,8 @@ import PlannerStepper from '../molecules/PlannerStepper';
 import PlannerStep from '../molecules/PlannerStep';
 import PlannerRouteStep from '../molecules/PlannerRouteStep';
 import PlannerScanStep from '../molecules/PlannerScanStep';
+import PlannerExploreStep from '../molecules/PlannerExploreStep';
+import { exploreCategoryCounts } from '../../services/exploreDisplay';
 import PlannerSettingsStep from '../molecules/PlannerSettingsStep';
 import { DEFAULT_CANDIDATE_METHOD } from '../../constants/plannerMethod';
 import { routeThrough, suggestRoutes } from '../../services/routeSuggestion';
@@ -65,6 +67,12 @@ export default function PolygonResultsPanel() {
     const importedRoute = useSelector((state: RootState) => state.appState.importedRoute);
     const scanArea = useSelector((state: RootState) => state.appState.scanArea);
     const scanRoute = useSelector((state: RootState) => state.appState.scanRoute);
+    const exploreStep = useSelector((state: RootState) => state.appState.exploreStep);
+    const exploreVertices = useSelector((state: RootState) => state.appState.exploreVertices);
+    const explorePOIs = useSelector((state: RootState) => state.appState.explorePOIs);
+    const exploreLoaded = useSelector((state: RootState) => state.appState.exploreLoaded);
+    const exploreCategories = useSelector((state: RootState) => state.appState.exploreCategories);
+    const exploreFinished = useSelector((state: RootState) => isExploreFinished(state.appState));
 
     const [allPOIs, setAllPOIs] = useState<POI[]>([]);
     const [selectedCategories, setSelectedCategories] = useState<Set<string>>(new Set());
@@ -135,7 +143,21 @@ export default function PolygonResultsPanel() {
         dispatch(setSelectedPOIs(filtered));
     }, [dispatch]);
 
-    // ── Step 2, scan area: fetch the POIs of the active area (route corridor or drawn polygon) ──
+    // ── Step 1, explore (optional): the drawn area's POIs, fetched once it is done ──
+    // Display only (heatmap and summary); the scan step may take its POIs (scanWithExplored).
+    const exploreSource = useMemo<ScanSource | null>(
+        () => (exploreStep === 'drawn' && !exploreLoaded ? { kind: 'polygon', ring: exploreVertices } : null),
+        [exploreStep, exploreLoaded, exploreVertices],
+    );
+    const exploreScan = usePoiScan(exploreSource, scanPOIsOf);
+    const exploreCounts = useMemo(() => exploreCategoryCounts(explorePOIs), [explorePOIs]);
+
+    /** Step 1 boundary: the explored area's places arrived (complete; a cut fetch gives none) */
+    useEffect(() => {
+        if (exploreScan.result) dispatch(setExplorePOIs(exploreScan.result));
+    }, [exploreScan.result, dispatch]);
+
+    // ── Step 3, scan area: fetch the POIs of the active area (route corridor or drawn polygon) ──
     // A changed area (a newly accepted route, a switch to or from a custom area) is scanned
     // again; the chosen categories are kept and applied to the new POIs.
     const scanSource = useMemo(
@@ -149,7 +171,7 @@ export default function PolygonResultsPanel() {
     const selectedCategoriesRef = useRef(selectedCategories);
     useEffect(() => { selectedCategoriesRef.current = selectedCategories; }, [selectedCategories]);
 
-    /** Step 2 boundary: the scan area's POIs arrived (or were dropped for a new scan) */
+    /** Step 3 boundary: the scan area's POIs arrived (or were dropped for a new scan) */
     useEffect(() => {
         const pois = scan.result ?? [];
         setAllPOIs(pois);
@@ -157,7 +179,7 @@ export default function PolygonResultsPanel() {
         if (scan.result) dispatch(setAllFoundCategories(Array.from(new Set(pois.map(p => p.categoryLabel)))));
     }, [scan.result, dispatch]);
 
-    /** Step 2: the user stops the running scan */
+    /** Step 3: the user stops the running scan */
     const handleCancelScan = scan.cancel;
 
     // A closed planner starts the next plan with no categories chosen
@@ -217,14 +239,30 @@ export default function PolygonResultsPanel() {
     };
 
     /**
-     * Step 1 boundary: the route changes (new A or B, editing, adjusting, another suggestion).
+     * Step 2 boundary: the route changes (new A or B, editing, adjusting, another suggestion).
      * The corridor is rebuilt and rescanned once the new route is accepted.
      */
     const handleRouteChange = (change: () => void) => confirmDiscardPlan(change);
-    /** Step 2 boundary: switch the scan area between the route corridor and a drawn area */
+    /** Step 3 boundary: switch the scan area between the route corridor and a drawn area */
     const handleScanAreaChange = (area: 'corridor' | 'custom') => confirmDiscardPlan(() => {
         dispatch(area === 'custom' ? chooseCustomArea() : chooseRouteCorridor());
     });
+
+    /** Step 1: start drawing the explored area */
+    const handleExploreStart = () => dispatch(startExplore());
+    /** Step 1 boundary: the explored area is drawn; its places are fetched next */
+    const handleExploreDone = () => dispatch(finishExplore());
+    /** Step 1: clear the corners and draw again (also after a failed or cut fetch) */
+    const handleExploreClear = () => dispatch(clearExplore());
+    /** Step 1 boundary: go straight to setting the route */
+    const handleExploreSkip = () => dispatch(skipExplore());
+    /**
+     * Step 1 boundary: back to explore to draw the area again. The route is kept;
+     * the scan-area POIs and any plan are dropped (after asking, when there is a plan).
+     */
+    const handleExploreRedraw = () => confirmDiscardPlan(() => dispatch(startExplore()));
+    /** Step 1: categories shown on the heatmap (display only) */
+    const handleExploreCategories = (categories: string[]) => dispatch(setExploreCategories(categories));
 
     const handlePickA = () => handleRouteChange(() => {
         dispatch(setMode('pickA'));
@@ -478,6 +516,7 @@ export default function PolygonResultsPanel() {
     const canCalculate = !!(pointA && pointB && routeReady && selectedPOIs.length > 0 && !calculating);
 
     const steps = plannerStepStatuses({
+        exploreFinished,
         routeAccepted: routeReady,
         poisScanned: scanStatus === 'done' && allPOIs.length > 0,
         categoriesChosen: selectedPOIs.length > 0,
@@ -498,7 +537,29 @@ export default function PolygonResultsPanel() {
         >
             <PlannerStepper statuses={steps} />
 
-            <PlannerStep id="route" title="Set route">
+            <PlannerStep id="explore" title="explore">
+                <PlannerExploreStep
+                    step={exploreStep}
+                    pointCount={exploreVertices.length}
+                    loaded={exploreLoaded}
+                    status={exploreScan.status}
+                    failure={exploreScan.failure}
+                    startedAt={exploreScan.startedAt}
+                    counts={exploreCounts}
+                    shown={exploreCategories}
+                    onStart={handleExploreStart}
+                    onDone={handleExploreDone}
+                    onClear={handleExploreClear}
+                    onSkip={handleExploreSkip}
+                    onRedraw={handleExploreRedraw}
+                    onCancel={exploreScan.cancel}
+                    onRetry={exploreScan.retry}
+                    onShownChange={handleExploreCategories}
+                />
+            </PlannerStep>
+
+            {(exploreFinished || routeReady) && (
+            <PlannerStep id="route" title="set route">
                 <PlannerRouteStep
                     pointA={pointA}
                     pointB={pointB}
@@ -527,9 +588,10 @@ export default function PolygonResultsPanel() {
                             )}
                 </PlannerRouteStep>
             </PlannerStep>
+            )}
 
             {routeReady && (
-                <PlannerStep id="scan" title="Scan area">
+                <PlannerStep id="scan" title="scan area">
                     <PlannerScanStep
                         kind={scanArea}
                         status={scanStatus}
@@ -610,7 +672,7 @@ export default function PolygonResultsPanel() {
             )}
 
             {routeReady && (selectedPOIs.length > 0 || plannedStations.length > 0) && (<>
-                <PlannerStep id="settings" title="Settings">
+                <PlannerStep id="settings" title="settings">
                     <PlannerSettingsStep
                         customStationCount={customStationCount}
                         candidateMethod={candidateMethod}
@@ -619,7 +681,7 @@ export default function PolygonResultsPanel() {
                     />
                 </PlannerStep>
 
-                <PlannerStep id="results" title="Results">
+                <PlannerStep id="results" title="results">
                         {/* Calculate Button */}
                         <button
                             onClick={handleCalculate}

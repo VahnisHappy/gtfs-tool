@@ -28,7 +28,7 @@ function FixedPoint({ label, point, color }: { label: string; point: Point | nul
     );
 }
 
-/** Planner step 1: pick A and B, then review and accept a route (children) */
+/** Planner step 2: pick A and B, then review and accept a route (children) */
 export default function PlannerRouteStep({ pointA, pointB, mode, onPickA, onPickB, routeLocked = false, children }: Props) {
     return (
         <>

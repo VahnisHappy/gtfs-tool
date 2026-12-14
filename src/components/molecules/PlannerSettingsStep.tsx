@@ -9,7 +9,7 @@ interface Props {
     onMethodChange: (method: CandidateMethod) => void;
 }
 
-/** Planner step 4: number of stations (optional) and method */
+/** Planner step 5: number of stations (optional) and method */
 export default function PlannerSettingsStep({ customStationCount, candidateMethod, onStationCountChange, onMethodChange }: Props) {
     return (
         <>

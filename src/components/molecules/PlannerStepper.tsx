@@ -7,7 +7,7 @@ const STATUS_TEXT: Record<PlannerStepStatus, string> = { done: 'done', current: 
 export default function PlannerStepper({ statuses }: { statuses: Record<PlannerStepId, PlannerStepStatus> }) {
     return (
         <nav aria-label="Planner steps" className="border-b border-glass-rule px-3 py-3">
-            <ol className="grid grid-cols-5 gap-1">
+            <ol className="grid grid-cols-6 gap-1">
                 {PLANNER_STEPS.map((step, i) => {
                     const status = statuses[step.id];
                     return (

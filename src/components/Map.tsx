@@ -1,7 +1,7 @@
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../store"
 import { StopActions, AppActions, RouteActions, MapActions } from "../store/actions";
-import { addPolygonVertex, setStationPlanPointA, setStationPlanPointB, setMode, setViaPoints } from "../store/slices/appSlice";
+import { addExploreVertex, addPolygonVertex, setStationPlanPointA, setStationPlanPointB, setMode, setViaPoints } from "../store/slices/appSlice";
 import { insertViaPoint } from "../services/routeSuggestion";
 import { createStop } from "../factory";
 import { nextFreeStopId } from "../services/uniqueIds";
@@ -12,6 +12,7 @@ import MapDisplay from "./organisms/MapDisplay";
 import StopDisplay from "./molecules/StopDisplay";
 import PathDisplay from "./organisms/PathDisplay";
 import PolygonDraw from "./organisms/PolygonDraw";
+import ExploreDisplay from "./organisms/ExploreDisplay";
 import PolygonResultsPanel from "./organisms/PolygonResultsPanel";
 import StationPlanDisplay from "./organisms/StationPlanDisplay";
 import RouteLegend from "./molecules/RouteLegend";
@@ -151,6 +152,8 @@ export default function Map() {
       console.log('Added stop')
     } else if (mode === 'polygon') {
       dispatch(addPolygonVertex({ lat: point.lat, lng: point.lng }))
+    } else if (mode === 'explore') {
+      dispatch(addExploreVertex({ lat: point.lat, lng: point.lng }))
     } else if (mode === 'pickA') {
       dispatch(setStationPlanPointA({ lat: point.lat, lng: point.lng }))
       dispatch(setMode('view'))
@@ -196,6 +199,7 @@ export default function Map() {
       <MapDisplay onClick={handleMapDisplayClick} stops={stopsGeoJSON}>
         <StopDisplay onClick={handleDisplayStopClick} />
         <PathDisplay lineWidth={3} />
+        <ExploreDisplay />
         <PolygonDraw />
         <StationPlanDisplay />
       </MapDisplay>

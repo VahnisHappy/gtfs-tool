@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
 import type { ScanAreaKind } from '../../services/scanArea';
 import { SCAN_CORRIDOR_METERS } from '../../services/scanArea';
 import PlannerAreaStep from './PlannerAreaStep';
 
 import type { ScanStatus } from '../../hooks/usePoiScan';
+import { formatElapsed, useElapsed } from '../../hooks/useElapsed';
 
 interface Props {
     kind: ScanAreaKind;
@@ -25,26 +25,9 @@ interface Props {
     onUseCorridor?: () => void;
 }
 
-/** m:ss */
-function formatElapsed(ms: number): string {
-    const seconds = Math.max(0, Math.floor(ms / 1000));
-    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
-
-/** Time since `startedAt`, updated every second while it is set */
-function useElapsed(startedAt: number | null): number {
-    const [now, setNow] = useState(() => Date.now());
-    useEffect(() => {
-        if (startedAt === null) return;
-        const tick = setInterval(() => setNow(Date.now()), 1000);
-        return () => clearInterval(tick);
-    }, [startedAt]);
-    return startedAt === null ? 0 : now - startedAt;
-}
-
 const linkClass = 'rounded text-xs font-medium text-primary-ink underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge';
 
-/** Planner step 2: the area POIs are fetched from, and the fetch's progress */
+/** Planner step 3: the area POIs are fetched from, and the fetch's progress */
 export default function PlannerScanStep({
     kind, status, error, poiCount, onRetry, onCancel, startedAt, pointCount, polygonClosed, onDone, onClear, onUseCustomArea, onUseCorridor,
 }: Props) {
