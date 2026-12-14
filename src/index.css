@@ -171,7 +171,9 @@ label {
   color: var(--label-ink, #0D1B2A);
 }
 
-input,
+/* Not checkboxes or radios: unlayered, this would beat their Tailwind size and
+   stretch them across the row */
+input:not([type="checkbox"], [type="radio"]),
 textarea,
 select {
   width: 100%;

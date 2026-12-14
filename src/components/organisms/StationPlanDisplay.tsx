@@ -2,7 +2,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '../../store';
 import { Source, Layer, Marker } from 'react-map-gl/mapbox';
 import { setViaPoints } from '../../store/slices/appSlice';
-import { useMemo } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
+import { stationHighlight } from '../../services/stopHighlight';
 import { effectiveCorridorGeoJSON } from '../../services/corridorCoverage';
 import { ROUTE_LAYER_STYLE } from '../../data';
 import { useCorridorPath } from '../../hooks/useCorridorPath';
@@ -11,6 +12,8 @@ export default function StationPlanDisplay() {
     const pointA = useSelector((state: RootState) => state.appState.stationPlanPointA);
     const pointB = useSelector((state: RootState) => state.appState.stationPlanPointB);
     const plannedStations = useSelector((state: RootState) => state.appState.plannedStations);
+    /** The station whose row in the results is hovered or focused */
+    const highlighted = useSyncExternalStore(stationHighlight.subscribe, stationHighlight.get);
     const routePath = useSelector((state: RootState) => state.appState.stationPlanRoutePath);
     const importedRoute = useSelector((state: RootState) => state.appState.importedRoute);
     const corridorPath = useCorridorPath();
@@ -254,6 +257,19 @@ export default function StationPlanDisplay() {
             {/* Calculated stations */}
             {stationsGeoJSON && (
                 <Source id="station-plan-stations" type="geojson" data={stationsGeoJSON}>
+                    {/* A ring around the station whose row is hovered or focused */}
+                    <Layer
+                        id="station-plan-station-highlight"
+                        type="circle"
+                        filter={['==', ['get', 'index'], highlighted ?? -1]}
+                        paint={{
+                            'circle-radius': 14,
+                            'circle-color': ROUTE_LAYER_STYLE.modelStop,
+                            'circle-opacity': 0.3,
+                            'circle-stroke-color': ROUTE_LAYER_STYLE.modelStop,
+                            'circle-stroke-width': 2,
+                        }}
+                    />
                     <Layer
                         id="station-plan-station-circles"
                         type="circle"

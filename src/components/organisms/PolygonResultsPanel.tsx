@@ -38,6 +38,7 @@ import type { Route } from '../../types';
 import PlannerStepper from '../molecules/PlannerStepper';
 import PlannerStep from '../molecules/PlannerStep';
 import PlannerSavedNotice from '../molecules/PlannerSavedNotice';
+import { stationHighlight } from '../../services/stopHighlight';
 import type { SavedNotice } from '../../services/plannerSavedNotice';
 import PlannerRouteStep from '../molecules/PlannerRouteStep';
 import PlannerAreaPoisStep from '../molecules/PlannerAreaPoisStep';
@@ -393,15 +394,22 @@ export default function PolygonResultsPanel() {
     useEffect(() => {
         setSaveError(null);
     }, [plannedStations]);
+    // A highlighted station goes with its plan (and with the panel)
+    useEffect(() => () => stationHighlight.set(null), [plannedStations]);
+
+    /** The id and name each planned stop gets on save (a resumed save keeps the ones it used) */
+    const resumable = partialSave?.stations === plannedStations ? partialSave : null;
+    const existingStopIds = useMemo(() => stops.map(s => s.id.value), [stops]);
+    const stopLabels = useMemo(
+        () => resumable?.labels ?? planStopLabels(idPrefix, namePrefix, plannedStations.length, existingStopIds),
+        [resumable, idPrefix, namePrefix, plannedStations.length, existingStopIds],
+    );
 
     /** Step 4 boundary: save the planned stops (and the route) */
     const handleSaveAllStops = async () => {
         setSaving(true);
         setSaveError(null);
-        const resume = partialSave?.stations === plannedStations ? partialSave : null;
-        const stopLabels = resume?.labels
-            ?? planStopLabels(idPrefix, namePrefix, plannedStations.length, stops.map(s => s.id.value));
-        const alreadySaved = resume?.saved ?? 0;
+        const alreadySaved = resumable?.saved ?? 0;
         let savedNow = 0;
         const route = saveRoute ? { id: routeId, name: routeName } : null;
         const withRoute = planHasRoute({ stations: plannedStations, routePath: stationPlanRoutePath, route });
@@ -595,118 +603,126 @@ export default function PolygonResultsPanel() {
 
             {hasPlan && (
                 <PlannerStep id="results" title="results">
-                    {hasPlan && (
-                        <>
-                            <p aria-live="polite" className="text-sm font-medium text-ink">{summary}</p>
+                    <p aria-live="polite" className="text-sm font-medium text-ink">{summary}</p>
 
-                            <ul aria-label="planned stations" className="mt-2 max-h-[200px] space-y-1 overflow-y-auto">
-                                {plannedStations.map(station => (
-                                    <li key={station.index}>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleFlyTo(station.position.lng, station.position.lat)}
-                                            aria-label={`zoom to station ${station.index}`}
-                                            className={`flex w-full items-center gap-2 rounded border border-glass-rule p-2 text-left transition-colors hover:border-primary ${focusRing}`}
-                                        >
-                                            <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
-                                                {station.index}
+                    {/* Each station under the id and name it gets on save; hover or focus rings it on the map */}
+                    <ul aria-label="planned stations" className="mt-2 space-y-1" onMouseLeave={() => stationHighlight.set(null)}>
+                        {plannedStations.map((station, i) => {
+                            const label = stopLabels[i];
+                            return (
+                                <li key={station.index}>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleFlyTo(station.position.lng, station.position.lat)}
+                                        onMouseEnter={() => stationHighlight.set(station.index)}
+                                        onFocus={() => stationHighlight.set(station.index)}
+                                        onBlur={() => stationHighlight.set(null)}
+                                        aria-label={`zoom to station ${station.index}${label ? `, ${label.id} ${label.name}` : ''}`}
+                                        className={`flex w-full items-center gap-2 rounded border border-glass-rule p-2 text-left transition-colors hover:border-primary hover:bg-glass-hover ${focusRing}`}
+                                    >
+                                        <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
+                                            {station.index}
+                                        </span>
+                                        <span className="min-w-0">
+                                            <span className="block truncate text-sm text-ink">
+                                                {label ? `${label.id} · ${label.name}` : `station ${station.index}`}
                                             </span>
-                                            <span className="text-sm text-ink-soft">
+                                            <span className="block text-xs text-ink-muted">
                                                 {station.position.lat.toFixed(6)}, {station.position.lng.toFixed(6)}
                                             </span>
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
+                                        </span>
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
 
-                            {/* Stop ID and name prefix */}
-                            <div className="mt-3 space-y-2">
-                                <p className="text-xs font-semibold text-ink-muted">stop naming</p>
-                                <div className="flex items-center gap-2">
-                                    <label htmlFor="planner-id-prefix" className="w-16 shrink-0">ID prefix</label>
-                                    <input id="planner-id-prefix" type="text" value={idPrefix} onChange={e => setIdPrefix(e.target.value)} className={fieldClass} placeholder="station" />
-                                    <span className="whitespace-nowrap text-xs text-ink-muted">→ {idPrefix}_001</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <label htmlFor="planner-name-prefix" className="w-16 shrink-0">name</label>
-                                    <input id="planner-name-prefix" type="text" value={namePrefix} onChange={e => setNamePrefix(e.target.value)} className={fieldClass} placeholder="Station" />
-                                    <span className="whitespace-nowrap text-xs text-ink-muted">→ {namePrefix} 1</span>
-                                </div>
-                            </div>
+                    <PlannerWhySection
+                        stations={plannedStations}
+                        run={lastRun}
+                        coverage={coverageReport}
+                        radius={UI_PULL_RADIUS}
+                        onExport={handleExportComparison}
+                    />
 
-                            {/* Save the route too: checkbox and label on one row; then its ID and name */}
-                            <div className="mt-3 space-y-2">
-                                <label className="flex w-fit cursor-pointer items-center gap-2 whitespace-nowrap text-sm text-ink-soft">
-                                    <input
-                                        type="checkbox"
-                                        checked={saveRoute}
-                                        onChange={e => setSaveRoute(e.target.checked)}
-                                        className="size-4 shrink-0 accent-primary"
-                                    />
-                                    also save route
-                                </label>
-                                {saveRoute && (
-                                    <>
-                                        <div className="flex items-center gap-2">
-                                            <label htmlFor="planner-route-id" className="w-16 shrink-0">route ID</label>
-                                            <input
-                                                id="planner-route-id"
-                                                type="text"
-                                                value={routeId}
-                                                onChange={e => setRouteIdInput(e.target.value)}
-                                                aria-describedby={routeIdTaken ? 'planner-route-id-taken' : undefined}
-                                                className={`${fieldClass} ${routeIdTaken ? 'border-plan-accent' : ''}`}
-                                                placeholder={routeDefaults.id}
-                                            />
-                                        </div>
-                                        {routeIdTaken && (
-                                            <p id="planner-route-id-taken" className="text-xs text-ink-soft">
-                                                A route with this ID already exists — saving will replace it.
-                                            </p>
-                                        )}
-                                        <div className="flex items-center gap-2">
-                                            <label htmlFor="planner-route-name" className="w-16 shrink-0">route name</label>
-                                            <input
-                                                id="planner-route-name"
-                                                type="text"
-                                                value={routeName}
-                                                onChange={e => setRouteNameInput(e.target.value)}
-                                                className={fieldClass}
-                                                placeholder={routeDefaults.name}
-                                            />
-                                        </div>
-                                    </>
-                                )}
-                            </div>
+                    {/* Stop ID and name prefix */}
+                    <div className="mt-3 space-y-2">
+                        <p className="text-xs font-semibold text-ink-muted">stop naming</p>
+                        <div className="flex items-center gap-2">
+                            <label htmlFor="planner-id-prefix" className="w-16 shrink-0">ID prefix</label>
+                            <input id="planner-id-prefix" type="text" value={idPrefix} onChange={e => setIdPrefix(e.target.value)} className={fieldClass} placeholder="station" />
+                            <span className="whitespace-nowrap text-xs text-ink-muted">→ {idPrefix}_001</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <label htmlFor="planner-name-prefix" className="w-16 shrink-0">name</label>
+                            <input id="planner-name-prefix" type="text" value={namePrefix} onChange={e => setNamePrefix(e.target.value)} className={fieldClass} placeholder="Station" />
+                            <span className="whitespace-nowrap text-xs text-ink-muted">→ {namePrefix} 1</span>
+                        </div>
+                    </div>
 
-                            <div className="mt-3 flex gap-2">
-                                <button
-                                    type="button"
-                                    onClick={handleSaveAllStops}
-                                    disabled={saving}
-                                    className={`h-9 flex-1 rounded-md bg-primary text-sm font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-wait disabled:bg-primary-hover ${focusRing}`}
-                                >
-                                    {saving ? 'saving...' : saveRoute ? 'save stops & route' : 'save as stops'}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleClearPlan}
-                                    className={`h-9 rounded-md border border-glass-rule px-4 text-sm font-medium text-ink-soft transition-colors hover:bg-glass-hover hover:text-ink ${focusRing}`}
-                                >
-                                    clear
-                                </button>
-                            </div>
-                            <ErrorMessage message={saveError} className="mt-2" />
-
-                            <PlannerWhySection
-                                stations={plannedStations}
-                                run={lastRun}
-                                coverage={coverageReport}
-                                radius={UI_PULL_RADIUS}
-                                onExport={handleExportComparison}
+                    {/* Save the route too: checkbox and label on one row; then its ID and name */}
+                    <div className="mt-3 space-y-2">
+                        <label className="flex w-fit cursor-pointer items-center gap-2 whitespace-nowrap text-sm text-ink-soft">
+                            <input
+                                type="checkbox"
+                                checked={saveRoute}
+                                onChange={e => setSaveRoute(e.target.checked)}
+                                className="size-4 shrink-0 accent-primary"
                             />
-                        </>
-                    )}
+                            also save route
+                        </label>
+                        {saveRoute && (
+                            <>
+                                <div className="flex items-center gap-2">
+                                    <label htmlFor="planner-route-id" className="w-16 shrink-0">route ID</label>
+                                    <input
+                                        id="planner-route-id"
+                                        type="text"
+                                        value={routeId}
+                                        onChange={e => setRouteIdInput(e.target.value)}
+                                        aria-describedby={routeIdTaken ? 'planner-route-id-taken' : undefined}
+                                        className={`${fieldClass} ${routeIdTaken ? 'border-plan-accent' : ''}`}
+                                        placeholder={routeDefaults.id}
+                                    />
+                                </div>
+                                {routeIdTaken && (
+                                    <p id="planner-route-id-taken" className="text-xs text-ink-soft">
+                                        A route with this ID already exists — saving will replace it.
+                                    </p>
+                                )}
+                                <div className="flex items-center gap-2">
+                                    <label htmlFor="planner-route-name" className="w-16 shrink-0">route name</label>
+                                    <input
+                                        id="planner-route-name"
+                                        type="text"
+                                        value={routeName}
+                                        onChange={e => setRouteNameInput(e.target.value)}
+                                        className={fieldClass}
+                                        placeholder={routeDefaults.name}
+                                    />
+                                </div>
+                            </>
+                        )}
+                    </div>
+
+                    <div className="mt-3 flex gap-2">
+                        <button
+                            type="button"
+                            onClick={handleSaveAllStops}
+                            disabled={saving}
+                            className={`h-9 flex-1 rounded-md bg-primary text-sm font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-wait disabled:bg-primary-hover ${focusRing}`}
+                        >
+                            {saving ? 'saving...' : saveRoute ? 'save stops & route' : 'save as stops'}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleClearPlan}
+                            className={`h-9 rounded-md border border-glass-rule px-4 text-sm font-medium text-ink-soft transition-colors hover:bg-glass-hover hover:text-ink ${focusRing}`}
+                        >
+                            clear
+                        </button>
+                    </div>
+                    <ErrorMessage message={saveError} className="mt-2" />
                 </PlannerStep>
             )}
 
