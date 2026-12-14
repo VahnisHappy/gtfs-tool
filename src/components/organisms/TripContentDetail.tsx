@@ -17,6 +17,9 @@ import RightPanel from './RightPanel';
 import DeleteDialog from "./DeleteDialog";
 import { useDeleteFlow } from "../../hooks/useDeleteFlow";
 import { useGuardedPanel } from "../../hooks/unsavedChanges";
+import { detailTitle } from "../../services/panelTitle";
+import { tripLineBounds } from "../../services/mapFocus";
+import { MapActions } from "../../store/actions";
 
 interface StopTimeData {
     arrivalTime: string;
@@ -156,6 +159,12 @@ export default function TripContentDetail() {
         isOpen: !!isOpen, isDirty: methods.formState.isDirty, label: tripId ? `trip ${tripId}` : 'the new trip', discard,
     });
 
+    /** Header button: fit the trip's whole line (its route, as chosen in the form) on the map */
+    const zoomBounds = tripLineBounds({ routeId, stopTimes: selectedTrip?.stopTimes ?? [] }, routes, stops);
+    const handleZoomTo = () => {
+        if (zoomBounds) dispatch(MapActions.setBound(zoomBounds));
+    };
+
     const [deleteTrip] = useDeleteTripMutation();
     const deletion = useDeleteFlow({
         // Nothing refers to a trip: its stop_times go with it
@@ -278,7 +287,8 @@ export default function TripContentDetail() {
             <RightPanel
                 isOpen={isOpen}
                 titleId="trip-panel-title"
-                title={isEditMode ? (watch('tripId') || 'edit trip') : (watch('tripName') || 'new trip')}
+                title={detailTitle('trip', selectedTrip?.mode, watch('tripId'))}
+                zoomTo={zoomBounds ? { label: 'zoom to trip', onZoom: handleZoomTo } : undefined}
                 onClose={requestClose}
                 closeLabel="Close trip panel"
                 onSubmit={handleSubmit(onSubmit)}

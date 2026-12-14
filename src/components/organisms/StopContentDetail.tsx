@@ -3,7 +3,8 @@ import { useSelector, useDispatch } from 'react-redux';
 import type { RootState } from '../../store';
 import { closeStopDetail } from '../../store/slices/appSlice';
 import type { Stop } from '../../types';
-import { RouteActions, StopActions } from '../../store/actions';
+import { MapActions, RouteActions, StopActions } from '../../store/actions';
+import { detailTitle } from '../../services/panelTitle';
 import StopOptional from '../molecules/StopOptional';
 import CancelSaveButton from '../molecules/CancelSaveButton';
 import { errorReason, stopsApi } from '../../services/api';
@@ -216,6 +217,11 @@ export default function StopContentDetail() {
       dispatch(closeStopDetail());
     },
   });
+  /** Header button: fly to the stop (the map's padding keeps it clear of the panels) */
+  const hasPosition = typeof selectedStop?.lat === 'number' && typeof selectedStop?.lng === 'number';
+  const handleZoomTo = () => {
+    if (hasPosition) dispatch(MapActions.flyToLocation({ lat: selectedStop.lat, lng: selectedStop.lng, zoom: 16 }));
+  };
   const stopLabel = `stop ${stopId}${selectedStop?.name.value ? ` (${selectedStop.name.value})` : ''}`;
 
   return (
@@ -223,7 +229,8 @@ export default function StopContentDetail() {
       <RightPanel
         isOpen={isOpen}
         titleId="stop-panel-title"
-        title={selectedStop?.mode === 'new' ? (watchedName || 'new stop') : (watchedName || 'edit Stop')}
+        title={detailTitle('stop', selectedStop?.mode, watchedName)}
+        zoomTo={hasPosition ? { label: 'zoom to stop', onZoom: handleZoomTo } : undefined}
         onClose={requestClose}
         closeLabel="Close stop panel"
         onSubmit={handleSubmit(onSubmit)}

@@ -1,5 +1,6 @@
 /**
- * Map extents of list items, for flying to a route or trip when it is opened.
+ * Map extents of list items, for the panels' "zoom to" buttons, and the map
+ * padding that keeps them clear of the floating panels.
  */
 
 import type { Bounds, Point, Route, Stop, Trip } from '../types';
@@ -49,4 +50,13 @@ export function panelPadding(rightPanelOpen: boolean) {
     const side = (width: number) => PANEL_GAP + width + PANEL_GAP;
     const right = rightPanelOpen ? side(PANEL_WIDTH.right) : 0;
     return { top: 0, bottom: 0, left: side(PANEL_WIDTH.left), right };
+}
+
+/**
+ * A trip's line: its route's line (path, or stops while it has none) when the
+ * route is known, else the stops the trip serves
+ */
+export function tripLineBounds(trip: Pick<Trip, 'stopTimes'> & { routeId?: string | null }, routes: readonly Route[], stops: readonly Stop[]): Bounds | undefined {
+    const route = trip.routeId ? routes.find(r => r.id.value === trip.routeId) : undefined;
+    return (route && routeBounds(route, stops)) ?? boundsOf(stopsByIds(trip.stopTimes.map(st => st.stopId), stops));
 }

@@ -18,6 +18,7 @@ import DeleteDialog from "./DeleteDialog";
 import { useDeleteFlow } from "../../hooks/useDeleteFlow";
 import { useGuardedPanel } from "../../hooks/unsavedChanges";
 import { calendarDeleteImpact } from "../../services/deleteImpact";
+import { detailTitle } from "../../services/panelTitle";
 
 interface CalendarFormData {
     service_id: string;
@@ -280,9 +281,7 @@ export default function CalendarContentDetail() {
             <RightPanel
                 isOpen={isOpen}
                 titleId="calendar-panel-title"
-                title={selectedCalendar?.mode === 'new'
-                    ? (watchedServiceId || 'new calendar')
-                    : `${watchedServiceId} (edit)`}
+                title={detailTitle('calendar', selectedCalendar?.mode, watchedServiceId)}
                 onClose={requestClose}
                 closeLabel="Close calendar panel"
                 onSubmit={handleSubmit(onSubmit)}
