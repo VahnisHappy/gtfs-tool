@@ -3,19 +3,19 @@ import type { RootState } from '../../store';
 import { Source, Layer, Marker } from 'react-map-gl/mapbox';
 import { setViaPoints } from '../../store/slices/appSlice';
 import { useMemo } from 'react';
-import { POI_CATEGORIES } from '../../services/poiSearch';
-import { corridorGeoJSON } from '../../services/scanArea';
+import { effectiveCorridorGeoJSON } from '../../services/corridorCoverage';
 import { ROUTE_LAYER_STYLE } from '../../data';
+import { useCorridorPath } from '../../hooks/useCorridorPath';
 
 export default function StationPlanDisplay() {
     const pointA = useSelector((state: RootState) => state.appState.stationPlanPointA);
     const pointB = useSelector((state: RootState) => state.appState.stationPlanPointB);
     const plannedStations = useSelector((state: RootState) => state.appState.plannedStations);
     const routePath = useSelector((state: RootState) => state.appState.stationPlanRoutePath);
-    const selectedPOIs = useSelector((state: RootState) => state.appState.selectedPOIs);
     const importedRoute = useSelector((state: RootState) => state.appState.importedRoute);
-    const scanArea = useSelector((state: RootState) => state.appState.scanArea);
-    const scanRoute = useSelector((state: RootState) => state.appState.scanRoute);
+    const corridorPath = useCorridorPath();
+    const areaVertices = useSelector((state: RootState) => state.appState.areaVertices);
+    const areaStep = useSelector((state: RootState) => state.appState.areaStep);
     const routeOptions = useSelector((state: RootState) => state.appState.routeOptions);
     const selectedRouteOption = useSelector((state: RootState) => state.appState.selectedRouteOption);
     const viaPoints = useSelector((state: RootState) => state.appState.viaPoints);
@@ -37,12 +37,13 @@ export default function StationPlanDisplay() {
         };
     }, [routeOptions, selectedRouteOption, routeReview]);
 
-    // The scan corridor around the accepted (or imported) route: the exact buffer, not the
-    // simplified query ring. Only while it is the active scan area (a custom area replaces it)
-    const bufferGeoJSON = useMemo(() => {
-        if (scanArea !== 'corridor' || !scanRoute) return null;
-        return corridorGeoJSON(scanRoute);
-    }, [scanArea, scanRoute]);
+    // The effective zone, from the route step on (the suggestion being reviewed, then the
+    // accepted route): the exact 700 m buffer (not the simplified query ring), clipped to the
+    // drawn area, since places outside the area don't count
+    const bufferGeoJSON = useMemo(
+        () => (corridorPath ? effectiveCorridorGeoJSON(areaStep === 'drawn' ? areaVertices : null, corridorPath) : null),
+        [corridorPath, areaStep, areaVertices],
+    );
 
     // Real stops from the imported route — reference layer, not used by the optimizer
     const realStopsGeoJSON = useMemo(() => {
@@ -56,29 +57,6 @@ export default function StationPlanDisplay() {
             })),
         };
     }, [importedRoute]);
-
-    // Selected POIs as colored markers
-    const poiGeoJSON = useMemo(() => {
-        if (selectedPOIs.length === 0) return null;
-        return {
-            type: 'FeatureCollection' as const,
-            features: selectedPOIs.map(poi => {
-                const cat = POI_CATEGORIES.find(c => c.id === poi.categoryLabel);
-                return {
-                    type: 'Feature' as const,
-                    geometry: {
-                        type: 'Point' as const,
-                        coordinates: poi.coordinates,
-                    },
-                    properties: {
-                        name: poi.name,
-                        category: poi.categoryLabel,
-                        color: cat?.color || '#999999',
-                    },
-                };
-            }),
-        };
-    }, [selectedPOIs]);
 
     // Route line: imported shape or road path if available, otherwise straight A→B line
     const lineGeoJSON = useMemo(() => {
@@ -145,58 +123,19 @@ export default function StationPlanDisplay() {
         };
     }, [plannedStations]);
 
-    const hasAnything = pointA || pointB || plannedStations.length > 0 || selectedPOIs.length > 0 || importedRoute;
+    const hasAnything = pointA || pointB || plannedStations.length > 0 || importedRoute;
 
     if (!hasAnything) return null;
 
     return (
         <>
-            {/* Scan corridor: light translucent fill, dashed outline (the same blue reads on light and dark maps) */}
+            {/* The effective zone (corridor inside the area): a dashed outline (the same blue reads on light and dark maps) */}
             {bufferGeoJSON && (
                 <Source id="scan-corridor" type="geojson" data={bufferGeoJSON}>
-                    <Layer
-                        id="scan-corridor-fill"
-                        type="fill"
-                        paint={{ 'fill-color': ROUTE_LAYER_STYLE.buffer, 'fill-opacity': 0.1 }}
-                    />
                     <Layer
                         id="scan-corridor-outline"
                         type="line"
                         paint={{ 'line-color': ROUTE_LAYER_STYLE.buffer, 'line-width': 1.5, 'line-dasharray': [3, 2] }}
-                    />
-                </Source>
-            )}
-
-            {/* Selected POI markers */}
-            {poiGeoJSON && (
-                <Source id="poi-markers" type="geojson" data={poiGeoJSON}>
-                    <Layer
-                        id="poi-marker-circles"
-                        type="circle"
-                        paint={{
-                            'circle-radius': 6,
-                            'circle-color': ['get', 'color'],
-                            'circle-stroke-color': '#ffffff',
-                            'circle-stroke-width': 2,
-                            'circle-opacity': 0.9,
-                        }}
-                    />
-                    <Layer
-                        id="poi-marker-labels"
-                        type="symbol"
-                        layout={{
-                            'text-field': ['get', 'name'],
-                            'text-size': 10,
-                            'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
-                            'text-offset': [0, 1.5],
-                            'text-anchor': 'top',
-                            'text-max-width': 10,
-                        }}
-                        paint={{
-                            'text-color': '#374151',
-                            'text-halo-color': '#ffffff',
-                            'text-halo-width': 1,
-                        }}
                     />
                 </Source>
             )}

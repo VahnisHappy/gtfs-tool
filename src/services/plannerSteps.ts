@@ -1,9 +1,7 @@
 /** The station planner's steps, in order */
 export const PLANNER_STEPS = [
-    { id: 'explore', label: 'explore' },
-    { id: 'route', label: 'set route' },
-    { id: 'scan', label: 'scan area' },
-    { id: 'categories', label: 'POI categories' },
+    { id: 'area', label: 'area & POIs' },
+    { id: 'route', label: 'route' },
     { id: 'settings', label: 'settings' },
     { id: 'results', label: 'results' },
 ] as const;
@@ -13,23 +11,20 @@ export type PlannerStepStatus = 'done' | 'current' | 'next';
 
 /**
  * Status of each step: a step is done when it and every step before it are
- * done; the first step that isn't is current; the rest are next. Explore is
- * optional (done once drawn and loaded, or skipped); settings count as done
- * once categories are chosen.
+ * done; the first step that isn't is current; the rest are next.
+ * Area & POIs: scanned, with at least one POI in the chosen categories.
+ * Route: accepted (planning then uses the scanned POIs within 700 m of it).
+ * Settings (optional) and results: done once a plan is computed.
  */
 export function plannerStepStatuses(s: {
-    exploreFinished: boolean,
-    routeAccepted: boolean,
-    poisScanned: boolean,
-    categoriesChosen: boolean,
+    areaReady: boolean,
+    routeReady: boolean,
     planned: boolean,
 }): Record<PlannerStepId, PlannerStepStatus> {
     const done: Record<PlannerStepId, boolean> = {
-        explore: s.exploreFinished,
-        route: s.routeAccepted,
-        scan: s.poisScanned,
-        categories: s.categoriesChosen,
-        settings: s.categoriesChosen,
+        area: s.areaReady,
+        route: s.routeReady,
+        settings: s.planned,
         results: s.planned,
     };
     const statuses = {} as Record<PlannerStepId, PlannerStepStatus>;

@@ -1,7 +1,7 @@
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../store"
 import { StopActions, AppActions, RouteActions, MapActions } from "../store/actions";
-import { addExploreVertex, addPolygonVertex, setStationPlanPointA, setStationPlanPointB, setMode, setViaPoints } from "../store/slices/appSlice";
+import { addAreaVertex, setStationPlanPointA, setStationPlanPointB, setMode, setViaPoints } from "../store/slices/appSlice";
 import { insertViaPoint } from "../services/routeSuggestion";
 import { createStop } from "../factory";
 import { nextFreeStopId } from "../services/uniqueIds";
@@ -11,8 +11,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import MapDisplay from "./organisms/MapDisplay";
 import StopDisplay from "./molecules/StopDisplay";
 import PathDisplay from "./organisms/PathDisplay";
-import PolygonDraw from "./organisms/PolygonDraw";
-import ExploreDisplay from "./organisms/ExploreDisplay";
+import AreaDisplay from "./organisms/AreaDisplay";
 import PolygonResultsPanel from "./organisms/PolygonResultsPanel";
 import StationPlanDisplay from "./organisms/StationPlanDisplay";
 import RouteLegend from "./molecules/RouteLegend";
@@ -150,10 +149,8 @@ export default function Map() {
     if (mode === 'mark') {
       handleMark(point)
       console.log('Added stop')
-    } else if (mode === 'polygon') {
-      dispatch(addPolygonVertex({ lat: point.lat, lng: point.lng }))
-    } else if (mode === 'explore') {
-      dispatch(addExploreVertex({ lat: point.lat, lng: point.lng }))
+    } else if (mode === 'area') {
+      dispatch(addAreaVertex({ lat: point.lat, lng: point.lng }))
     } else if (mode === 'pickA') {
       dispatch(setStationPlanPointA({ lat: point.lat, lng: point.lng }))
       dispatch(setMode('view'))
@@ -193,8 +190,7 @@ export default function Map() {
       <MapDisplay onClick={handleMapDisplayClick} stops={stopsGeoJSON}>
         <StopDisplay onClick={handleDisplayStopClick} />
         <PathDisplay lineWidth={3} />
-        <ExploreDisplay />
-        <PolygonDraw />
+        <AreaDisplay />
         <StationPlanDisplay />
       </MapDisplay>
       <RouteLegend />

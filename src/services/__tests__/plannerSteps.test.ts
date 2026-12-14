@@ -1,28 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { PLANNER_STEPS, plannerStepStatuses } from '../plannerSteps';
 
-const none = { exploreFinished: false, routeAccepted: false, poisScanned: false, categoriesChosen: false, planned: false };
-const explored = { ...none, exploreFinished: true };
+const none = { areaReady: false, routeReady: false, planned: false };
 
 describe('planner steps', () => {
-    it('are in order: explore, set route, scan area, POI categories, settings, results (lowercase)', () => {
-        expect(PLANNER_STEPS.map(s => s.label)).toEqual(['explore', 'set route', 'scan area', 'POI categories', 'settings', 'results']);
+    it('are in order: area & POIs, route, settings, results (lowercase)', () => {
+        expect(PLANNER_STEPS.map(s => s.label)).toEqual(['area & POIs', 'route', 'settings', 'results']);
     });
-    it('start at "explore"', () => {
-        expect(plannerStepStatuses(none)).toEqual({ explore: 'current', route: 'next', scan: 'next', categories: 'next', settings: 'next', results: 'next' });
+    it('start at "area & POIs"', () => {
+        expect(plannerStepStatuses(none)).toEqual({ area: 'current', route: 'next', settings: 'next', results: 'next' });
     });
-    it('move on as each step is done; settings are optional', () => {
-        expect(plannerStepStatuses(explored).route).toBe('current');
-        expect(plannerStepStatuses({ ...explored, routeAccepted: true }).scan).toBe('current');
-        const chosen = plannerStepStatuses({ ...explored, routeAccepted: true, poisScanned: true, categoriesChosen: true });
-        expect(chosen).toEqual({ explore: 'done', route: 'done', scan: 'done', categories: 'done', settings: 'done', results: 'current' });
+    it('move on as each step is done; settings are current until a plan exists', () => {
+        expect(plannerStepStatuses({ ...none, areaReady: true }).route).toBe('current');
+        expect(plannerStepStatuses({ ...none, areaReady: true, routeReady: true }))
+            .toEqual({ area: 'done', route: 'done', settings: 'current', results: 'next' });
+        expect(plannerStepStatuses({ areaReady: true, routeReady: true, planned: true }))
+            .toEqual({ area: 'done', route: 'done', settings: 'done', results: 'done' });
     });
-    it('redrawing the explored area makes explore current again; later steps are not "done" past it', () => {
-        expect(plannerStepStatuses({ ...none, routeAccepted: true, poisScanned: true }))
-            .toEqual({ explore: 'current', route: 'next', scan: 'next', categories: 'next', settings: 'next', results: 'next' });
+    it('a route that is not accepted yet keeps "route" current', () => {
+        expect(plannerStepStatuses({ areaReady: true, routeReady: false, planned: false }).route).toBe('current');
     });
-    it('a changed route makes "set route" current again', () => {
-        expect(plannerStepStatuses({ ...explored, poisScanned: true, categoriesChosen: true, planned: true }))
-            .toEqual({ explore: 'done', route: 'current', scan: 'next', categories: 'next', settings: 'next', results: 'next' });
+    it('later steps are never "done" past an unfinished one', () => {
+        expect(plannerStepStatuses({ areaReady: false, routeReady: true, planned: true }))
+            .toEqual({ area: 'current', route: 'next', settings: 'next', results: 'next' });
     });
 });

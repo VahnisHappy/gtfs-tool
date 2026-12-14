@@ -12,24 +12,17 @@ function CheckIcon() {
     );
 }
 
-/** A step's label; "POI categories" breaks after "POI" so it wraps the same way everywhere */
-function StepLabel({ id, label }: { id: PlannerStepId, label: string }) {
-    if (id !== 'categories') return <>{label}</>;
-    const [first, ...rest] = label.split(' ');
-    return <>{first}<br />{rest.join(' ')}</>;
-}
-
 /**
- * The planner's progress: six equal columns, each a circle (done, current or
+ * The planner's progress: four equal columns, each a circle (done, current or
  * next) and its label. A line runs from each circle's centre to the next one's,
  * under the circles: solid once the step is done, dashed until then.
  */
 export default function PlannerStepper({ statuses }: { statuses: Record<PlannerStepId, PlannerStepStatus> }) {
     return (
         <nav aria-label="Planner steps" className="border-b border-glass-rule py-3">
-            {/* Six equal columns across the full panel width (~56 px each): at 12 px with tight
-                tracking the longest word, "categories", is ~54 px, so every label fits its column */}
-            <ol className="grid grid-cols-6">
+            {/* Four equal columns across the full panel width (~84 px each): every label,
+                the longest "area & POIs" included, fits on one line at 12 px */}
+            <ol className="grid grid-cols-4">
                 {PLANNER_STEPS.map((step, i) => {
                     const status = statuses[step.id];
                     const last = i === PLANNER_STEPS.length - 1;
@@ -55,8 +48,8 @@ export default function PlannerStepper({ statuses }: { statuses: Record<PlannerS
                             >
                                 {status === 'done' ? <CheckIcon /> : i + 1}
                             </span>
-                            <span className={`mt-1.5 text-center text-xs leading-tight tracking-tight ${status === 'next' ? 'text-ink-muted' : 'text-ink'}`}>
-                                <StepLabel id={step.id} label={step.label} />
+                            <span className={`mt-1.5 whitespace-nowrap text-center text-xs leading-tight tracking-tight ${status === 'next' ? 'text-ink-muted' : 'text-ink'}`}>
+                                {step.label}
                                 <span className="sr-only">, {STATUS_TEXT[status]}</span>
                             </span>
                         </li>

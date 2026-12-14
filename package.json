@@ -17,6 +17,7 @@
     "@tailwindcss/vite": "^4.1.17",
     "@turf/buffer": "^7.4.0",
     "@turf/helpers": "^7.4.0",
+    "@turf/intersect": "^7.4.0",
     "@types/mapbox-gl": "^3.4.1",
     "baseline-browser-mapping": "^2.11.27",
     "caniuse-lite": "^1.0.30001814",

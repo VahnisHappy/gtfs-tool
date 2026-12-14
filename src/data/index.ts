@@ -1,5 +1,5 @@
 export const sidebarContent = ['stops', 'routes', 'calendar', 'trips', 'exportGTFS']
-export const modes = ['view', 'mark', 'draw', 'drag', 'new', 'polygon', 'pickA', 'pickB', 'addVia', 'explore']
+export const modes = ['view', 'mark', 'draw', 'drag', 'new', 'pickA', 'pickB', 'addVia', 'area']
 /**
  * GTFS route_type codes with their display labels (lowercase). Only the label is
  * shown; the numeric code is what is stored, sent to the backend and exported.

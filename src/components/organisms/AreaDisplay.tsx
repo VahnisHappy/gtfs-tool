@@ -1,59 +1,63 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { Source, Layer } from 'react-map-gl/mapbox';
+import type { ExpressionSpecification } from 'mapbox-gl';
 import type { RootState } from '../../store';
 import { DARK_MAP_STYLE } from '../../data';
 import { POI_CATEGORIES } from '../../services/poiSearch';
 import AreaDrawLayer from './AreaDrawLayer';
-import { exploreDisplayLevel } from '../../services/exploreDisplay';
+import { areaDotsVisible } from '../../services/areaDisplay';
+import { filterPOIsNearPath } from '../../services/routeArea';
+import { SCAN_CORRIDOR_METERS, poiKey } from '../../services/scanArea';
+import { useCorridorPath } from '../../hooks/useCorridorPath';
 
 /** From this zoom on, each dot gets its place's name beside it */
 const NAMES_FROM_ZOOM = 16;
-/** Dot opacity while exploring / while the route is set */
-const DOT_OPACITY = { full: 0.9, light: 0.45 } as const;
+/** Dot opacity inside the corridor (or before there is one), and outside it */
+const DOT_OPACITY = { full: 0.9, light: 0.3 } as const;
 
-export default function ExploreDisplay() {
+/**
+ * The planner's area (step 1) on the map: its outline and its POIs as dots
+ * in their category colours, only the chosen categories. From the route step
+ * on, the dots outside the effective zone (the 700 m corridor inside the
+ * area) are lighter: they don't count.
+ */
+export default function AreaDisplay() {
     const isOpen = useSelector((state: RootState) => state.appState.isPolygonPanelOpen);
-    const exploreStep = useSelector((state: RootState) => state.appState.exploreStep);
-    const vertices = useSelector((state: RootState) => state.appState.exploreVertices);
-    const pois = useSelector((state: RootState) => state.appState.explorePOIs);
-    const categories = useSelector((state: RootState) => state.appState.exploreCategories);
-    const pointA = useSelector((state: RootState) => state.appState.stationPlanPointA);
-    const pointB = useSelector((state: RootState) => state.appState.stationPlanPointB);
-    const mode = useSelector((state: RootState) => state.appState.mode);
-    const routeReview = useSelector((state: RootState) => state.appState.routeReview);
-    const importedRoute = useSelector((state: RootState) => state.appState.importedRoute);
+    const areaStep = useSelector((state: RootState) => state.appState.areaStep);
+    const vertices = useSelector((state: RootState) => state.appState.areaVertices);
+    const pois = useSelector((state: RootState) => state.appState.areaPOIs);
+    const categories = useSelector((state: RootState) => state.appState.areaCategories);
     const dark = useSelector((state: RootState) => state.mapState.mapStyle === DARK_MAP_STYLE);
+    const corridorPath = useCorridorPath();
 
-    const level = exploreDisplayLevel({
-        isOpen, exploreStep,
-        pickingRoute: pointA !== null || pointB !== null || mode === 'pickA' || mode === 'pickB',
-        routeReady: importedRoute !== null || routeReview === 'accepted',
-    });
+    const poiGeoJSON = useMemo(() => {
+        const inCorridor = corridorPath ? new Set(filterPOIsNearPath(pois, corridorPath, SCAN_CORRIDOR_METERS).map(poiKey)) : null;
+        return {
+            type: 'FeatureCollection' as const,
+            features: pois.map(poi => ({
+                type: 'Feature' as const,
+                geometry: { type: 'Point' as const, coordinates: poi.coordinates },
+                properties: {
+                    name: poi.name,
+                    category: poi.categoryLabel,
+                    color: POI_CATEGORIES.find(c => c.id === poi.categoryLabel)?.color ?? '#999999',
+                    inCorridor: inCorridor ? inCorridor.has(poiKey(poi)) : true,
+                },
+            })),
+        };
+    }, [pois, corridorPath]);
 
-    const poiGeoJSON = useMemo(() => ({
-        type: 'FeatureCollection' as const,
-        features: pois.map(poi => ({
-            type: 'Feature' as const,
-            geometry: { type: 'Point' as const, coordinates: poi.coordinates },
-            properties: {
-                name: poi.name,
-                category: poi.categoryLabel,
-                color: POI_CATEGORIES.find(c => c.id === poi.categoryLabel)?.color ?? '#999999',
-            },
-        })),
-    }), [pois]);
+    if (!areaDotsVisible({ isOpen, areaStep })) return null;
 
-    if (level === 'hidden') return null;
-
-    const drawing = exploreStep === 'drawing';
+    const drawing = areaStep === 'drawing';
     const categoryFilter = ['in', ['get', 'category'], ['literal', categories]];
-    const opacity = level === 'light' ? DOT_OPACITY.light : DOT_OPACITY.full;
+    const opacity: ExpressionSpecification = ['case', ['get', 'inCorridor'], DOT_OPACITY.full, DOT_OPACITY.light];
 
     return (
         <>
             <AreaDrawLayer
-                id="explore-area"
+                id="planner-area"
                 vertices={vertices}
                 closed={!drawing}
                 dashed
@@ -62,9 +66,9 @@ export default function ExploreDisplay() {
             />
 
             {!drawing && pois.length > 0 && (
-                <Source id="explore-pois" type="geojson" data={poiGeoJSON}>
+                <Source id="area-pois" type="geojson" data={poiGeoJSON}>
                     <Layer
-                        id="explore-dots"
+                        id="area-dots"
                         type="circle"
                         filter={categoryFilter}
                         paint={{
@@ -80,7 +84,7 @@ export default function ExploreDisplay() {
                     />
                     {/* Names close up, beside the dot (a free side when one is taken); unnamed places get none */}
                     <Layer
-                        id="explore-dot-labels"
+                        id="area-dot-labels"
                         type="symbol"
                         minzoom={NAMES_FROM_ZOOM}
                         filter={['all', categoryFilter, ['!=', ['get', 'name'], '']]}
@@ -97,7 +101,7 @@ export default function ExploreDisplay() {
                             'text-color': dark ? '#e5e7eb' : '#374151',
                             'text-halo-color': dark ? '#111827' : '#ffffff',
                             'text-halo-width': 1.2,
-                            'text-opacity': level === 'light' ? 0.6 : 1,
+                            'text-opacity': ['case', ['get', 'inCorridor'], 1, 0.5],
                         }}
                     />
                 </Source>
