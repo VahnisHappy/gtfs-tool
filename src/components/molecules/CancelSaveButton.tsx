@@ -40,7 +40,7 @@ export default function CancelSaveButton({
         <button
           type="button"
           onClick={onSave}
-          className={`h-9 px-6 text-sm text-white bg-primary hover:bg-primary-hover rounded-md border border-primary transition-colors ${focusRing}`}
+          className={`h-9 px-6 text-sm text-white bg-primary hover:bg-primary-hover rounded-md border border-primary transition-colors disabled:cursor-not-allowed disabled:border-glass-rule disabled:bg-panel-hover disabled:text-ink-muted ${focusRing}`}
           disabled={disabled}
         >
           save

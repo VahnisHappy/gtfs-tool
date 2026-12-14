@@ -1,7 +1,9 @@
+import { useSyncExternalStore } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import type { RootState } from "../../store";
 import { StopActions, AppActions } from "../../store/actions";
 import StopMarker from "../atoms/StopMarker";
+import { stopHighlight } from "../../services/stopHighlight";
 
 export type StopDisplayProps = {
     onClick?: (index: number) => void;
@@ -13,6 +15,8 @@ export default function StopDisplay({ onClick }: StopDisplayProps) {
     const selectedIndex = useSelector((state: RootState) => state.stopState.selectedIndex);
     const selectedStop = useSelector((state: RootState) => state.appState.selectedStop);
     const isStopDetailOpen = useSelector((state: RootState) => state.appState.isStopDetailOpen);
+    // A stop hovered or focused in a list (the route's stop sequence): shown like the selection
+    const highlighted = useSyncExternalStore(stopHighlight.subscribe, stopHighlight.get);
 
     // Determine which stop is being edited (has detail panel open)
     const editingStopIndex = isStopDetailOpen && selectedStop?.stopIndex !== undefined
@@ -31,7 +35,7 @@ export default function StopDisplay({ onClick }: StopDisplayProps) {
             <StopMarker
                 key={index}
                 stop={stop}
-                isSelected={selectedIndex === index}
+                isSelected={selectedIndex === index || (highlighted !== null && stop.id.value === highlighted)}
                 isDraggable={editingStopIndex === index}
                 onClick={() => onClick?.(index)}
                 onDragEnd={(lat, lng) => handleDragEnd(index, lat, lng)}

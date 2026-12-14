@@ -10,6 +10,7 @@ import { ID_LOCKED_HINT, idInUse } from "../../services/uniqueIds";
 import { routeTypeOptions } from "../../data";
 import RouteOptional from "../molecules/RouteOptional";
 import RouteStopsSection from "../molecules/RouteStopsSection";
+import { MIN_ROUTE_STOPS } from "../../services/stripMap";
 import CancelSaveButton from "../molecules/CancelSaveButton";
 import FormInput from "../molecules/FormInput";
 import FormSelectInput from "../molecules/FormSelectInput";
@@ -133,8 +134,11 @@ export default function RouteContentDetail() {
     });
     const routeLabel = `route ${routeId}${selectedRoute?.name.value ? ` (${selectedRoute.name.value})` : ''}`;
 
+    /** A route needs at least two stops: save is disabled until then (the stop sequence says why) */
+    const tooFewStops = !!editingRoute && editingRoute.stopIds.filter(id => !!id).length < MIN_ROUTE_STOPS;
+
     const onSubmit = async (data: RouteFormData) => {
-        if (!editingRoute) return;
+        if (!editingRoute || tooFewStops) return;
 
         try {
             // Saving a new route (or a route under a new ID) with an ID that is already
@@ -229,7 +233,7 @@ export default function RouteContentDetail() {
                             <CancelSaveButton
                                 onCancel={requestClose}
                                 onSave={handleSubmit(onSubmit)}
-                                disabled={false} // Use RHF's loading state
+                                disabled={tooFewStops}
                                 onDelete={selectedRoute?.mode === 'edit' ? deletion.open : undefined}
                                 deleteLabel={`delete ${routeLabel}`}
                             />
@@ -253,7 +257,7 @@ export default function RouteContentDetail() {
 
                                     <RouteOptional />
 
-                                    <RouteStopsSection stopIds={editingRoute.stopIds} />
+                                    <RouteStopsSection stopIds={editingRoute.stopIds} color={watchedColor || editingRoute.color} />
                                 </>
                             ) : (
                                 <div className="flex items-center justify-center h-full">
