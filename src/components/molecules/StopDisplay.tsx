@@ -4,6 +4,7 @@ import type { RootState } from "../../store";
 import { StopActions, AppActions } from "../../store/actions";
 import StopMarker from "../atoms/StopMarker";
 import { stopHighlight } from "../../services/stopHighlight";
+import { stopDrag } from "../../services/mapLabels";
 
 export type StopDisplayProps = {
     onClick?: (index: number) => void;
@@ -28,6 +29,8 @@ export default function StopDisplay({ onClick }: StopDisplayProps) {
         dispatch(StopActions.setCoordinates({ index, lat, lng }));
         // Also update the appState so StopContentDetail form fields sync
         dispatch(AppActions.updateStopCoordinates({ lat, lng, stopIndex: index }));
+        // The stop holds its new position: its map label goes back to following it
+        stopDrag.set(null);
     };
 
     return <>
@@ -38,6 +41,8 @@ export default function StopDisplay({ onClick }: StopDisplayProps) {
                 isSelected={selectedIndex === index || (highlighted !== null && stop.id.value === highlighted)}
                 isDraggable={editingStopIndex === index}
                 onClick={() => onClick?.(index)}
+                // Its map label follows the marker while it's dragged
+                onDrag={(lat, lng) => stopDrag.set({ index, lat, lng })}
                 onDragEnd={(lat, lng) => handleDragEnd(index, lat, lng)}
             />
         ))}

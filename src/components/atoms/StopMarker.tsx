@@ -8,10 +8,12 @@ export type StopMarkerProps = {
     isSelected?: boolean;
     isDraggable?: boolean;
     onClick?: (stop: Stop) => void;
+    /** The marker is being dragged and is here now */
+    onDrag?: (lat: number, lng: number) => void;
     onDragEnd?: (lat: number, lng: number) => void;
 }
 
-export default function StopMarker({ stop, isSelected = false, isDraggable = false, onClick, onDragEnd }: StopMarkerProps) {
+export default function StopMarker({ stop, isSelected = false, isDraggable = false, onClick, onDrag, onDragEnd }: StopMarkerProps) {
     const [dragCoords, setDragCoords] = useState<{ lat: number; lng: number } | null>(null);
     const [isDragging, setIsDragging] = useState(false);
 
@@ -22,6 +24,7 @@ export default function StopMarker({ stop, isSelected = false, isDraggable = fal
 
     const handleDrag = (e: MarkerDragEvent) => {
         setDragCoords({ lat: e.lngLat.lat, lng: e.lngLat.lng });
+        onDrag?.(e.lngLat.lat, e.lngLat.lng);
     };
 
     const handleDragEnd = (e: MarkerDragEvent) => {

@@ -39,6 +39,7 @@ import PlannerStepper from '../molecules/PlannerStepper';
 import PlannerStep from '../molecules/PlannerStep';
 import PlannerSavedNotice from '../molecules/PlannerSavedNotice';
 import { stationHighlight } from '../../services/stopHighlight';
+import { plannedStationNames } from '../../services/mapLabels';
 import type { SavedNotice } from '../../services/plannerSavedNotice';
 import PlannerRouteStep from '../molecules/PlannerRouteStep';
 import PlannerAreaPoisStep from '../molecules/PlannerAreaPoisStep';
@@ -404,6 +405,11 @@ export default function PolygonResultsPanel() {
         () => resumable?.labels ?? planStopLabels(idPrefix, namePrefix, plannedStations.length, existingStopIds),
         [resumable, idPrefix, namePrefix, plannedStations.length, existingStopIds],
     );
+    // The planned stations' map labels show these names, live as the naming fields change
+    useEffect(() => {
+        plannedStationNames.set(stopLabels.map(label => label.name));
+    }, [stopLabels]);
+    useEffect(() => () => plannedStationNames.set(null), []);
 
     /** Step 4 boundary: save the planned stops (and the route) */
     const handleSaveAllStops = async () => {

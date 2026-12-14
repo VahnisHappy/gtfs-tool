@@ -14,6 +14,7 @@ import PathDisplay from "./organisms/PathDisplay";
 import AreaDisplay from "./organisms/AreaDisplay";
 import PolygonResultsPanel from "./organisms/PolygonResultsPanel";
 import StationPlanDisplay from "./organisms/StationPlanDisplay";
+import MapLabelsDisplay from "./organisms/MapLabelsDisplay";
 import RouteLegend from "./molecules/RouteLegend";
 import { useEditedRouteShape } from "../hooks/useEditedRouteShape";
 import type { MapMouseEvent } from "react-map-gl/mapbox";
@@ -164,6 +165,7 @@ export default function Map() {
         <PathDisplay lineWidth={3} />
         <AreaDisplay />
         <StationPlanDisplay />
+        <MapLabelsDisplay />
       </MapDisplay>
       <RouteLegend />
       <PolygonResultsPanel />

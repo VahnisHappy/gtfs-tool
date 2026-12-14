@@ -105,6 +105,12 @@ export const MAP_STYLES = [
 
 // mode mark will map to new stop in stop state
 
+/** Stop and station names on the map: dark text on a light halo, or the reverse on the dark style */
+export const MAP_LABEL_STYLE = {
+    light: { text: '#111827', halo: '#ffffff' },
+    dark: { text: '#f3f4f6', halo: '#111827' },
+} as const;
+
 /** Colors of the station-plan map layers, shared by StationPlanDisplay and RouteLegend */
 export const ROUTE_LAYER_STYLE = {
     importedLine: '#374151',
