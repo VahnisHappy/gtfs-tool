@@ -17,18 +17,14 @@ export default function App() {
   useLoadCalendars();
   useLoadTrips();
 
-  const isDetailOpen = useSelector((state: RootState) => state.appState.isStopDetailOpen ||
-      state.appState.isRouteDetailOpen || state.appState.isCalendarDetailOpen || state.appState.isTripDetailOpen);
-
   // The dark map style switches the editor to its dark theme (the dashboard stays light)
   const mapStyle = useSelector((state: RootState) => state.mapState.mapStyle);
   useDarkClass(mapStyle === DARK_MAP_STYLE);
 
-  // The map fills the screen (minus an open 350 px detail panel on the right);
-  // the editor panel (Content) floats over it
+  // The map fills the screen; the editor panel (Content) and the detail panels float over it
   return (
     <div className="relative h-screen overflow-hidden">
-      <div className={`absolute inset-y-0 left-0 flex ${isDetailOpen ? 'right-[350px]' : 'right-0'}`}>
+      <div className="absolute inset-0 flex">
         <Map/>
       </div>
       <Content />

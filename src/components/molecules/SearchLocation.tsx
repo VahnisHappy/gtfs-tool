@@ -7,11 +7,14 @@ export type SearchLocationProps = {
   map: mapboxgl.Map | null
   position?: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left'
   placeholder?: string
+  /** A detail panel covers the right edge of the map: sit left of it */
+  clearOfDetailPanel?: boolean
 }
 
 export default function SearchLocation({
   map,
-  placeholder = 'Search for a location'
+  placeholder = 'Search for a location',
+  clearOfDetailPanel = false,
 }: SearchLocationProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -78,7 +81,7 @@ export default function SearchLocation({
   )
 
   return (
-    <div className="absolute top-2 right-2.5 z-[1000]">
+    <div className={`absolute top-2 z-[1000] ${clearOfDetailPanel ? 'right-[360px]' : 'right-2.5'}`}>
       {!isOpen ? (
         <button
           onClick={() => {

@@ -29,10 +29,9 @@ export function useDeleteFlow<R>({ impact, remove, onDeleted }: {
     const cancel = () => setState(CLOSED);
     const confirm = async () => {
         setState(s => ({ ...s, busy: true, error: null }));
+        let result: R;
         try {
-            const result = await remove();
-            setState(CLOSED);
-            onDeleted(result);
+            result = await remove();
         } catch (err) {
             const conflict = deleteConflict(err);
             setState(s => (conflict
@@ -45,7 +44,12 @@ export function useDeleteFlow<R>({ impact, remove, onDeleted }: {
                     },
                 }
                 : { ...s, busy: false, error: `Couldn't delete: ${errorReason(err)}` }));
+            return;
         }
+        // Deleted: close the dialog, then let the panel close itself and clear the selection
+        // (outside the try, so a problem there is not shown as a failed delete)
+        setState(CLOSED);
+        onDeleted(result);
     };
 
     return { state, open, cancel, confirm };

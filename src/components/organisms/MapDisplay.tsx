@@ -10,6 +10,12 @@ import 'mapbox-gl/dist/mapbox-gl.css'
 import SearchLocation from "../molecules/SearchLocation"
 import { MAP_STYLES } from "../../data"
 import { GLASS_FILL, GLASS_FRAME } from "../atoms/glass"
+import { isAnyDetailOpen } from "../../store/slices/appSlice"
+import { followContainerSize } from "../../services/followContainerSize"
+
+/** Width a fitted route or trip keeps clear of: the left editor panel, and an open detail panel */
+const LEFT_PANEL_SPACE = 360
+const DETAIL_PANEL_SPACE = 360
 
 export type MapDisplayProps = {
     data?: MapData,
@@ -27,15 +33,24 @@ export default function MapDisplay(props: MapDisplayProps) {
     const handleMove = (e: ViewStateChangeEvent) => dispatch(MapActions.actions.setViewState({ viewState: e.viewState, agencyId: activeAgencyId }))
     const mapRef = useRef<MapRef | null>(null)
     const [mapLoaded, setMapLoaded] = useState(false)
+    const containerRef = useRef<HTMLDivElement>(null)
+    const isDetailOpen = useSelector((state: RootState) => isAnyDetailOpen(state.appState))
+
+    // Keep the map's canvas the size of its container
+    useEffect(() => {
+        const container = containerRef.current
+        if (!container || !mapLoaded) return
+        return followContainerSize(container, () => mapRef.current?.resize())
+    }, [mapLoaded])
 
 
-    // Fit a route or trip into view, clear of the floating editor panel on the left. The map
-    // may have just narrowed (a detail panel opened), so it is resized first.
+    // Fit a route or trip into view, clear of the floating editor panel on the left and of
+    // the detail panel on the right when one is open
     useEffect(() => {
         const map = mapRef.current
         if (!map || !bounds) return
-        map.resize()
-        map.fitBounds(bounds, { padding: { left: 360, right: 48, top: 72, bottom: 64 }, maxZoom: 16, duration: 1000 })
+        const right = isDetailOpen ? DETAIL_PANEL_SPACE : 48
+        map.fitBounds(bounds, { padding: { left: LEFT_PANEL_SPACE, right, top: 72, bottom: 64 }, maxZoom: 16, duration: 1000 })
     }, [bounds])
 
     // Fly to location when flyTo changes
@@ -43,7 +58,6 @@ export default function MapDisplay(props: MapDisplayProps) {
         const map = mapRef.current
         if (!map || !flyTo) return
 
-        map.resize()
         map.flyTo({
             center: [flyTo.lng, flyTo.lat],
             zoom: flyTo.zoom || 16,
@@ -73,8 +87,9 @@ export default function MapDisplay(props: MapDisplayProps) {
     return (
         // The zoom control (Mapbox's .mapboxgl-ctrl-group) sits 45 px down, below the search
         // button (both top-right), in the glass style. Mapbox's stylesheet is unlayered, so it
-        // wins over Tailwind's layered utilities: the properties it sets need `!`.
-        <div className="w-full h-screen relative overflow-hidden [&_.mapboxgl-ctrl-top-right_.mapboxgl-ctrl-group]:mt-[45px]! [&_.mapboxgl-ctrl-group]:overflow-hidden [&_.mapboxgl-ctrl-group]:rounded-xl! [&_.mapboxgl-ctrl-group]:border [&_.mapboxgl-ctrl-group]:border-glass-border [&_.mapboxgl-ctrl-group]:bg-glass! [&_.mapboxgl-ctrl-group]:shadow-lg! [&_.mapboxgl-ctrl-group]:backdrop-blur-xl dark:[&_.mapboxgl-ctrl-icon]:invert">
+        // wins over Tailwind's layered utilities: the properties it sets need `!`. An open detail
+        // panel floats over the right edge, so the right-hand controls (zoom, attribution) move left of it.
+        <div ref={containerRef} className={`w-full h-screen relative overflow-hidden ${isDetailOpen ? '[&_.mapboxgl-ctrl-top-right]:right-[350px]! [&_.mapboxgl-ctrl-bottom-right]:right-[350px]!' : ''} [&_.mapboxgl-ctrl-top-right_.mapboxgl-ctrl-group]:mt-[45px]! [&_.mapboxgl-ctrl-group]:overflow-hidden [&_.mapboxgl-ctrl-group]:rounded-xl! [&_.mapboxgl-ctrl-group]:border [&_.mapboxgl-ctrl-group]:border-glass-border [&_.mapboxgl-ctrl-group]:bg-glass! [&_.mapboxgl-ctrl-group]:shadow-lg! [&_.mapboxgl-ctrl-group]:backdrop-blur-xl dark:[&_.mapboxgl-ctrl-icon]:invert`}>
             <Mapbox
                 id="default"
                 mapboxAccessToken={accessToken}
@@ -90,6 +105,7 @@ export default function MapDisplay(props: MapDisplayProps) {
                     <SearchLocation
                         placeholder="Search for a location"
                         map={mapRef.current?.getMap() || null}
+                        clearOfDetailPanel={isDetailOpen}
                     />
                 )}
                 <NavigationControl position="top-right" />
@@ -97,8 +113,8 @@ export default function MapDisplay(props: MapDisplayProps) {
             </Mapbox>
 
             {/* Map style selector */}
-            {/* Centred in the map area right of the floating editor panel (12 + 320 + 12 px), so the panel never covers it */}
-            <div className={`absolute top-3 left-[calc(50%+172px)] z-10 flex -translate-x-1/2 gap-1 p-1 ${GLASS_FRAME} ${GLASS_FILL}`}>
+            {/* Centred in the map area between the floating editor panel (12 + 320 + 12 px) and an open detail panel (350 px) */}
+            <div className={`absolute top-3 ${isDetailOpen ? 'left-[calc(50%-3px)]' : 'left-[calc(50%+172px)]'} z-10 flex -translate-x-1/2 gap-1 p-1 ${GLASS_FRAME} ${GLASS_FILL}`}>
                 {MAP_STYLES.map((style) => (
                     <button
                         key={style.id}
