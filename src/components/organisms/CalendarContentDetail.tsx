@@ -13,7 +13,7 @@ import ExceptionSection from "../molecules/ExceptionSection";
 import { calendarsApi, calendarDatesApi, errorReason } from "../../services/api";
 import ErrorMessage from "../molecules/ErrorMessage";
 import { ID_LOCKED_HINT, idInUse } from "../../services/uniqueIds";
-import { PANEL_FILL, PANEL_FRAME } from "../atoms/glass";
+import { DETAIL_PANEL_FILL, PANEL_FRAME } from "../atoms/glass";
 import DeleteDialog from "./DeleteDialog";
 import { useDeleteFlow } from "../../hooks/useDeleteFlow";
 import { useGuardedPanel } from "../../hooks/unsavedChanges";
@@ -278,7 +278,7 @@ export default function CalendarContentDetail() {
     return (
         <aside
             aria-labelledby="calendar-panel-title"
-            className={`fixed right-3 top-3 bottom-3 z-50 w-[338px] transition-transform duration-200 ${PANEL_FRAME} ${PANEL_FILL} ${isOpen ? 'translate-x-0' : 'invisible translate-x-[calc(100%+0.75rem)]'}`}
+            className={`fixed right-3 top-3 bottom-3 z-50 w-[338px] transition-transform duration-200 ${PANEL_FRAME} ${DETAIL_PANEL_FILL} ${isOpen ? 'translate-x-0' : 'invisible translate-x-[calc(100%+0.75rem)]'}`}
         >
             <div className="flex flex-col h-full">
                 <div className="flex justify-between items-center p-4">

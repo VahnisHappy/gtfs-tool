@@ -1,5 +1,5 @@
 import { useSelector, useDispatch } from 'react-redux';
-import { PANEL_FILL, PANEL_FRAME } from "../atoms/glass";
+import { DETAIL_PANEL_FILL, PANEL_FRAME } from "../atoms/glass";
 import type { RootState } from '../../store';
 import { clearPolygon, setStationCount, setPlannedStations, clearStationPlan, setMode, setStationPlanRoutePath, setSelectedPOIs, setCoverageReport, setPriorityCategoryIds, setAllFoundCategories, setRouteOptions, selectRouteOption, startAdjustRoute, setAdjustedRoutePath, resetAdjustRoute, acceptRoute, editRoute } from '../../store/slices/appSlice';
 import { MapActions, StopActions, RouteActions } from '../../store/actions';
@@ -461,7 +461,7 @@ export default function PolygonResultsPanel() {
     return (
         <aside
             aria-label="Station planner"
-            className={`fixed right-3 top-3 bottom-3 z-50 w-[368px] overflow-hidden transition-transform duration-300 ease-in-out ${PANEL_FRAME} ${PANEL_FILL} ${isOpen ? 'translate-x-0' : 'invisible translate-x-[calc(100%+0.75rem)]'}`}
+            className={`fixed right-3 top-3 bottom-3 z-50 w-[368px] overflow-hidden transition-transform duration-300 ease-in-out ${PANEL_FRAME} ${DETAIL_PANEL_FILL} ${isOpen ? 'translate-x-0' : 'invisible translate-x-[calc(100%+0.75rem)]'}`}
         >
             <div className="flex flex-col h-full">
                 {/* Header */}
@@ -616,7 +616,7 @@ export default function PolygonResultsPanel() {
                                         <div
                                             key={station.index}
                                             onClick={() => handleFlyTo(station.position.lng, station.position.lat)}
-                                            className="p-2.5 bg-panel-tint rounded border border-glass-rule hover:border-primary cursor-pointer transition-all"
+                                            className="p-2.5 rounded border border-glass-rule hover:border-primary cursor-pointer transition-all"
                                         >
                                             <div className="flex items-center gap-2">
                                                 <span className="w-5 h-5 bg-primary text-white text-xs rounded-full flex items-center justify-center font-bold">
@@ -641,7 +641,7 @@ export default function PolygonResultsPanel() {
 
                                 {/* Elbow curve of the automatic station count */}
                                 {elbow && (
-                                    <div className="mt-3 p-3 bg-panel-tint rounded border border-glass-rule">
+                                    <div className="mt-3 p-3 rounded border border-glass-rule">
                                         <p className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider mb-2">
                                             Auto count — elbow search
                                         </p>
@@ -683,7 +683,7 @@ export default function PolygonResultsPanel() {
 
                                 {/* Coverage Report */}
                                 {coverageReport.length > 0 && (
-                                    <div className="mt-3 p-3 bg-panel-tint rounded border border-glass-rule">
+                                    <div className="mt-3 p-3 rounded border border-glass-rule">
                                         <p className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider mb-2">POI coverage (500m radius)</p>
                                         <div className="space-y-1.5">
                                             {coverageReport.map((entry) => {

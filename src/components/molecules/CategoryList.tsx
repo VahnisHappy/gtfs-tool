@@ -34,8 +34,8 @@ export default function CategoryList({
                     <div
                         key={cat.id}
                         className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm transition-all ${isSelected
-                            ? 'bg-panel-tint border-l-4 shadow-sm'
-                            : 'bg-panel-tint border-glass-rule hover:bg-white/75'
+                            ? 'border-l-4 shadow-sm'
+                            : 'border-glass-rule hover:bg-panel-hover'
                             }`}
                         style={isSelected ? { borderLeftColor: cat.color } : {}}
                     >

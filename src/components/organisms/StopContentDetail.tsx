@@ -13,7 +13,7 @@ import { roundCoord } from '../../factory';
 import { FormProvider, useForm } from 'react-hook-form';
 import FormInput from '../molecules/FormInput';
 import FormNumberInput from '../molecules/FormNumberInput';
-import { PANEL_FILL, PANEL_FRAME } from "../atoms/glass";
+import { DETAIL_PANEL_FILL, PANEL_FRAME } from "../atoms/glass";
 import DeleteDialog from './DeleteDialog';
 import { useDeleteFlow } from '../../hooks/useDeleteFlow';
 import { useGuardedPanel } from '../../hooks/unsavedChanges';
@@ -221,7 +221,7 @@ export default function StopContentDetail() {
   return (
     <aside
       aria-labelledby="stop-panel-title"
-      className={`fixed right-3 top-3 bottom-3 z-50 w-[338px] transition-transform duration-200 ${PANEL_FRAME} ${PANEL_FILL} ${isOpen ? 'translate-x-0' : 'invisible translate-x-[calc(100%+0.75rem)]'}`}
+      className={`fixed right-3 top-3 bottom-3 z-50 w-[338px] transition-transform duration-200 ${PANEL_FRAME} ${DETAIL_PANEL_FILL} ${isOpen ? 'translate-x-0' : 'invisible translate-x-[calc(100%+0.75rem)]'}`}
     >
 
       <FormProvider {...methods}>

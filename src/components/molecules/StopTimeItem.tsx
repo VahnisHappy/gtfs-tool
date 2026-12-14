@@ -54,7 +54,7 @@ export default function StopSequenceItem({
     };
 
     return (
-        <div className="border border-glass-rule rounded-sm mb-1 bg-panel-tint overflow-hidden">
+        <div className="border border-glass-rule rounded-sm mb-1 overflow-hidden">
             {/* Stop Header - Collapsible */}
             <button
                 type="button"
@@ -118,7 +118,7 @@ export default function StopSequenceItem({
                         </button>
 
                         {showOptionalFields && (
-                            <div className="space-y-4 p-2 bg-panel-tint border border-glass-rule rounded-md mt-1">
+                            <div className="space-y-4 p-2 border border-glass-rule rounded-md mt-1">
                                 <div className="grid grid-cols-2 gap-3">
                                     <FormInput name="stopHeadsign" label="stop headsign" placeholder="input" labelClassName="text-sm"/>
                                     <FormSelectInput

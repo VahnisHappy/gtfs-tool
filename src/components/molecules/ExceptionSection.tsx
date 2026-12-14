@@ -47,7 +47,7 @@ export default function ExceptionSection({
 
             <div className="space-y-2">
                 {exceptions.map((exception) => (
-                    <div key={exception.id.value} className="flex flex-col gap-1.5 p-2 bg-panel-tint rounded-md border border-glass-rule group relative bg-panel-tint">
+                    <div key={exception.id.value} className="flex flex-col gap-1.5 p-2 rounded-md border border-glass-rule group relative">
                         <div className="flex items-center gap-2">
                             <div className="flex-1">
                                 <SelectDate

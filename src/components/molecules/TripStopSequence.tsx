@@ -90,11 +90,11 @@ export default function TripStopSequence() {
             </div>
             
             {stops.length === 0 ? (
-                <div className="p-4 bg-panel-tint rounded-xs border border-glass-rule">
+                <div className="p-4 rounded-xs border border-glass-rule">
                     <p className="text-sm text-ink-muted text-center">no stops available</p>
                 </div>
             ) : stopSequence.length === 0 ? (
-                <div className="p-4 bg-panel-tint rounded-xs border border-glass-rule">
+                <div className="p-4 rounded-xs border border-glass-rule">
                     <p className="text-sm text-ink-muted text-center">no stops in sequence. please select route.</p>
                 </div>
             ) : (

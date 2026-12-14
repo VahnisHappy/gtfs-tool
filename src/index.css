@@ -39,6 +39,10 @@
   --glass-blur: 5px;
   --glass-saturate: 1.6;
   --panel-glass: var(--glass-bg-light);
+  /* Right-hand panels (detail panels, planner): whiter than the tab panel; same blur/saturate */
+  --glass-detail-bg-light: rgb(255 255 255 / 0.85);
+  --glass-detail-bg-dark: rgb(23 23 23 / 0.85);
+  --panel-glass-detail: var(--glass-detail-bg-light);
   --panel-glass-highlight: rgb(255 255 255 / 0.4);  
   --panel-tint: #f8f9fa;                 
   --panel-hover: rgb(0 0 0 / 0.05);
@@ -65,6 +69,7 @@
   --danger-ink: #fca5a5;               /* red-300 */
   --primary-ink: #38bdf8;              /* sky-400 */
   --panel-glass: var(--glass-bg-dark);
+  --panel-glass-detail: var(--glass-detail-bg-dark);
   --panel-glass-highlight: rgb(255 255 255 / 0.05);
   --panel-tint: #000814;
   --panel-hover: rgb(255 255 255 / 0.08);
@@ -95,6 +100,7 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-ink: var(--primary-ink);
   --color-panel-glass: var(--panel-glass);
+  --color-panel-glass-detail: var(--panel-glass-detail);
   --color-panel-glass-highlight: var(--panel-glass-highlight);
   --color-panel-tint: var(--panel-tint);
   --color-panel-hover: var(--panel-hover);

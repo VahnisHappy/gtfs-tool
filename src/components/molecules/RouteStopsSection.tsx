@@ -69,7 +69,7 @@ export default function RouteStopsSection({ stopIds }: RouteStopsSectionProps) {
                                 onDragLeave={handleDragLeave}
                                 onDrop={() => handleDrop(idx)}
                                 onDragEnd={handleDragEnd}
-                                className={`flex items-center gap-3 p-3 bg-panel-tint hover:bg-panel-hover border-b last:border-b-0 group cursor-move transition-all ${
+                                className={`flex items-center gap-3 p-3 hover:bg-panel-hover border-b last:border-b-0 group cursor-move transition-all ${
                                     isDragging ? 'bg-panel-selected' : ''
                                 } ${isDragOver ? 'border-t-2 border-t-blue-500' : ''}`}
                             >

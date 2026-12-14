@@ -19,3 +19,5 @@ export const GLASS_FILL = 'bg-glass backdrop-blur-2xl';
  */
 export const PANEL_FRAME = 'rounded-xl border border-surface-glass-border shadow-lg ink-panel';
 export const PANEL_FILL = 'bg-panel-glass backdrop-blur-[var(--glass-blur)] backdrop-saturate-[var(--glass-saturate)] inset-shadow-[0_1px_0_var(--color-panel-glass-highlight)]';
+/** The right-hand panels (detail panels, planner): the same glass, whiter (panel-glass-detail) */
+export const DETAIL_PANEL_FILL = 'bg-panel-glass-detail backdrop-blur-[var(--glass-blur)] backdrop-saturate-[var(--glass-saturate)] inset-shadow-[0_1px_0_var(--color-panel-glass-highlight)]';
