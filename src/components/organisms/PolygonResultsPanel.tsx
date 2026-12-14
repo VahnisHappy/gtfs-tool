@@ -30,6 +30,7 @@ import { DEFAULT_CANDIDATE_METHOD } from '../../constants/plannerMethod';
 import { routeThrough, suggestRoutes } from '../../services/routeSuggestion';
 import RouteReviewPanel from '../molecules/RouteReviewPanel';
 import PlannerAreaStep from '../molecules/PlannerAreaStep';
+import { useEditorNavigation } from '../../hooks/editorNavigation';
 
 /** The result of the last "plan stations" click, with the inputs needed to export it */
 type LastRun = {
@@ -363,6 +364,12 @@ export default function PolygonResultsPanel() {
     const routeIdTaken = existingRouteIds.includes(routeId);
 
     const [saveError, setSaveError] = useState<string | null>(null);
+    /** What the last successful save stored, for the next-step message; null once there's new work */
+    const [savedNotice, setSavedNotice] = useState<'stops' | 'stops-and-route' | null>(null);
+    const { switchTab } = useEditorNavigation();
+    useEffect(() => {
+        if (plannedStations.length > 0 || !isOpen || (!polygonClosed && !importedRoute)) setSavedNotice(null);
+    }, [plannedStations, isOpen, polygonClosed, importedRoute]);
     /**
      * A save of this plan that failed part-way: the stop labels it used and how
      * many stops it saved. Saving again continues from there with the same ids,
@@ -430,6 +437,7 @@ export default function PolygonResultsPanel() {
             setRouteNameInput(null);
             setPartialSave(null);
             dispatch(clearStationPlan());
+            setSavedNotice(saved.route ? 'stops-and-route' : 'stops');
         } catch (err) {
             console.error('Failed to save stations:', err);
             // Keep the plan (it is only cleared on success) and remember what was saved
@@ -596,6 +604,21 @@ export default function PolygonResultsPanel() {
                                 />
                             )}
                         </RouteStopBySIC>
+
+                        {savedNotice && (
+                            <div role="status" className="mt-4 rounded border border-green-600/40 p-3">
+                                <p className="text-sm font-medium text-ink">
+                                    {savedNotice === 'stops-and-route' ? 'Stops and route saved.' : 'Stops saved.'} Next: set up a calendar
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => switchTab('calendar')}
+                                    className="mt-2 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-accent-edge"
+                                >
+                                    go to calendar
+                                </button>
+                            </div>
+                        )}
 
                         {planError && (
                             <div className="mt-2 bg-red-500/10 border border-red-500/30 rounded p-3 text-sm text-danger-ink">
