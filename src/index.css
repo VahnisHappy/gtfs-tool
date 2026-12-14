@@ -29,6 +29,20 @@
   --surface-glass-border: rgb(0 0 0 / 0.05);         /* black/5 */
   /* Text on the light fields and cards inside the panels (inputs, pop-ups): dark in both themes */
   --field-ink: #0D1B2A;
+
+  /* The floating tab panel (left): light, diffuse frosted glass. Tune it here.
+     Text contrast (AA) was checked over blurred streets colours at these values;
+     if it is not enough, raise the blur first, then the alpha. */
+  --glass-bg-light: rgb(255 255 255 / 0.6);
+  --glass-bg-dark: rgb(23 23 23 / 0.6);
+  --glass-blur: 24px;
+  --glass-saturate: 1.6;
+  --panel-glass: var(--glass-bg-light);
+  --panel-glass-highlight: rgb(255 255 255 / 0.4);  /* glass edge along the top */
+  /* Inside the tab panel: translucent tints only, so the glass shows through */
+  --panel-tint: rgb(0 0 0 / 0.05);                  /* sections darker than the panel (tab bar) */
+  --panel-hover: rgb(0 0 0 / 0.05);
+  --panel-selected: rgb(56 189 248 / 0.3);          /* active tab, selected row (sky-400/30) */
 }
 
 .dark {
@@ -46,6 +60,11 @@
   --accent-edge: #38bdf8;              /* sky-400 */
   --surface-glass: rgb(23 23 23 / 0.9);             /* neutral-900/90 */
   --surface-glass-border: rgb(255 255 255 / 0.1);    /* white/10 */
+  --panel-glass: var(--glass-bg-dark);
+  --panel-glass-highlight: rgb(255 255 255 / 0.05);
+  --panel-tint: rgb(255 255 255 / 0.05);
+  --panel-hover: rgb(255 255 255 / 0.08);
+  --panel-selected: rgb(255 255 255 / 0.12);
 }
 
 /* The tokens as Tailwind colours: bg-glass, text-ink, border-glass-divider, … */
@@ -65,6 +84,11 @@
   --color-surface-glass: var(--surface-glass);
   --color-surface-glass-border: var(--surface-glass-border);
   --color-field-ink: var(--field-ink);
+  --color-panel-glass: var(--panel-glass);
+  --color-panel-glass-highlight: var(--panel-glass-highlight);
+  --color-panel-tint: var(--panel-tint);
+  --color-panel-hover: var(--panel-hover);
+  --color-panel-selected: var(--panel-selected);
 }
 
 /* Text colours of a panel surface: body text, and labels/h4 headings (the global rules

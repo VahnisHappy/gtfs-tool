@@ -43,7 +43,7 @@ export default function PolygonToolbar() {
                                 `px-2 py-0.5 text-xs text-white rounded transition-colors font-medium ` +
                                 (canClose
                                     ? 'bg-[#ff7a2f] hover:bg-[#f0691a]'
-                                    : 'bg-[#ff7a2f] opacity-40 cursor-not-allowed')
+                                    : 'bg-[#ff7a2f]/40 cursor-not-allowed')
                             }
                         >
                             done
