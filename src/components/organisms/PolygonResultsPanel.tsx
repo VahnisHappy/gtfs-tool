@@ -35,7 +35,6 @@ import PlannerRouteStep from '../molecules/PlannerRouteStep';
 import PlannerScanStep from '../molecules/PlannerScanStep';
 import PlannerExploreStep from '../molecules/PlannerExploreStep';
 import { exploreCategoryCounts } from '../../services/exploreDisplay';
-import { selectExploreHexagons } from '../../store/selectors/exploreHexagons';
 import PlannerSettingsStep from '../molecules/PlannerSettingsStep';
 import { DEFAULT_CANDIDATE_METHOD } from '../../constants/plannerMethod';
 import { routeThrough, suggestRoutes } from '../../services/routeSuggestion';
@@ -152,13 +151,12 @@ export default function PolygonResultsPanel() {
     }, [dispatch]);
 
     // ── Step 1, explore (optional): the drawn area's POIs, fetched once it is done ──
-    // Display only (hexagon grid and summary); the scan step may take its POIs (scanWithExplored).
+    // Display only (dots and summary); the scan step may take its POIs (scanWithExplored).
     const exploreSource = useMemo<ScanSource | null>(
         () => (exploreStep === 'drawn' && !exploreLoaded ? { kind: 'polygon', ring: exploreVertices } : null),
         [exploreStep, exploreLoaded, exploreVertices],
     );
     const exploreScan = usePoiScan(exploreSource, scanPOIsOf);
-    const exploreLegend = useSelector((state: RootState) => selectExploreHexagons(state).classes);
     const exploreCounts = useMemo(() => exploreCategoryCounts(explorePOIs), [explorePOIs]);
 
     /** Step 1 boundary: the explored area's places arrived (complete; a cut fetch gives none) */
@@ -565,7 +563,6 @@ export default function PolygonResultsPanel() {
                     startedAt={exploreScan.startedAt}
                     counts={exploreCounts}
                     shown={exploreCategories}
-                    legend={exploreLegend}
                     onStart={handleExploreStart}
                     onDone={handleExploreDone}
                     onClear={handleExploreClear}
