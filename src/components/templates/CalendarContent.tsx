@@ -53,14 +53,14 @@ export default function CalendarContent() {
             >
             <div className="flex-1 flex flex-col min-h-0 transition-all duration-300 ease-in-out">
                     <div className="shrink-0 pb-2 border-b border-glass-rule">
-                        <ButtonAction label="new schedule" onClick={handleNewCalendar} fullWidth />
+                        <ButtonAction label="new calendar" onClick={handleNewCalendar} fullWidth />
                     </div>
                 <div className="shrink-0 py-2">
                     <h3 className="text-sm font-semibold text-ink">calendar list ({calendars.length})</h3>
                 </div>
                 <ScrollArea>
                         {calendars.length === 0 ? (
-                            <p className="text-ink-muted text-sm px-4 py-4 text-center">no calendars yet. click "new schedule" to create one.</p>
+                            <p className="text-ink-muted text-sm px-4 py-4 text-center">no calendars yet. click "new calendar" to create one.</p>
                         ) : (
                             <ul className="space-y-0">
                                 {/* Sorted by service ID for display; each card keeps its position in the calendar list */}

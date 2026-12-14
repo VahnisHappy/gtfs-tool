@@ -3,9 +3,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { useForm, FormProvider } from "react-hook-form";
 import type { RootState } from "../../store";
 import { closeRouteDetail } from "../../store/slices/appSlice";
-import { MapActions, RouteActions } from "../../store/actions";
+import { RouteActions } from "../../store/actions";
 import { detailTitle } from "../../services/panelTitle";
-import { routeBounds } from "../../services/mapFocus";
 import { routesApi, ApiError } from "../../services/api";
 import { ID_LOCKED_HINT, idInUse } from "../../services/uniqueIds";
 import { routeTypeOptions } from "../../data";
@@ -43,7 +42,6 @@ export default function RouteContentDetail() {
     const isOpen = useSelector((state: RootState) => state.appState.isRouteDetailOpen);
     const selectedRoute = useSelector((state: RootState) => state.appState.selectedRoute);
     const routes = useSelector((state: RootState) => state.routeState.data);
-    const stops = useSelector((state: RootState) => state.stopState.data);
 
     const trips = useSelector((state: RootState) => state.tripState.data);
 
@@ -133,11 +131,6 @@ export default function RouteContentDetail() {
             dispatch(closeRouteDetail());
         },
     });
-    /** Header button: fit the whole route (as edited so far) on the map */
-    const zoomBounds = editingRoute ? routeBounds(editingRoute, stops) : undefined;
-    const handleZoomTo = () => {
-        if (zoomBounds) dispatch(MapActions.setBound(zoomBounds));
-    };
     const routeLabel = `route ${routeId}${selectedRoute?.name.value ? ` (${selectedRoute.name.value})` : ''}`;
 
     const onSubmit = async (data: RouteFormData) => {
@@ -228,7 +221,6 @@ export default function RouteContentDetail() {
                 isOpen={isOpen}
                 titleId="route-panel-title"
                 title={detailTitle('route', selectedRoute?.mode, watchedName)}
-                zoomTo={zoomBounds ? { label: 'zoom to route', onZoom: handleZoomTo } : undefined}
                 onClose={requestClose}
                 closeLabel="Close route panel"
                 onSubmit={handleSubmit(onSubmit)}
