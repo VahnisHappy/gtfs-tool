@@ -12,12 +12,6 @@ const NAMES_FROM_ZOOM = 16;
 /** Dot opacity while exploring / while the route is set */
 const DOT_OPACITY = { full: 0.9, light: 0.45 } as const;
 
-/**
- * The explored area (planner step "explore"): its dashed outline and one dot
- * per place of the chosen categories, in its category colour; names close up.
- * The layers have no click handlers, so map clicks (corners, A, B, via points)
- * always reach the map. Display only: it never feeds the optimizer.
- */
 export default function ExploreDisplay() {
     const isOpen = useSelector((state: RootState) => state.appState.isPolygonPanelOpen);
     const exploreStep = useSelector((state: RootState) => state.appState.exploreStep);
