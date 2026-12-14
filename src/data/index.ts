@@ -1,14 +1,18 @@
 export const sidebarContent = ['stops', 'routes', 'calendar', 'trips', 'exportGTFS']
 export const modes = ['view', 'mark', 'draw', 'drag', 'new', 'polygon', 'pickA', 'pickB', 'addVia', 'explore']
+/**
+ * GTFS route_type codes with their display labels (lowercase). Only the label is
+ * shown; the numeric code is what is stored, sent to the backend and exported.
+ */
 export const routeTypeOptions = [
-    { value: 0, label: 'Tram, Streetcar, Light rail' },
-    { value: 1, label: 'Subway, Metro' },
-    { value: 2, label: 'Rail' },
-    { value: 3, label: 'Bus' },
-    { value: 4, label: 'Ferry' },
-    { value: 5, label: 'Cable tram' },
-    { value: 6, label: 'Aerial lift' },
-    { value: 7, label: 'Funicular' },
+    { value: 0, label: 'tram, streetcar, light rail' },
+    { value: 1, label: 'subway, metro' },
+    { value: 2, label: 'rail' },
+    { value: 3, label: 'bus' },
+    { value: 4, label: 'ferry' },
+    { value: 5, label: 'cable tram' },
+    { value: 6, label: 'aerial lift' },
+    { value: 7, label: 'funicular' },
 ];
 
 export const days = [
