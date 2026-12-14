@@ -44,6 +44,9 @@ export default function PathDisplay({ lineWidth }: PathDisplayProps) {
                         <Layer
                             id={`route-layer-${index}`}
                             type='line'
+                            // Round joins and caps: OSRM's full geometry follows the road's nodes,
+                            // and the default miter joins drew them as sharp corners close up
+                            layout={{ 'line-join': 'round', 'line-cap': 'round' }}
                             paint={{
                                 'line-width': lineWidth,
                                 'line-color': route?.color || '#00a8e8',
