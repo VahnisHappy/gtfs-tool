@@ -63,7 +63,9 @@ export default function RightPanel({
   };
   const content = (
     <>
-      <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+      {/* Starts at its content height (flex-auto); once the panel reaches its maximum height
+          it shrinks (min-h-0) and scrolls, while header and footer keep their size */}
+      <div className="min-h-0 flex-auto overflow-y-auto">{children}</div>
       {footer && <div className="shrink-0">{footer}</div>}
     </>
   );
@@ -110,7 +112,7 @@ export default function RightPanel({
         </button>
       </header>
       {onSubmit
-        ? <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">{content}</form>
+        ? <form onSubmit={onSubmit} className="flex min-h-0 flex-auto flex-col">{content}</form>
         : content}
       {overlay}
     </aside>

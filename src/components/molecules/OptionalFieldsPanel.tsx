@@ -1,23 +1,32 @@
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 interface OptionalFieldsPanelProps {
     label?: string;
     children: ReactNode;
 }
 
+/**
+ * A collapsible group of optional fields. The fields sit in the normal flow
+ * (not a floating dropdown), so opening them grows the panel up to its maximum
+ * height, after which the panel body scrolls; closing shrinks it back.
+ */
 export default function OptionalFieldsPanel({ label = 'optional fields', children }: OptionalFieldsPanelProps) {
     const [isOpen, setIsOpen] = useState(false);
+    const contentId = useId();
 
     return (
-        <div className="relative w-full">
+        <div className="w-full">
             <button
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className="w-full flex justify-between items-center py-2 px-3 border border-gray-300 rounded-md bg-white hover:bg-gray-50 transition-colors"
+                aria-expanded={isOpen}
+                aria-controls={contentId}
+                className="flex h-9 w-full items-center justify-between rounded-md border border-glass-rule bg-field px-3 text-sm text-ink transition-colors hover:bg-glass-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge"
             >
                 <span>{label}</span>
                 <svg
-                    className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                    className={`h-4 w-4 transition-transform ${isOpen ? 'rotate-180' : ''}`}
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -27,7 +36,7 @@ export default function OptionalFieldsPanel({ label = 'optional fields', childre
             </button>
 
             {isOpen && (
-                <div className="absolute top-full left-0 w-full mt-2 p-4 space-y-4 border border-gray-200 rounded shadow-xl bg-white z-50">
+                <div id={contentId} className="mt-2 space-y-4 rounded-md border border-glass-rule p-4">
                     {children}
                 </div>
             )}
