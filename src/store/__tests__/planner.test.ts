@@ -121,7 +121,7 @@ describe('explore step', () => {
     const school = { id: '1', osmType: 'node', name: 's', categoryLabel: 'education', coordinates: [100.5, 13.7], weight: 1 } as never;
     const path1 = [{ lat: 13.74, lng: 100.53 }, { lat: 13.75, lng: 100.54 }];
 
-    it('draw, done, POIs loaded: finished; every category shown on the heatmap', () => {
+    it('draw, done, POIs loaded: finished; every category shown on the map', () => {
         let state = reduce(undefined, openPlanner(), startExplore());
         expect(state.mode).toBe('explore');
         state = reduce(state, at(1), at(2), at(3), finishExplore());

@@ -62,7 +62,7 @@ export type AppState = {
     explorePOIs: POI[];
     /** explorePOIs is the complete, untruncated result for the current explored area */
     exploreLoaded: boolean;
-    /** Categories shown on the demand heatmap */
+    /** Categories shown on the explore map (hexagon grid and dots) */
     exploreCategories: string[];
 }
 

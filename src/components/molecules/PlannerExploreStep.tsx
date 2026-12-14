@@ -4,6 +4,8 @@ import type { ScanFailure } from '../../services/scanArea';
 import { POI_CATEGORIES } from '../../services/poiSearch';
 import PlannerAreaStep from './PlannerAreaStep';
 import { formatElapsed, useElapsed } from '../../hooks/useElapsed';
+import type { HexClass } from '../../services/exploreHexagons';
+import { HEX_ACROSS_LABEL } from '../../services/exploreHexagons';
 
 interface Props {
     step: ExploreStep;
@@ -16,8 +18,10 @@ interface Props {
     startedAt: number | null;
     /** Places per category in the explored area, most first */
     counts: { category: string, count: number }[];
-    /** Categories shown on the heatmap */
+    /** Categories shown on the map */
     shown: string[];
+    /** Colour classes of the hexagon grid (places per hexagon), light to dark */
+    legend: HexClass[];
     onStart: () => void;
     onDone: () => void;
     onClear: () => void;
@@ -35,7 +39,7 @@ const buttonClass = `flex-1 rounded-md py-1.5 text-sm transition-colors ${focusR
 
 /** Planner step "explore" (optional): draw an area and see where its places are */
 export default function PlannerExploreStep({
-    step, pointCount, loaded, status, failure, startedAt, counts, shown,
+    step, pointCount, loaded, status, failure, startedAt, counts, shown, legend,
     onStart, onDone, onClear, onSkip, onRedraw, onCancel, onRetry, onShownChange,
 }: Props) {
     const elapsed = useElapsed(status === 'loading' ? startedAt : null);
@@ -110,11 +114,11 @@ export default function PlannerExploreStep({
                 <>
                     <p aria-live="polite" className="mb-2 text-xs text-ink-muted">
                         {total > 0
-                            ? `${total} place${total !== 1 ? 's' : ''} in the area · shown on the heatmap:`
+                            ? `${total} place${total !== 1 ? 's' : ''} in the area · shown on the map:`
                             : 'no important places found in this area'}
                     </p>
                     {counts.length > 0 && (
-                        <ul aria-label="categories on the heatmap" className="mb-2 flex flex-wrap gap-1.5">
+                        <ul aria-label="categories on the map" className="mb-2 flex flex-wrap gap-1.5">
                             {counts.map(({ category, count }) => {
                                 const cat = POI_CATEGORIES.find(c => c.id === category);
                                 const on = shown.includes(category);
@@ -138,6 +142,23 @@ export default function PlannerExploreStep({
                                 );
                             })}
                         </ul>
+                    )}
+                    {legend.length > 0 && (
+                        <figure className="mb-2">
+                            <ul aria-label="colour classes" className="flex gap-1">
+                                {legend.map(c => (
+                                    <li key={c.max} className="flex flex-1 flex-col items-center gap-0.5">
+                                        <svg aria-hidden="true" viewBox="0 0 20 8" preserveAspectRatio="none" className="h-2 w-full rounded-sm">
+                                            <rect width="20" height="8" fill={c.color} />
+                                        </svg>
+                                        <span className="text-[10px] tabular-nums text-ink-muted">
+                                            {c.min === c.max ? c.min : `${c.min}–${c.max}`}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                            <figcaption className="mt-0.5 text-[10px] text-ink-muted">places per hexagon ({HEX_ACROSS_LABEL})</figcaption>
+                        </figure>
                     )}
                     <button type="button" onClick={onRedraw} className={linkClass}>redraw area</button>
                 </>

@@ -125,8 +125,7 @@ export default function MapDisplay(props: MapDisplayProps) {
                 {props.children}
             </Mapbox>
 
-            {/* Top-right map controls: plan stations, then search; left of an open right panel */}
-            <div className={`absolute top-2 z-[1000] flex items-start gap-2 ${isRightPanelOpen ? 'right-[360px]' : 'right-2.5'}`}>
+            <div className={`absolute top-3 z-[1000] flex items-start gap-2 ${isRightPanelOpen ? 'right-[360px]' : 'right-2.5'}`}>
                 <PlanStationsButton />
                 {mapLoaded && (
                     <SearchLocation
