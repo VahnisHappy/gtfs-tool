@@ -101,11 +101,13 @@ export default function MapDisplay(props: MapDisplayProps) {
     }, [props.stops])
 
     return (
-        // The zoom control (Mapbox's .mapboxgl-ctrl-group) sits 45 px down, below the search
-        // button (both top-right), in the glass style. Mapbox's stylesheet is unlayered, so it
-        // wins over Tailwind's layered utilities: the properties it sets need `!`. An open right
-        // panel floats over the right edge, so the right-hand controls (zoom, attribution) move left of it.
-        <div ref={containerRef} className={`w-full h-screen relative overflow-hidden ${isRightPanelOpen ? CONTROLS_CLEAR_OF_PANEL : ''} [&_.mapboxgl-ctrl-top-right_.mapboxgl-ctrl-group]:mt-[45px]! [&_.mapboxgl-ctrl-group]:overflow-hidden [&_.mapboxgl-ctrl-group]:rounded-xl! [&_.mapboxgl-ctrl-group]:border [&_.mapboxgl-ctrl-group]:border-glass-border [&_.mapboxgl-ctrl-group]:bg-glass! [&_.mapboxgl-ctrl-group]:shadow-lg! [&_.mapboxgl-ctrl-group]:backdrop-blur-xl dark:[&_.mapboxgl-ctrl-icon]:invert`}>
+        // The zoom control (Mapbox's .mapboxgl-ctrl-group) sits bottom-right, in the glass style.
+        // Mapbox stacks a corner's controls (clear: both) and puts later ones above the
+        // attribution, so zoom stays 12 px above it and never covers it. Mapbox's stylesheet is
+        // unlayered, so it wins over Tailwind's layered utilities: the properties it sets need
+        // `!`. An open right panel floats over the right edge, so the right-hand controls
+        // (zoom, attribution) move left of it.
+        <div ref={containerRef} className={`w-full h-screen relative overflow-hidden ${isRightPanelOpen ? CONTROLS_CLEAR_OF_PANEL : ''} [&_.mapboxgl-ctrl-bottom-right_.mapboxgl-ctrl-group]:mb-3! [&_.mapboxgl-ctrl-group]:overflow-hidden [&_.mapboxgl-ctrl-group]:rounded-xl! [&_.mapboxgl-ctrl-group]:border [&_.mapboxgl-ctrl-group]:border-glass-border [&_.mapboxgl-ctrl-group]:bg-glass! [&_.mapboxgl-ctrl-group]:shadow-lg! [&_.mapboxgl-ctrl-group]:backdrop-blur-xl dark:[&_.mapboxgl-ctrl-icon]:invert`}>
             <Mapbox
                 id="default"
                 mapboxAccessToken={accessToken}
@@ -119,7 +121,7 @@ export default function MapDisplay(props: MapDisplayProps) {
                 // Padding is set from the open panels (above), never from the saved view
                 padding={undefined}
             >
-                <NavigationControl position="top-right" />
+                <NavigationControl position="bottom-right" />
                 {props.children}
             </Mapbox>
 
