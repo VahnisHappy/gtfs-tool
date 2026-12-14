@@ -40,7 +40,7 @@ export default function PlannerScanStep({
     pointCount, polygonClosed, onDone, onClear, onUseExploredArea, onDrawArea, onUseCorridor,
 }: Props) {
     const elapsed = useElapsed(status === 'loading' ? startedAt : null);
-    // "Use a custom area instead" with an explored area: choose it or draw a new one
+    // "use a custom area instead" with an explored area: choose it or draw a new one
     const [choosingArea, setChoosingArea] = useState(false);
     const handleUseCustomArea = () => {
         if (onUseExploredArea) setChoosingArea(true);
@@ -53,13 +53,13 @@ export default function PlannerScanStep({
     return (
         <>
             {kind === 'corridor' ? (
-                <p className="text-sm text-ink-soft">Scan area: {SCAN_CORRIDOR_METERS} m around the route</p>
+                <p className="text-sm text-ink-soft">scan area: {SCAN_CORRIDOR_METERS} m around the route</p>
             ) : (
                 customFromExplore ? (
-                    <p className="text-sm text-ink-soft">Scan area: the explored area</p>
+                    <p className="text-sm text-ink-soft">scan area: the explored area</p>
                 ) : (
                     <>
-                        <p className="mb-1 text-sm text-ink-soft">Scan area: custom area</p>
+                        <p className="mb-1 text-sm text-ink-soft">scan area: custom area</p>
                         <PlannerAreaStep pointCount={pointCount} closed={polygonClosed} onDone={onDone} onClear={onClear} />
                     </>
                 )
@@ -97,7 +97,7 @@ export default function PlannerScanStep({
             )}
 
             {kind === 'corridor' && onDrawArea && !choosingArea && (
-                <button type="button" onClick={handleUseCustomArea} className={`mt-2 ${linkClass}`}>Use a custom area instead</button>
+                <button type="button" onClick={handleUseCustomArea} className={`mt-2 ${linkClass}`}>use a custom area instead</button>
             )}
             {kind === 'corridor' && choosingArea && (
                 <div role="group" aria-label="custom area" className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -114,7 +114,7 @@ export default function PlannerScanStep({
                         <button type="button" onClick={onDrawArea} className={linkClass}>draw a new area</button>
                     )}
                     {onUseCorridor && (
-                        <button type="button" onClick={onUseCorridor} className={linkClass}>Use route corridor</button>
+                        <button type="button" onClick={onUseCorridor} className={linkClass}>use the route corridor</button>
                     )}
                 </div>
             )}

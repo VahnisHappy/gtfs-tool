@@ -665,7 +665,7 @@ export default function PolygonResultsPanel() {
                     {/* Selected POI details (collapsible list) */}
                     {selectedPOIs.length > 0 && (
                         <div className="mt-3">
-                            <p className="mb-1 text-xs font-semibold text-ink-soft">Selected places ({selectedPOIs.length})</p>
+                            <p className="mb-1 text-xs font-semibold text-ink-soft">selected places ({selectedPOIs.length})</p>
                             <div className="space-y-1 max-h-[140px] overflow-y-auto">
                                 {selectedPOIs.map(poi => {
                                     const cat = POI_CATEGORIES.find(c => c.id === poi.categoryLabel);
@@ -947,7 +947,7 @@ export default function PolygonResultsPanel() {
                                         className={`flex-1 py-2 text-white text-sm rounded-md font-medium transition-colors ${saving ? 'bg-green-400 cursor-wait' : 'bg-green-500 hover:bg-green-600'
                                             }`}
                                     >
-                                        {saving ? 'Saving...' : saveRoute ? 'Save Stops & Route' : 'Save as Stops'}
+                                        {saving ? 'saving...' : saveRoute ? 'save stops & route' : 'save as stops'}
                                     </button>
                                     <button
                                         onClick={handleClearPlan}
