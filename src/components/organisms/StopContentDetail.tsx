@@ -19,14 +19,17 @@ import FormNumberInput from '../molecules/FormNumberInput';
 import RightPanel from './RightPanel';
 import DeleteDialog from './DeleteDialog';
 import { useDeleteFlow } from '../../hooks/useDeleteFlow';
+import { useMoveOpenStop } from '../../hooks/useMoveOpenStop';
+import { coordinateError, nearbyStop, validPosition } from '../../services/stopPlacement';
 import { useGuardedPanel } from '../../hooks/unsavedChanges';
 import { stopDeleteImpact } from '../../services/deleteImpact';
 
 interface StopFormData {
   stop_id: string,
   stop_name: string,
-  stop_lat: number,
-  stop_lon: number,
+  /** null until the stop is placed (map click) or typed */
+  stop_lat: number | null,
+  stop_lon: number | null,
   tts_stop_name?: string,
   stop_code?: string,
   stop_desc?: string,
@@ -53,12 +56,12 @@ export default function StopContentDetail() {
     defaultValues: {
       stop_id: '',
       stop_name: '',
-      stop_lat: 0,
-      stop_lon: 0,
+      stop_lat: null,
+      stop_lon: null,
     }
   });
 
-  const { handleSubmit, reset, watch, setValue } = methods;
+  const { handleSubmit, reset, watch, setValue, getValues, trigger } = methods;
   const { isDirty } = methods.formState;
   /** Where the opened stop was, to put it back if the panel is discarded after a drag */
   const original = useRef<{ index: number, lat: number, lng: number } | null>(null);
@@ -105,11 +108,12 @@ export default function StopContentDetail() {
         });
       } else if (selectedStop.mode === 'new') {
         reset({
-          // The free stop_id generated when the stop was created
-          stop_id: selectedStop.id?.value ?? '',
+          // Empty: the suggested id is the placeholder, and used if it stays empty
+          stop_id: '',
           stop_name: '',
-          stop_lat: typeof selectedStop.lat === 'number' ? roundCoord(selectedStop.lat) : 0,
-          stop_lon: typeof selectedStop.lng === 'number' ? roundCoord(selectedStop.lng) : 0
+          // Not placed yet: empty, never 0
+          stop_lat: typeof selectedStop.lat === 'number' ? roundCoord(selectedStop.lat) : null,
+          stop_lon: typeof selectedStop.lng === 'number' ? roundCoord(selectedStop.lng) : null,
         });
       }
     }
@@ -123,8 +127,9 @@ export default function StopContentDetail() {
       typeof selectedStop.lng === 'number'
     ) {
       // Moving the marker is a change: it makes the form dirty unless it is back where it was
-      setValue('stop_lat', roundCoord(selectedStop.lat), { shouldDirty: true });
-      setValue('stop_lon', roundCoord(selectedStop.lng), { shouldDirty: true });
+      // (validated: a placed stop clears a "place the stop" error)
+      setValue('stop_lat', roundCoord(selectedStop.lat), { shouldDirty: true, shouldValidate: true });
+      setValue('stop_lon', roundCoord(selectedStop.lng), { shouldDirty: true, shouldValidate: true });
     }
   }, [selectedStop?.lat, selectedStop?.lng, setValue]);
 
@@ -175,13 +180,34 @@ export default function StopContentDetail() {
     await reshapeRoutes(selectedStop.id.value, to, routeIds.map(routeId => ({ routeId, from: to })));
   };
 
+  /** A new stop's suggested id (the project's pattern), used when its id field is left empty */
+  const suggestedId = selectedStop?.mode === 'new' ? selectedStop.id?.value ?? '' : '';
+
+  // Typed coordinates move the marker (a new stop's first valid pair places it); a map click
+  // or drag fills the fields (above)
+  const moveOpenStop = useMoveOpenStop();
+  const moveToTyped = (lat: number | null | undefined, lng: number | null | undefined) => {
+    const position = validPosition(lat, lng);
+    if (position) moveOpenStop(position);
+  };
+
+  // Save needs a position: both fields set and in range
+  const watchedLat = watch('stop_lat');
+  const watchedLon = watch('stop_lon');
+  const position = validPosition(watchedLat, watchedLon);
+  /** A new stop placed within a few metres of another one: probably a duplicate, but allowed */
+  const closeTo = selectedStop?.mode === 'new' && position ? nearbyStop(position, stops, selectedStop.stopIndex) : null;
+
   const onSubmit = async (data: StopFormData) => {
     setSaveError(null);
     setUnrouted([]);
+    // A new stop left without an id gets the suggested one
+    const stopId = selectedStop?.mode === 'new' ? (data.stop_id.trim() || suggestedId) : data.stop_id;
+    if (!validPosition(data.stop_lat, data.stop_lon)) return;
     try {
       // Clean up the payload: convert string select values to numbers, strip empty optionals
       const cleanData = {
-        stop_id: data.stop_id,
+        stop_id: stopId,
         stop_name: data.stop_name,
         stop_lat: roundCoord(Number(data.stop_lat)),
         stop_lon: roundCoord(Number(data.stop_lon)),
@@ -203,17 +229,17 @@ export default function StopContentDetail() {
         // The new stop's own placeholder (placed on the map) is not a clash
         const placeholderIndex = selectedStop.stopIndex;
         const otherIds = stops.filter((_, i) => i !== placeholderIndex).map(s => s.id.value);
-        if (await idInUse(data.stop_id, otherIds, stopsApi.getById)) {
-          setSaveError(`Stop ID "${data.stop_id}" is already used by another stop. Choose another ID.`);
+        if (await idInUse(stopId, otherIds, stopsApi.getById)) {
+          setSaveError(`Stop ID "${stopId}" is already used by another stop. Choose another ID.`);
           return;
         }
         await stopsApi.create(cleanData);
 
         const savedStop: Stop = {
-          id: { value: data.stop_id, error: undefined },
+          id: { value: stopId, error: undefined },
           name: { value: data.stop_name, error: undefined },
-          lat: roundCoord(data.stop_lat),
-          lng: roundCoord(data.stop_lon),
+          lat: cleanData.stop_lat,
+          lng: cleanData.stop_lon,
           ...(data.stop_code && { code: { value: data.stop_code, error: undefined } }),
           ...(data.stop_desc && { description: { value: data.stop_desc, error: undefined } }),
         };
@@ -224,7 +250,7 @@ export default function StopContentDetail() {
           dispatch(StopActions.addStop(savedStop));
         }
         // Routes that already use the new stop keep it if it was saved under another ID
-        dispatch(RouteActions.renameStopInRoutes({ from: selectedStop.id?.value ?? '', to: data.stop_id }));
+        dispatch(RouteActions.renameStopInRoutes({ from: selectedStop.id?.value ?? '', to: stopId }));
       } else {
         await stopsApi.update(data.stop_id, cleanData);
 
@@ -234,8 +260,8 @@ export default function StopContentDetail() {
           const updatedStop: Stop = {
             id: { value: data.stop_id, error: undefined },
             name: { value: data.stop_name, error: undefined },
-            lat: roundCoord(data.stop_lat),
-            lng: roundCoord(data.stop_lon),
+            lat: cleanData.stop_lat,
+            lng: cleanData.stop_lon,
             ...(data.stop_code && { code: { value: data.stop_code, error: undefined } }),
             ...(data.stop_desc && { description: { value: data.stop_desc, error: undefined } }),
           };
@@ -293,12 +319,12 @@ export default function StopContentDetail() {
   });
   /** Header button: fly to the stop (the map's padding keeps it clear of the panels) */
   // A new stop has no position until it's placed
-  const position = typeof selectedStop?.lat === 'number' && typeof selectedStop?.lng === 'number'
+  const markerAt = typeof selectedStop?.lat === 'number' && typeof selectedStop?.lng === 'number'
     ? { lat: selectedStop.lat, lng: selectedStop.lng }
     : null;
-  const hasPosition = position !== null;
+  const hasPosition = markerAt !== null;
   const handleZoomTo = () => {
-    if (position) dispatch(MapActions.flyToLocation({ ...position, zoom: 16 }));
+    if (markerAt) dispatch(MapActions.flyToLocation({ ...markerAt, zoom: 16 }));
   };
   // A new stop has no name yet (only its free id)
   const stopName = selectedStop?.name?.value ?? '';
@@ -329,7 +355,8 @@ export default function StopContentDetail() {
           <CancelSaveButton
             onCancel={requestClose}
             onSave={handleSubmit(onSubmit)}
-            disabled={reshaping}
+            // Not until the stop has a valid position
+            disabled={reshaping || !position}
             onDelete={selectedStop?.mode === 'edit' ? deletion.open : undefined}
             deleteLabel={`delete ${stopLabel}`}
           />
@@ -339,8 +366,12 @@ export default function StopContentDetail() {
         <div className="p-4 space-y-4">
 
           <div className="grid grid-cols-2 gap-3">
-            <FormInput name="stop_id" label="stop id" placeholder="stop id"  rules={{ required: true }}
-              readOnly={selectedStop?.mode === 'edit'} hint={selectedStop?.mode === 'edit' ? ID_LOCKED_HINT : undefined} />
+            {selectedStop?.mode === 'edit' ? (
+              <FormInput name="stop_id" label="stop id" placeholder="stop id" rules={{ required: true }} readOnly hint={ID_LOCKED_HINT} />
+            ) : (
+              // Left empty, the stop is saved under the suggested id
+              <FormInput name="stop_id" label="stop id" placeholder={suggestedId ? `${suggestedId} (auto)` : 'stop id'} />
+            )}
             <FormInput name="stop_name" label="stop name" placeholder="stop name" rules={{ required: true }} />
           </div>
 
@@ -352,7 +383,9 @@ export default function StopContentDetail() {
               step={0.000001}
               min={-90}
               max={90}
-              rules={{ required: true }}
+              nullable
+              rules={{ validate: v => coordinateError(v, 'lat') ?? (v === null ? 'place the stop on the map' : true) }}
+              onValueChange={lat => { void trigger('stop_lat'); moveToTyped(lat, getValues('stop_lon')); }}
             />
             <FormNumberInput
               name="stop_lon"
@@ -361,9 +394,23 @@ export default function StopContentDetail() {
               step={0.000001}
               min={-180}
               max={180}
-              rules={{ required: true }}
+              nullable
+              rules={{ validate: v => coordinateError(v, 'lng') ?? (v === null ? 'place the stop on the map' : true) }}
+              onValueChange={lng => { void trigger('stop_lon'); moveToTyped(getValues('stop_lat'), lng); }}
             />
           </div>
+          {selectedStop?.mode === 'new' && (
+            <div className="-mt-2 space-y-1 text-xs">
+              <p className="text-ink-muted">
+                {markerAt ? 'click on the map or drag the marker to move the stop' : 'click on the map to place the stop'}
+              </p>
+              {closeTo && (
+                <p role="status" className="text-ink-soft">
+                  close to {closeTo.id} ({Math.round(closeTo.meters)} m)
+                </p>
+              )}
+            </div>
+          )}
 
           <StopOptional />
         </div>

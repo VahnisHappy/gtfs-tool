@@ -1,48 +1,63 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 
 export type NumberInputProps = {
     label: string;
-    value: number | string;
-    onChange?: (newValue: number) => void;
+    /** null (with `nullable`): no value yet, an empty field */
+    value: number | string | null;
+    /** The parsed value; null for an emptied field when `nullable` (else 0) */
+    onChange?: (newValue: number | null) => void;
     placeholder?: string;
     error?: boolean;
+    /** Shown under the field and linked to it (aria-describedby) */
+    errorMessage?: string;
     disabled?: boolean;
     labelClassName?: string;
     step?: number;
     min?: number;
     max?: number;
     precision?: number;
+    /** An empty field means "no value" (null) instead of 0 */
+    nullable?: boolean;
 }
 
-export default function NumberInput({ 
-    label, 
-    value, 
-    onChange, 
-    placeholder = "", 
-    error = false, 
+export default function NumberInput({
+    label,
+    value,
+    onChange,
+    placeholder = "",
+    error = false,
+    errorMessage,
     disabled = false,
     step = 0.000001,
     min,
     max,
-    precision = 6
+    precision = 6,
+    nullable = false,
 }: NumberInputProps) {
     // The label names the input (screen readers, getByLabelText)
     const id = useId();
+    const errorId = `${id}-error`;
+    // What is typed, while the field has focus: shown as typed, not reformatted under the cursor
+    const [draft, setDraft] = useState<string | null>(null);
+
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const val = e.target.value;
-        if (onChange) {
-            // Allow empty string to clear, otherwise parse as float
-            const numValue = val === '' ? 0 : parseFloat(parseFloat(val).toFixed(precision));
-            if (!isNaN(numValue)) {
-                onChange(numValue);
-            }
+        setDraft(val);
+        if (!onChange) return;
+        if (val === '') {
+            onChange(nullable ? null : 0);
+            return;
         }
+        const numValue = parseFloat(parseFloat(val).toFixed(precision));
+        if (!isNaN(numValue)) onChange(numValue);
     };
 
     // Format the displayed value to the specified precision
-    const displayValue = typeof value === 'number' && value !== 0 
-        ? value.toFixed(precision) 
-        : value;
+    const formatted = value === null
+        ? ''
+        : typeof value === 'number' && value !== 0
+            ? value.toFixed(precision)
+            : value;
 
     return (
         <div className="flex flex-col">
@@ -50,17 +65,21 @@ export default function NumberInput({
             <input
                 id={id}
                 type="number"
-                value={displayValue}
+                value={draft ?? formatted}
                 onChange={handleChange}
+                onBlur={() => setDraft(null)}
                 placeholder={placeholder}
                 disabled={disabled}
                 step={step}
                 min={min}
                 max={max}
+                aria-invalid={error || undefined}
+                aria-describedby={errorMessage ? errorId : undefined}
                 className={`border ${
                     error ? 'border-red-500' : 'border-gray-300 focus:border-primary'
                 } placeholder:text-ink-muted ${disabled ? 'bg-field-readonly ink-field cursor-not-allowed' : 'bg-field ink-field'}`}
             />
+            {errorMessage && <p id={errorId} className="mt-1 text-xs text-danger-ink">{errorMessage}</p>}
         </div>
     );
 }

@@ -13,7 +13,7 @@ import { createRoute, createStop } from '../../factory';
 import { backendRouteToRoute } from '../routeMapper';
 import type { BackendRoute } from '../routeMapper';
 import { routeStopSequence } from '../tripStopTimes';
-import { nextFreeStopId } from '../uniqueIds';
+import { suggestStopId } from '../uniqueIds';
 import { ApiError, deleteConflict } from '../api';
 
 const stop = (id: string, k: number): Stop => ({ id: { value: id }, name: { value: `Stop ${id}` }, lat: 60 + k / 100, lng: 24 });
@@ -58,7 +58,7 @@ describe('a new stop in a route before it is saved', () => {
         let routes: RouteState = { data: [], currentRoute: null };
 
         // Create: the stop gets a free stop_id at once
-        const newId = nextFreeStopId(stops.data.map(s => s.id.value));
+        const newId = suggestStopId(stops.data.map(s => s.id.value));
         expect(newId).toBe('stop_003');
         stops = stopSlice.reducer(stops, stopSlice.actions.addStop(createStop({ lat: 60.5, lng: 24.5 }, newId)));
         expect(stops.data[2].isNew).toBe(true);

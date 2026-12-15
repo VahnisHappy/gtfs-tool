@@ -22,7 +22,9 @@ export type MapDisplayProps = {
     viewStrate?: ViewState,
     children?: React.ReactNode,
     onClick?: (event: mapboxgl.MapMouseEvent) => void,
-    stops?: GeoJSON.FeatureCollection
+    stops?: GeoJSON.FeatureCollection,
+    /** The map's cursor (a crosshair while placing a stop); Mapbox's own when unset */
+    cursor?: string,
 }
 
 /** Top-right map controls moved clear of an open right panel (panel width + 12 px gap); the panel always covers the top */
@@ -174,6 +176,7 @@ export default function MapDisplay(props: MapDisplayProps) {
                 onClick={handleMapClick}
                 onMove={handleMove}
                 onLoad={handleMapLoad}
+                cursor={props.cursor}
                 customAttribution="© OpenStreetMap contributors"
                 {...viewState}
                 // Padding is set from the open panels (above), never from the saved view

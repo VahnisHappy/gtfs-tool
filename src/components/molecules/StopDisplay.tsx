@@ -16,6 +16,7 @@ export default function StopDisplay({ onClick }: StopDisplayProps) {
     const selectedIndex = useSelector((state: RootState) => state.stopState.selectedIndex);
     const selectedStop = useSelector((state: RootState) => state.appState.selectedStop);
     const isStopDetailOpen = useSelector((state: RootState) => state.appState.isStopDetailOpen);
+    const placing = useSelector((state: RootState) => state.appState.mode === 'mark');
     // A stop hovered or focused in a list (the route's stop sequence): shown like the selection
     const highlighted = useSyncExternalStore(stopHighlight.subscribe, stopHighlight.get);
 
@@ -40,6 +41,7 @@ export default function StopDisplay({ onClick }: StopDisplayProps) {
                 stop={stop}
                 isSelected={selectedIndex === index || (highlighted !== null && stop.id.value === highlighted)}
                 isDraggable={editingStopIndex === index}
+                isPlacing={placing}
                 onClick={() => onClick?.(index)}
                 // Its map label follows the marker while it's dragged
                 onDrag={(lat, lng) => stopDrag.set({ index, lat, lng })}

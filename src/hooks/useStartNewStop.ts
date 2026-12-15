@@ -3,7 +3,7 @@ import { useDispatch, useStore } from 'react-redux';
 import type { RootState } from '../store';
 import { openStopDetail } from '../store/slices/appSlice';
 import { StopActions } from '../store/actions';
-import { nextFreeStopId } from '../services/uniqueIds';
+import { suggestStopId } from '../services/uniqueIds';
 import { useUnsavedChanges } from './unsavedChanges';
 
 /**
@@ -23,7 +23,7 @@ export function useStartNewStop(): () => void {
         dispatch(openStopDetail({
             mode: 'new',
             // A free stop_id from the start, so routes can use the stop before it is saved
-            id: { value: nextFreeStopId(stops.map(s => s.id.value)), error: undefined },
+            id: { value: suggestStopId(stops.map(s => s.id.value)), error: undefined },
             lat: null,
             lng: null
         }));

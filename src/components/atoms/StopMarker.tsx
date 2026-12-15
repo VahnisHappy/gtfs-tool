@@ -7,13 +7,15 @@ export type StopMarkerProps = {
     stop: Stop;
     isSelected?: boolean;
     isDraggable?: boolean;
+    /** A new stop is being placed: a click here places it, so the cursor is a crosshair */
+    isPlacing?: boolean;
     onClick?: (stop: Stop) => void;
     /** The marker is being dragged and is here now */
     onDrag?: (lat: number, lng: number) => void;
     onDragEnd?: (lat: number, lng: number) => void;
 }
 
-export default function StopMarker({ stop, isSelected = false, isDraggable = false, onClick, onDrag, onDragEnd }: StopMarkerProps) {
+export default function StopMarker({ stop, isSelected = false, isDraggable = false, isPlacing = false, onClick, onDrag, onDragEnd }: StopMarkerProps) {
     const [dragCoords, setDragCoords] = useState<{ lat: number; lng: number } | null>(null);
     const [isDragging, setIsDragging] = useState(false);
 
@@ -47,7 +49,7 @@ export default function StopMarker({ stop, isSelected = false, isDraggable = fal
                 onClick={() => onClick?.(stop)}
             >
                 {/* A 24 x 24 px transparent hit area (easy to click and drag) around the small visible dot */}
-                <div className={`flex size-6 items-center justify-center ${isDraggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}>
+                <div className={`flex size-6 items-center justify-center ${isDraggable ? 'cursor-grab active:cursor-grabbing' : isPlacing ? 'cursor-crosshair' : 'cursor-pointer'}`}>
                     <div
                         className={`rounded-full transition-all duration-200 ${isSelected
                             ? 'size-[13px] border-[1.5px] border-[gray] bg-[#2FA6FF]'

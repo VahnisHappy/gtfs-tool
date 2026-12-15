@@ -79,7 +79,9 @@ describe('stop panel', () => {
         store.dispatch(openStopDetail({ mode: 'new', id: { value: 'stop_002' }, lat: null, lng: null }));
         const user = open(<StopContentDetail />);
         expect(title()).toBe('new stop');
-        expect(field('stop id').value).toBe('stop_002');
+        // Empty, with the suggested id as its placeholder (used if it stays empty)
+        expect(field('stop id').value).toBe('');
+        expect(field('stop id').placeholder).toBe('stop_002 (auto)');
         expect(field('stop name').value).toBe('');
         // Nothing to delete yet
         expect(screen.queryByRole('button', { name: /^delete/ })).toBeNull();

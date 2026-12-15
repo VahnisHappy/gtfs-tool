@@ -205,7 +205,7 @@ export default function AutoCalculateSection({
                             <NumberInput
                                 label="average speed (km/h)"
                                 value={averageSpeed}
-                                onChange={setAverageSpeed}
+                                onChange={v => setAverageSpeed(v ?? 0)}
                                 min={1}
                                 max={200}
                                 precision={0}
@@ -217,7 +217,7 @@ export default function AutoCalculateSection({
                                 <NumberInput
                                     label="dwell time (seconds)"
                                     value={dwellTime}
-                                    onChange={setDwellTime}
+                                    onChange={v => setDwellTime(v ?? 0)}
                                     min={0}
                                     max={600}
                                     placeholder="30"

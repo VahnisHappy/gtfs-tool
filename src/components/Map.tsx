@@ -1,10 +1,9 @@
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../store"
-import { StopActions, AppActions, RouteActions, MapActions } from "../store/actions";
+import { StopActions, RouteActions, MapActions } from "../store/actions";
 import { addAreaVertex, setStationPlanPointA, setStationPlanPointB, setMode, setViaPoints } from "../store/slices/appSlice";
 import { insertViaPoint } from "../services/routeSuggestion";
-import { createStop } from "../factory";
-import { nextFreeStopId } from "../services/uniqueIds";
+import { useMoveOpenStop } from "../hooks/useMoveOpenStop";
 import type { Point, StopIndex } from "../types";
 import { geoApi } from "../services/api";
 import { useCallback, useEffect, useMemo, useRef } from "react";
@@ -65,20 +64,9 @@ export default function Map() {
       .catch(err => console.error("Error fetching timezone location:", err));
   }, [stops.length, activeAgency, activeAgencyId, dispatch, viewState]);
 
-  const selectedStop = useSelector((state: RootState) => state.appState.selectedStop)
-
-  const handleMark = (point: Point) => {
-    // The new stop gets its free stop_id now (chosen when "new stop" was clicked), so a
-    // route can use it before it is saved
-    const id = selectedStop?.mode === 'new' && selectedStop.id?.value
-      ? selectedStop.id.value
-      : nextFreeStopId(stops.map(s => s.id.value))
-    const placeholderStop = createStop(point, id);
-    dispatch(StopActions.addStop(placeholderStop))
-    // Store both coordinates and the index of the newly added stop
-    dispatch(AppActions.updateStopCoordinates({ lat: point.lat, lng: point.lng, stopIndex: stops.length }))
-    dispatch(AppActions.setMode('view'))
-  }
+  // Placing a new stop ('mark', while its panel is open): every click puts it there, the
+  // first one adds its marker
+  const handleMark = useMoveOpenStop()
 
   // Add the clicked stop to the route being drawn, by its stop_id
   const handleDrawPath = (stop: StopIndex) => {
@@ -122,7 +110,6 @@ export default function Map() {
 
     if (mode === 'mark') {
       handleMark(point)
-      console.log('Added stop')
     } else if (mode === 'area') {
       dispatch(addAreaVertex({ lat: point.lat, lng: point.lng }))
     } else if (mode === 'pickA') {
@@ -135,9 +122,15 @@ export default function Map() {
       // Adjusting the suggested route: new via point where it adds the least detour
       dispatch(setViaPoints(insertViaPoint(stationPlanPointA, viaPoints, stationPlanPointB, { lat: point.lat, lng: point.lng })))
     }
-  }, [mode, stationPlanPointA, stationPlanPointB, viaPoints])
+  }, [mode, stationPlanPointA, stationPlanPointB, viaPoints, handleMark, dispatch])
 
   const handleDisplayStopClick = (index: number) => {
+    // Placing a new stop: a click on another stop's marker places it there instead of opening that stop
+    if (mode === 'mark') {
+      const clicked = stops[index]
+      if (clicked) handleMark({ lat: clicked.lat, lng: clicked.lng })
+      return
+    }
     console.log('Stop clicked:', {
       index,
       mode,
@@ -163,7 +156,7 @@ export default function Map() {
     <div className="w-full h-full" style={{ position: `relative` }}>
       {/* A map error shows a small notice; the panels stay up */}
       <SectionErrorBoundary what="the map" placement="fill">
-        <MapDisplay onClick={handleMapDisplayClick} stops={stopsGeoJSON}>
+        <MapDisplay onClick={handleMapDisplayClick} stops={stopsGeoJSON} cursor={mode === 'mark' ? 'crosshair' : undefined}>
           <StopDisplay onClick={handleDisplayStopClick} />
           <PathDisplay lineWidth={3} />
           <AreaDisplay />

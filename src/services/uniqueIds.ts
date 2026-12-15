@@ -30,12 +30,35 @@ export function freeNumbers(prefix: string, count: number, taken: Iterable<strin
 /** Hint on an ID field that is read-only because the item exists (other items refer to it by this ID) */
 export const ID_LOCKED_HINT = "ID can't be changed after creation";
 
-/** Prefix of the stop_ids generated for new stops */
+/** Prefix of a new stop's suggested id in a project whose ids follow no pattern (or with no stops) */
 export const NEW_STOP_ID_PREFIX = 'stop';
 
-/** The first free `stop_NNN` among the project's stop ids: a new stop's id from the moment it is created */
-export function nextFreeStopId(existingIds: Iterable<string>): string {
-    return numberedId(NEW_STOP_ID_PREFIX, freeNumbers(NEW_STOP_ID_PREFIX, 1, existingIds)[0]);
+/**
+ * The id suggested for a new stop, following the project's own pattern: the
+ * most common prefix among ids that end in a number ("station_012" →
+ * "station_"; ties go to the prefix with more stops numbered higher), then the
+ * number after that prefix's highest, padded like its ids (at least 3
+ * digits). Not one already in use. A project with no such ids (or no stops)
+ * gets stop_001 upward.
+ */
+export function suggestStopId(existingIds: Iterable<string>): string {
+    const taken = new Set(existingIds);
+    const byPrefix = new Map<string, { count: number, max: number, width: number }>();
+    for (const id of taken) {
+        const match = /^(.*?)(\d+)$/.exec(id);
+        if (!match || match[1] === '') continue;
+        const [, prefix, digits] = match;
+        const seen = byPrefix.get(prefix) ?? { count: 0, max: 0, width: 0 };
+        byPrefix.set(prefix, { count: seen.count + 1, max: Math.max(seen.max, Number(digits)), width: Math.max(seen.width, digits.length) });
+    }
+    const best = [...byPrefix.entries()].sort(([, a], [, b]) => b.count - a.count || b.max - a.max)[0];
+    if (!best) return numberedId(NEW_STOP_ID_PREFIX, freeNumbers(NEW_STOP_ID_PREFIX, 1, taken)[0]);
+    const [prefix, { max, width }] = best;
+    const pad = Math.max(3, width);
+    for (let n = max + 1; ; n++) {
+        const id = `${prefix}${String(n).padStart(pad, '0')}`;
+        if (!taken.has(id)) return id;
+    }
 }
 
 /**
