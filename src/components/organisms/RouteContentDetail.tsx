@@ -139,7 +139,7 @@ export default function RouteContentDetail() {
     const routeLabel = `route ${routeId}${routeName ? ` (${routeName})` : ''}`;
 
     // Segments of the changed stop sequence that couldn't be routed (straight lines until retried)
-    const shapeStatus = useSyncExternalStore(routeShapeStatus.subscribe, routeShapeStatus.get, routeShapeStatus.get);
+    const shapeStatus = useSyncExternalStore(routeShapeStatus.subscribe, routeShapeStatus.get);
 
     /** A route needs at least two stops: save is disabled until then (the stop sequence says why) */
     const tooFewStops = !!editingRoute && editingRoute.stopIds.filter(id => !!id).length < MIN_ROUTE_STOPS;

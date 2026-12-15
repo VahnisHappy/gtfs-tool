@@ -339,6 +339,9 @@ export default function CalendarContentDetail() {
                                                 <span className="text-xs mb-1">{label}</span>
                                                 <button
                                                     type="button"
+                                                    // A toggle: named by its day, on or off
+                                                    aria-label={dayFieldName}
+                                                    aria-pressed={isActive}
                                                     onClick={() => setValue(dayFieldName as keyof CalendarFormData, isActive ? 0 : 1, { shouldDirty: true })}
                                                     className={`w-full h-12 border rounded transition-colors cursor-pointer ${isActive
                                                         ? ''

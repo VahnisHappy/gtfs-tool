@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 export type NumberInputProps = {
     label: string;
     value: number | string;
@@ -24,6 +26,8 @@ export default function NumberInput({
     max,
     precision = 6
 }: NumberInputProps) {
+    // The label names the input (screen readers, getByLabelText)
+    const id = useId();
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const val = e.target.value;
         if (onChange) {
@@ -42,8 +46,9 @@ export default function NumberInput({
 
     return (
         <div className="flex flex-col">
-            <label> {label} </label>
+            <label htmlFor={id}> {label} </label>
             <input
+                id={id}
                 type="number"
                 value={displayValue}
                 onChange={handleChange}
