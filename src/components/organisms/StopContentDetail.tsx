@@ -292,11 +292,17 @@ export default function StopContentDetail() {
     },
   });
   /** Header button: fly to the stop (the map's padding keeps it clear of the panels) */
-  const hasPosition = typeof selectedStop?.lat === 'number' && typeof selectedStop?.lng === 'number';
+  // A new stop has no position until it's placed
+  const position = typeof selectedStop?.lat === 'number' && typeof selectedStop?.lng === 'number'
+    ? { lat: selectedStop.lat, lng: selectedStop.lng }
+    : null;
+  const hasPosition = position !== null;
   const handleZoomTo = () => {
-    if (hasPosition) dispatch(MapActions.flyToLocation({ lat: selectedStop.lat, lng: selectedStop.lng, zoom: 16 }));
+    if (position) dispatch(MapActions.flyToLocation({ ...position, zoom: 16 }));
   };
-  const stopLabel = `stop ${stopId}${selectedStop?.name.value ? ` (${selectedStop.name.value})` : ''}`;
+  // A new stop has no name yet (only its free id)
+  const stopName = selectedStop?.name?.value ?? '';
+  const stopLabel = `stop ${stopId}${stopName ? ` (${stopName})` : ''}`;
 
   return (
     <FormProvider {...methods}>

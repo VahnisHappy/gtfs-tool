@@ -9,16 +9,31 @@ export type CoverageEntry = {
     isPriority: boolean;
 };
 
+/**
+ * An item open in its panel. Editing, it's the full item; new, it holds only
+ * what's known so far (a new stop its free id and, once placed, its position;
+ * a new route its index; a new calendar or trip nothing), so every field must
+ * be read null-safe.
+ */
+export type OpenedItem<T, Index extends string> =
+    | (T & { mode: 'edit' } & { [K in Index]?: number })
+    | (Partial<T> & { mode: 'new' } & { [K in Index]?: number });
+
+/** A new stop has no position until it's placed on the map */
+export type OpenedStop =
+    | (Stop & { mode: 'edit', stopIndex?: number })
+    | (Partial<Omit<Stop, 'lat' | 'lng'>> & { mode: 'new', stopIndex?: number, lat?: number | null, lng?: number | null });
+
 export type AppState = {
     content: Content
     isStopDetailOpen: boolean;
     isRouteDetailOpen?: boolean;
     isCalendarDetailOpen?: boolean;
     isTripDetailOpen?: boolean;
-    selectedStop: (Stop & { mode: 'new' | 'edit'; stopIndex?: number }) | null;
-    selectedRoute: (Route & { mode: 'new' | 'edit'; routeIndex?: number }) | null;
-    selectedCalendar: (Calendar & { mode: 'new' | 'edit'; calendarIndex?: number }) | null;
-    selectedTrip: (Trip & { mode: 'new' | 'edit'; tripIndex?: number }) | null;
+    selectedStop: OpenedStop | null;
+    selectedRoute: OpenedItem<Route, 'routeIndex'> | null;
+    selectedCalendar: OpenedItem<Calendar, 'calendarIndex'> | null;
+    selectedTrip: OpenedItem<Trip, 'tripIndex'> | null;
     mode: Mode;
     isPolygonPanelOpen: boolean;
     stationPlanPointA: Point | null;

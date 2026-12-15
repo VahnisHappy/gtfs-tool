@@ -84,7 +84,7 @@ const appSlice = createSlice({
         setContent: (state, { payload }: PayloadAction<Content>) => {
             state.content = payload;
         },
-        openStopDetail: (state, action: PayloadAction<any>) => {
+        openStopDetail: (state, action: PayloadAction<AppState['selectedStop']>) => {
             state.isStopDetailOpen = true;
             state.selectedStop = action.payload || null;
             if (action.payload?.mode === 'new') {
@@ -108,7 +108,7 @@ const appSlice = createSlice({
                 }
             }
         },
-        openRouteDetail: (state, action: PayloadAction<any>) => {
+        openRouteDetail: (state, action: PayloadAction<AppState['selectedRoute']>) => {
             state.isRouteDetailOpen = true;
             state.selectedRoute = action.payload || null;
             if (action.payload?.mode === 'new') {
@@ -120,7 +120,7 @@ const appSlice = createSlice({
             state.selectedRoute = null;
             state.mode = 'view';
         },
-        openCalendarDetail: (state, action: PayloadAction<any>) => {
+        openCalendarDetail: (state, action: PayloadAction<AppState['selectedCalendar']>) => {
             state.isCalendarDetailOpen = true;
             state.selectedCalendar = action.payload || null;
             state.mode = 'edit';
@@ -130,7 +130,7 @@ const appSlice = createSlice({
             state.selectedCalendar = null;
             state.mode = 'view';
         },
-        openTripDetail: (state, action: PayloadAction<any>) => {
+        openTripDetail: (state, action: PayloadAction<AppState['selectedTrip']>) => {
             state.isTripDetailOpen = true;
             state.selectedTrip = action.payload || null;
             state.mode = 'edit';

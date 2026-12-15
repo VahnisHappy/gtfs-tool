@@ -12,7 +12,7 @@ import appSlice, {
 import stopSlice from '../../store/slices/stopSlice';
 import routeSlice from '../../store/slices/routeSlice';
 import type { AppState, RouteState, StopState } from '../../store/states';
-import type { Route, Stop } from '../../types';
+import type { Calendar, Route, Stop, Trip } from '../../types';
 import { followContainerSize } from '../followContainerSize';
 import { panelPadding } from '../mapFocus';
 
@@ -21,6 +21,9 @@ const stop = (id: string): Stop => ({ id: { value: id }, name: { value: id }, la
 const route = (id: string, stopIds: string[], extra: Partial<Route> = {}): Route => ({
     id: { value: id }, name: { value: id }, routeType: 3, stopIds, path: [], color: '#000', edit: false, ...extra,
 });
+
+const calendar: Calendar = { id: { value: 'weekday' }, startDate: { value: '2026-01-01' }, endDate: { value: '2026-12-31' }, days: [false, true, true, true, true, true, false], exception: [] } as unknown as Calendar;
+const trip: Trip = { id: { value: 't1' }, routeId: 'R1', serviceId: 'weekday', stopTimes: [] } as unknown as Trip;
 
 function expectAllClosed(app: AppState) {
     expect(isAnyDetailOpen(app)).toBe(false);
@@ -31,9 +34,13 @@ function expectAllClosed(app: AppState) {
 describe('isAnyDetailOpen', () => {
     it('is true while any one detail panel is open', () => {
         expect(isAnyDetailOpen(app0)).toBe(false);
-        for (const open of [openStopDetail, openRouteDetail, openCalendarDetail, openTripDetail]) {
-            expect(isAnyDetailOpen(appSlice.reducer(app0, open({ mode: 'edit' })))).toBe(true);
-        }
+        const opened = [
+            openStopDetail({ mode: 'edit', ...stop('s1') }),
+            openRouteDetail({ mode: 'edit', ...route('R1', []) }),
+            openCalendarDetail({ mode: 'edit', ...calendar }),
+            openTripDetail({ mode: 'edit', ...trip }),
+        ];
+        for (const action of opened) expect(isAnyDetailOpen(appSlice.reducer(app0, action))).toBe(true);
     });
 });
 
@@ -55,7 +62,7 @@ describe('after a successful delete', () => {
     });
 
     it('route: panel closed, nothing left in edit mode', () => {
-        let app = appSlice.reducer(app0, openRouteDetail({ mode: 'edit', routeIndex: 0 }));
+        let app = appSlice.reducer(app0, openRouteDetail({ mode: 'edit', ...route('R1', ['s1', 's2']), routeIndex: 0 }));
         let routes: RouteState = { data: [route('R1', ['s1', 's2'], { edit: true }), route('R2', ['s1', 's2'])], currentRoute: null };
 
         routes = routeSlice.reducer(routes, routeSlice.actions.removeRoute(0));
@@ -67,8 +74,8 @@ describe('after a successful delete', () => {
     });
 
     it('calendar and trip: panel closed', () => {
-        expectAllClosed(appSlice.reducer(appSlice.reducer(app0, openCalendarDetail({ mode: 'edit' })), closeCalendarDetail()));
-        expectAllClosed(appSlice.reducer(appSlice.reducer(app0, openTripDetail({ mode: 'edit' })), closeTripDetail()));
+        expectAllClosed(appSlice.reducer(appSlice.reducer(app0, openCalendarDetail({ mode: 'edit', ...calendar })), closeCalendarDetail()));
+        expectAllClosed(appSlice.reducer(appSlice.reducer(app0, openTripDetail({ mode: 'edit', ...trip })), closeTripDetail()));
     });
 });
 

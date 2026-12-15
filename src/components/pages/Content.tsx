@@ -11,6 +11,7 @@ import RouteContentDetail from "../organisms/RouteContentDetail";
 import CalendarContentDetail from "../organisms/CalendarContentDetail";
 import TripContentDetail from "../organisms/TripContentDetail";
 import EditorTabs from "../organisms/EditorTabs";
+import SectionErrorBoundary from "../organisms/SectionErrorBoundary";
 import { PANEL_FILL, PANEL_FRAME } from "../atoms/glass";
 import { EDITOR_TABPANEL_ID, EDITOR_TAB_ID_PREFIX } from "../organisms/editorTabIds";
 
@@ -26,6 +27,13 @@ export default function Content () {
         }
     }
     const {content} = useSelector((state: RootState) => state.appState)
+    // Which detail panel is open, on what: a change tries a failed right panel again
+    const detailKey = useSelector((state: RootState) => {
+        const app = state.appState;
+        const open = [app.selectedStop, app.selectedRoute, app.selectedCalendar, app.selectedTrip]
+            .map(item => (item ? `${item.mode}:${item.id?.value ?? ''}` : '-'));
+        return open.join('|');
+    })
     return (
         <div className={`absolute left-3 top-3 z-20 flex max-h-[calc(100vh-60px)] w-80 flex-col ${PANEL_FRAME}`}>
             {/* The fill sits on its own layer: a backdrop filter on the panel would trap the fixed detail panels inside it */}
@@ -37,14 +45,18 @@ export default function Content () {
                 aria-labelledby={`${EDITOR_TAB_ID_PREFIX}-${content}`}
                 className="flex min-h-0 flex-col p-2" 
             >
-                {renderSidebarContent(content)}
+                <SectionErrorBoundary what={`the ${content} tab`} placement="inline" resetKey={content}>
+                    {renderSidebarContent(content)}
+                </SectionErrorBoundary>
             </div>
             {/* The detail panels (fixed, on the right) stay mounted when the tab changes, so one
                 closed by a tab switch can slide out like any other */}
-            <StopContentDetail />
-            <RouteContentDetail />
-            <CalendarContentDetail />
-            <TripContentDetail />
+            <SectionErrorBoundary what="the details panel" placement="right" resetKey={detailKey}>
+                <StopContentDetail />
+                <RouteContentDetail />
+                <CalendarContentDetail />
+                <TripContentDetail />
+            </SectionErrorBoundary>
         </div>
     )
 

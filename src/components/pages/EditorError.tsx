@@ -1,16 +1,12 @@
 import { useEffect } from 'react';
 import { useRouteError } from 'react-router-dom';
-import MapFailed from '../molecules/MapFailed';
+import SectionFailed from '../molecules/SectionFailed';
 
-/** The editor route's errorElement: an error outside the map's own boundary */
+/** The editor route's errorElement: an error outside the map's and panels' own boundaries, as a compact notice */
 export default function EditorError() {
     const error = useRouteError();
     useEffect(() => {
         console.error('The editor failed:', error);
     }, [error]);
-    return (
-        <div className="h-screen">
-            <MapFailed what="the editor" />
-        </div>
-    );
+    return <SectionFailed what="the editor" placement="page" />;
 }
