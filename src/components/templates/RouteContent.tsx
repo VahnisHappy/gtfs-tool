@@ -6,7 +6,7 @@ import ButtonAction from "../atoms/ButtonAction"
 import { useMemo, useRef } from "react"
 import RouteCard from "../molecules/RouteCard"
 import ScrollArea from "../molecules/ScrollArea"
-import { indexesSortedById } from "../../services/naturalSort"
+import { isSaved, savedDisplayOrder } from "../../services/savedItems"
 import { useUnsavedChanges } from "../../hooks/unsavedChanges"
 
 export default function RouteContent() {
@@ -17,7 +17,8 @@ export default function RouteContent() {
     // The selected route is the one whose panel is open
     const selectedRouteIndex = isRouteDetailOpen ? selectedRoute?.routeIndex ?? null : null;
     const routeListRef = useRef<HTMLDivElement>(null);
-    const displayOrder = useMemo(() => indexesSortedById(routes, r => r.id.value), [routes]);
+    // Saved routes only, sorted by id (a new route being created shows in its panel, not here)
+    const displayOrder = useMemo(() => savedDisplayOrder(routes, isSaved.route), [routes]);
 
     const { guard } = useUnsavedChanges()
 
@@ -67,7 +68,7 @@ export default function RouteContent() {
                     <h3 className="text-sm font-semibold text-ink">route list ({routes.length})</h3>
                 </div>
                 <ScrollArea>
-                    {routes.length === 0 ? (
+                    {displayOrder.length === 0 ? (
                         <p className="text-ink-muted text-sm px-4 py-4 text-center">no route created yet. click "new route" and select at least 2 stops to add one.</p>
                     ) : (
                         <ul className="space-y-0">

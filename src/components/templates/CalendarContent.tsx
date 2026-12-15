@@ -5,7 +5,7 @@ import { openCalendarDetail } from "../../store/slices/appSlice"
 import { useMemo, useRef } from "react"
 import CalendarCard from "../molecules/CalendarCard"
 import ScrollArea from "../molecules/ScrollArea"
-import { indexesSortedById } from "../../services/naturalSort"
+import { isSaved, savedDisplayOrder } from "../../services/savedItems"
 import { CalendarActions } from "../../store/actions"
 import { createCalendar } from "../../factory"
 import { useUnsavedChanges } from "../../hooks/unsavedChanges"
@@ -18,7 +18,8 @@ export default function CalendarContent() {
     // The selected calendar is the one whose panel is open
     const selectedCalendarIndex = isCalendarDetailOpen ? selectedCalendar?.calendarIndex ?? null : null
     const calendarListRef = useRef<HTMLDivElement>(null)
-    const displayOrder = useMemo(() => indexesSortedById(calendars, c => c.id.value), [calendars])
+    // Saved calendars only, sorted by id (a new calendar being created shows in its panel, not here)
+    const displayOrder = useMemo(() => savedDisplayOrder(calendars, isSaved.calendar), [calendars]);
 
     const { guard } = useUnsavedChanges()
 
@@ -58,7 +59,7 @@ export default function CalendarContent() {
                     <h3 className="text-sm font-semibold text-ink">calendar list ({calendars.length})</h3>
                 </div>
                 <ScrollArea>
-                        {calendars.length === 0 ? (
+                        {displayOrder.length === 0 ? (
                             <p className="text-ink-muted text-sm px-4 py-4 text-center">no calendars yet. click "new calendar" to create one.</p>
                         ) : (
                             <ul className="space-y-0">

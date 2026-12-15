@@ -80,7 +80,7 @@ export default function NumberInput({
                 aria-describedby={errorMessage ? errorId : undefined}
                 className={`border ${
                     error ? 'border-red-500' : 'border-gray-300 focus:border-primary'
-                } placeholder:text-ink-muted ${disabled ? 'bg-field-readonly ink-field cursor-not-allowed' : 'bg-field ink-field'}`}
+                } placeholder:text-placeholder ${disabled ? 'bg-field-readonly ink-field cursor-not-allowed' : 'bg-field ink-field'}`}
             />
             <FieldError id={errorId} message={errorMessage} />
         </div>

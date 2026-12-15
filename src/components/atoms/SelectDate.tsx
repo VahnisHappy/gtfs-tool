@@ -18,7 +18,7 @@ const daysInMonth = (month: number, year: number) => {
     return new Date(year, month + 1, 0).getDate();
 };
 
-export default function SelectDate({ label, value, onChange, placeholder = "Select date", error = false }: SelectDateProps) {
+export default function SelectDate({ label, value, onChange, placeholder = "select date", error = false }: SelectDateProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [currentMonth, setCurrentMonth] = useState(new Date().getMonth());
     const [currentYear, setCurrentYear] = useState(new Date().getFullYear());
@@ -133,7 +133,7 @@ export default function SelectDate({ label, value, onChange, placeholder = "Sele
                 onClick={() => setIsOpen(!isOpen)}
                 className={`h-9 w-full bg-field border rounded-md px-3 text-sm text-left focus:outline-none  flex items-center justify-between ${
                     error ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-gray-300 focus:border-primary'
-                } ${value ? 'text-field-ink' : 'text-ink-muted'}`}
+                } ${value ? 'text-field-ink' : 'text-placeholder'}`}
             >
                 <span>{value ? formatDate(value) : placeholder}</span>
                 <svg className="w-4 h-4 text-ink-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -28,6 +28,8 @@
   --field-readonly-bg: rgb(0 0 0 / 0.05);
   --popup-ink: #0D1B2A;
   --danger-ink: #b91c1c;               
+  /* Placeholders: clearly lighter than typed values (gray-400) */
+  --placeholder-ink: #9ca3af;
   --success-ink: #15803d;
   --success-edge: rgb(21 128 61 / 0.3);
   --success-tint: rgb(21 128 61 / 0.08);
@@ -72,6 +74,8 @@
   --field-bg: rgb(255 255 255 / 0.1);
   --field-readonly-bg: rgb(255 255 255 / 0.05);
   --danger-ink: #fca5a5;               
+  /* Placeholders: clearly dimmer than typed values (gray-500) */
+  --placeholder-ink: #6b7280;
   --success-ink: #86efac;
   --success-edge: rgb(134 239 172 / 0.3);
   --success-tint: rgb(134 239 172 / 0.1);
@@ -105,6 +109,7 @@
   --color-field-readonly: var(--field-readonly-bg);
   --color-popup-ink: var(--popup-ink);
   --color-danger-ink: var(--danger-ink);
+  --color-placeholder: var(--placeholder-ink);
   --color-success-ink: var(--success-ink);
   --color-success-edge: var(--success-edge);
   --color-success-tint: var(--success-tint);

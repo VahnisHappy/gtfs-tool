@@ -12,7 +12,6 @@ export type RouteCardProps = {
 } 
 
 export default function RouteCard({ route, isSelected, onSelect }: RouteCardProps) {
-    const isEmpty = !route.id.value && !route.name.value;
 
     return (
         // <div>
@@ -28,21 +27,12 @@ export default function RouteCard({ route, isSelected, onSelect }: RouteCardProp
             <div className="flex items-center gap-4">
                 <div className="flex-1">
                     <div className="flex items-baseline gap-4">
-                        {isEmpty ? (
-                            <span className="text-ink-muted italic">
-                                new route (unsaved)
-                            </span>
-                        ) : (
-                            <>
-                            <span className="font-medium text-ink">
+                        <span className="font-medium text-ink">
                             {route.id.value}
-                            </span>
-                            <span className="text-ink">
-                                {route.name.value}
-                            </span>
-                            </>
-                        )
-                    }
+                        </span>
+                        <span className="text-ink">
+                            {route.name.value}
+                        </span>
                     </div>
 
                 </div>

@@ -20,7 +20,7 @@ export default function RouteOptional() {
             { value: "2", label: "Must phone agency" },
             { value: "3", label: "Must coordinate with driver" }
           ]}
-          placeholder="select"
+          placeholder="select continuous pickup"
         />
         <FormSelectInput
           name="continuousDropOff"
@@ -31,7 +31,7 @@ export default function RouteOptional() {
             { value: "2", label: "Must phone agency" },
             { value: "3", label: "Must coordinate with driver" }
           ]}
-          placeholder="select"
+          placeholder="select continuous drop off"
         />
       </div>
 
@@ -39,7 +39,7 @@ export default function RouteOptional() {
         <FormInput
           name="networkId"
           label="network id"
-          placeholder="input"
+          placeholder="network id"
         />
         <FormSelectInput
           name="cemvSupport"
@@ -48,20 +48,20 @@ export default function RouteOptional() {
             { value: "0", label: "No support" },
             { value: "1", label: "Supported" }
           ]}
-          placeholder="select"
+          placeholder="select cemv support"
         />
       </div>
 
       <FormInput
         name="routeSortOrder"
         label="route sort order"
-        placeholder="input"
+        placeholder="route sort order"
       />
 
       <FormInput
         name="routeDesc"
         label="route desc"
-        placeholder="input"
+        placeholder="route desc"
       />
     </OptionalFieldsPanel>
   );

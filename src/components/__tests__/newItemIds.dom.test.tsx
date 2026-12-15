@@ -60,7 +60,7 @@ async function expectDuplicateBlocksSave(user: ReturnType<typeof userEvent.setup
     expect(error.className).not.toMatch(/border|bg-/);
     expect(field(label).getAttribute('aria-invalid')).toBe('true');
     expect(field(label).getAttribute('aria-describedby')).toContain(error.id);
-    expect(save().disabled).toBe(true);
+    expect(save().getAttribute('aria-disabled')).toBe('true');
     // No boxed error for it
     expect(screen.queryByRole('alert')).toBeNull();
 }

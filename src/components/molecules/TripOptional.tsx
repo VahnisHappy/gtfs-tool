@@ -14,7 +14,7 @@ export default function TripOptional() {
                         { value: '0', label: 'outbound' },
                         { value: '1', label: 'inbound' }
                     ]}
-                    placeholder="select"
+                    placeholder="select direction"
                 />
             </div>
 
@@ -32,7 +32,7 @@ export default function TripOptional() {
                         { value: '1', label: 'Accessible' },
                         { value: '2', label: 'Not accessible' }
                     ]}
-                    placeholder="select"
+                    placeholder="select wheelchair access"
                 />
             </div>
             <div>
@@ -44,7 +44,7 @@ export default function TripOptional() {
                         { value: '1', label: 'Allowed' },
                         { value: '2', label: 'Not allowed' }
                     ]}
-                    placeholder="select"
+                    placeholder="select bike access"
                 />
             </div>
             <div>
@@ -56,7 +56,7 @@ export default function TripOptional() {
                         { value: '1', label: 'Allowed' },
                         { value: '2', label: 'Not allowed' }
                     ]}
-                    placeholder="select"
+                    placeholder="select car access"
                 /> 
             </div>
         </OptionalFieldsPanel>

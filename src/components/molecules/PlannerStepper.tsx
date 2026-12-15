@@ -15,7 +15,7 @@ function CheckIcon() {
 /**
  * The planner's progress: four equal columns, each a circle (done, current or
  * next) and its label. A line runs from each circle's centre to the next one's,
- * under the circles: solid once the step is done, dashed until then.
+ * under the circles: primary once the step is done, a thin muted rule until then.
  */
 export default function PlannerStepper({ statuses }: { statuses: Record<PlannerStepId, PlannerStepStatus> }) {
     return (
@@ -33,7 +33,7 @@ export default function PlannerStepper({ statuses }: { statuses: Record<PlannerS
                                     aria-hidden="true"
                                     className={`absolute top-4 left-1/2 z-0 w-full ${status === 'done'
                                         ? 'border-t-2 border-solid border-primary'
-                                        : 'border-t border-dashed border-glass-rule'}`}
+                                        : 'border-t border-glass-rule'}`}
                                 />
                             )}
                             <span
@@ -43,7 +43,7 @@ export default function PlannerStepper({ statuses }: { statuses: Record<PlannerS
                                         ? 'border-primary bg-primary text-white'
                                         : status === 'current'
                                             ? 'border-primary bg-panel-solid text-primary-ink ring-2 ring-primary/30'
-                                            : 'border-dashed border-glass-rule bg-panel-solid text-ink-muted'
+                                            : 'border-glass-rule bg-panel-solid text-ink-muted'
                                 }`}
                             >
                                 {status === 'done' ? <CheckIcon /> : i + 1}

@@ -157,7 +157,7 @@ export default function AutoCalculateSection({
                                             else setHours(String(num).padStart(2, '0'));
                                         }}
                                         placeholder="hh"
-                                        className="text-center"
+                                        className="text-center placeholder:text-placeholder"
                                         style={{ width: '40px', minWidth: '40px', padding: '6px 4px', flexShrink: 0 }}
                                     />
                                     <span className="text-lg font-semibold text-gray-400">:</span>
@@ -169,7 +169,7 @@ export default function AutoCalculateSection({
                                             else setMinutes(String(Math.min(num, 59)).padStart(2, '0'));
                                         }}
                                         placeholder="mm"
-                                        className="text-center"
+                                        className="text-center placeholder:text-placeholder"
                                         style={{ width: '40px', minWidth: '40px', padding: '6px 4px', flexShrink: 0 }}
                                     />
                                     <div className="flex rounded-md border border-gray-300 overflow-hidden">

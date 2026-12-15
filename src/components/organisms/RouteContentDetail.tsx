@@ -64,7 +64,7 @@ export default function RouteContentDetail() {
         }
     });
 
-    const { handleSubmit, reset, watch, setError } = methods;
+    const { handleSubmit, reset, watch, setError, trigger } = methods;
 
     const isNew = selectedRoute?.mode === 'new';
     /** The other routes' ids (the new route's own placeholder, still without one, left out) */
@@ -77,6 +77,9 @@ export default function RouteContentDetail() {
     /** A save that failed (server or network); field errors show under their fields */
     const [saveError, setSaveError] = useState<string | null>(null);
     useEffect(() => { setSaveError(null); }, [isOpen, selectedRoute?.routeIndex]);
+    /** Save was tried while blocked: the reasons (too few stops, field errors) show in red */
+    const [saveAttempted, setSaveAttempted] = useState(false);
+    useEffect(() => { setSaveAttempted(false); }, [isOpen, selectedRoute?.routeIndex]);
     const watchedName = watch("route_short_name"); // Watch name for the header title
     const watchedColor = watch("route_color"); // Watch color for real-time map update
 
@@ -246,6 +249,7 @@ export default function RouteContentDetail() {
                                 onCancel={requestClose}
                                 onSave={handleSubmit(onSubmit)}
                                 disabled={tooFewStops || idTaken}
+                                onBlockedSave={() => { setSaveAttempted(true); void trigger(); }}
                                 onDelete={selectedRoute?.mode === 'edit' ? deletion.open : undefined}
                                 deleteLabel={`delete ${routeLabel}`}
                             />
@@ -274,7 +278,7 @@ export default function RouteContentDetail() {
 
                                     <RouteOptional />
 
-                                    <RouteStopsSection stopIds={editingRoute.stopIds} color={watchedColor || editingRoute.color} />
+                                    <RouteStopsSection stopIds={editingRoute.stopIds} color={watchedColor || editingRoute.color} showError={saveAttempted} />
                                     <RouteShapeWarning
                                         segments={shapeStatus.failed.map(f => `${f.fromId} → ${f.toId}`)}
                                         routing={shapeStatus.routing}

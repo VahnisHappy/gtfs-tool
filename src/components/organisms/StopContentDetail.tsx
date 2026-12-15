@@ -364,6 +364,8 @@ export default function StopContentDetail() {
             onSave={handleSubmit(onSubmit)}
             // Not until the stop has a valid position
             disabled={reshaping || !position || idTaken}
+            // A blocked save shows what's missing (e.g. "place the stop on the map") as field errors
+            onBlockedSave={() => { void trigger(); }}
             onDelete={selectedStop?.mode === 'edit' ? deletion.open : undefined}
             deleteLabel={`delete ${stopLabel}`}
           />

@@ -1,7 +1,13 @@
 interface CancelSaveButtonProps {
   onCancel: () => void;
   onSave: () => void;
+  /**
+   * Save can't run yet. The button stays focusable (aria-disabled, not the native
+   * attribute) so a click or Enter on it counts as a save attempt: onBlockedSave
+   * runs instead of onSave (e.g. to turn the reasons from hints into errors).
+   */
   disabled?: boolean;
+  onBlockedSave?: () => void;
   /** Shows a "delete" button on the left (detail panels of existing items) */
   onDelete?: () => void;
   /** Accessible name of the delete button, e.g. "delete stop station_001" */
@@ -14,6 +20,7 @@ export default function CancelSaveButton({
   onCancel,
   onSave,
   disabled = false,
+  onBlockedSave,
   onDelete,
   deleteLabel,
 }: CancelSaveButtonProps) {
@@ -39,9 +46,11 @@ export default function CancelSaveButton({
         </button>
         <button
           type="button"
-          onClick={onSave}
-          className={`h-9 px-6 text-sm text-white bg-primary hover:bg-primary-hover rounded-md border border-primary transition-colors disabled:cursor-not-allowed disabled:border-glass-rule disabled:bg-panel-hover disabled:text-ink-muted ${focusRing}`}
-          disabled={disabled}
+          onClick={disabled ? onBlockedSave : onSave}
+          className={`h-9 px-6 text-sm rounded-md border transition-colors ${disabled
+            ? 'cursor-not-allowed border-glass-rule bg-panel-hover text-ink-muted'
+            : 'border-primary bg-primary text-white hover:bg-primary-hover'} ${focusRing}`}
+          aria-disabled={disabled || undefined}
         >
           save
         </button>

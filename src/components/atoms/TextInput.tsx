@@ -41,7 +41,7 @@ export default function TextInput({ label, value, onChange, onBlur, placeholder 
                 // Read-only: the same solid border as the other fields, a muted fill and muted text
                 className={`border ${
                     invalid ? 'border-red-500' : 'border-gray-300 focus:border-primary'
-                } placeholder:text-ink-muted ${disabled ? 'bg-field-readonly ink-field cursor-not-allowed' : readOnly ? 'bg-field-readonly text-ink-muted' : 'bg-field ink-field'}`}
+                } placeholder:text-placeholder ${disabled ? 'bg-field-readonly ink-field cursor-not-allowed' : readOnly ? 'bg-field-readonly text-ink-muted' : 'bg-field ink-field'}`}
             />
             <FieldError id={errorId} message={errorMessage} />
             {hint && <p id={hintId} className="mt-1 text-xs text-ink-muted">{hint}</p>}

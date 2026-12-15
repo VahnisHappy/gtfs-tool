@@ -36,8 +36,11 @@ export default function ExceptionSection({
             <button
                 type="button"
                 onClick={onAddException}
-                className="w-full px-4 py-3 border-2 border-dashed border-glass-rule rounded-md text-ink-soft hover:bg-glass-hover transition-colors mb-4"
+                className="mb-4 inline-flex h-9 items-center gap-1.5 rounded-md border border-glass-rule px-4 text-sm text-ink-soft transition-colors hover:bg-glass-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-accent-edge"
             >
+                <svg aria-hidden="true" viewBox="0 0 256 256" className="size-4" fill="currentColor">
+                    <path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z" />
+                </svg>
                 add exception date
             </button>
 

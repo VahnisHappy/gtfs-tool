@@ -18,9 +18,9 @@ export const routeTypeOptions = [
 export const days = [
     { index: 0, key: 'sun', label: 'sun' },
     { index: 1, key: 'mon', label: 'mon' },
-    { index: 2, key: 'tues', label: 'tues' },
+    { index: 2, key: 'tues', label: 'tue' },
     { index: 3, key: 'wed', label: 'wed' },
-    { index: 4, key: 'thurs', label: 'thurs' },
+    { index: 4, key: 'thurs', label: 'thu' },
     { index: 5, key: 'fri', label: 'fri' },
     { index: 6, key: 'sat', label: 'sat' }
 ] as const

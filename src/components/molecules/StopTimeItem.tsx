@@ -85,14 +85,14 @@ export default function StopSequenceItem({
                             label="arrival time" 
                             value={arrivalTime} 
                             onChange={handleArrivalTimeChange}
-                            placeholder="HH:MM:SS" 
+                            placeholder="hh:mm:ss" 
                             labelClassName="text-sm"
                         />
                         <TextInput 
                             label="departure time" 
                             value={departureTime} 
                             onChange={handleDepartureTimeChange}
-                            placeholder="HH:MM:SS" 
+                            placeholder="hh:mm:ss" 
                             labelClassName="text-sm"
                         />
                     </div>
@@ -120,10 +120,11 @@ export default function StopSequenceItem({
                         {showOptionalFields && (
                             <div className="space-y-4 p-2 border border-glass-rule rounded-md mt-1">
                                 <div className="grid grid-cols-2 gap-3">
-                                    <FormInput name="stopHeadsign" label="stop headsign" placeholder="input" labelClassName="text-sm"/>
+                                    <FormInput name="stopHeadsign" label="stop headsign" placeholder="stop headsign" labelClassName="text-sm"/>
                                     <FormSelectInput
                                         name="timepoint"
                                         label="timepoint"
+                                        placeholder="select timepoint"
                                         options={[
                                             { value: "", label: "select" },
                                             { value: "0", label: "Times are approximate" },
@@ -137,6 +138,7 @@ export default function StopSequenceItem({
                                     <FormSelectInput
                                         name="pickupType"
                                         label="pickup type"
+                                        placeholder="select pickup type"
                                         options={[
                                             { value: "", label: "select" },
                                             { value: "0", label: "Regular pickup" },
@@ -149,6 +151,7 @@ export default function StopSequenceItem({
                                     <FormSelectInput
                                         name="dropOffType"
                                         label="drop off type"
+                                        placeholder="select drop off type"
                                         options={[
                                             { value: "", label: "select" },
                                             { value: "0", label: "Regular drop off" },
@@ -160,7 +163,7 @@ export default function StopSequenceItem({
                                     />
                                 </div>
 
-                                <FormInput name="shapeDistTraveled" label="shape dist traveled" placeholder="input" labelClassName="text-sm"/>
+                                <FormInput name="shapeDistTraveled" label="shape dist traveled" placeholder="shape dist traveled" labelClassName="text-sm"/>
                             </div>
                         )}
                     </div>

@@ -125,6 +125,27 @@ describe('route panel', () => {
         expect(store.getState().routeState.data.map(r => r.id.value)).toEqual(['R1']);
     });
 
+    it('"at least 2 stops" is a muted hint until a save is tried, then a red error; save stays blocked', async () => {
+        store.dispatch(RouteActions.createRoute('#bf0603'));
+        store.dispatch(openRouteDetail({ mode: 'new', routeIndex: 1 }));
+        const user = open(<RouteContentDetail />);
+        const hint = () => screen.getByText('a route needs at least 2 stops');
+        expect(hint().className).toContain('text-ink-muted');
+        expect(hint().className).not.toContain('text-danger-ink');
+        // Placeholders use the muted placeholder colour
+        expect(field('route name').className).toContain('placeholder:text-placeholder');
+
+        const save = screen.getByRole('button', { name: 'save' });
+        expect(save.getAttribute('aria-disabled')).toBe('true');
+        await user.click(save);
+        expect(hint().className).toContain('text-danger-ink');
+        // Nothing was saved: the new route still has no id
+        expect(store.getState().routeState.data.filter(r => r.id.value === '')).toHaveLength(1);
+        expect(app().isRouteDetailOpen).toBe(true);
+
+        await user.click(screen.getByRole('button', { name: 'Close route panel' }));
+    });
+
     it('editing a route', async () => {
         store.dispatch(RouteActions.startEditingRoute(0));
         store.dispatch(openRouteDetail({ mode: 'edit', ...route, routeIndex: 0 }));
@@ -159,6 +180,24 @@ describe('calendar panel', () => {
         expect(app().isCalendarDetailOpen).toBe(false);
     });
 
+    it('day toggles read sun … sat (full names for assistive tech); "add exception date" is a plain secondary button', async () => {
+        store.dispatch(openCalendarDetail({ mode: 'new' }));
+        const user = open(<CalendarContentDetail />);
+        const shown = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+            
+            // The short label sits above its toggle
+            .map(day => screen.getByRole('button', { name: day }).parentElement?.querySelector('span')?.textContent);
+        expect(shown).toEqual(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']);
+
+        const add = screen.getByRole('button', { name: 'add exception date' });
+        expect(add.className).toContain('border-glass-rule');
+        expect(add.querySelector('svg')).toBeTruthy();
+        // No dashed borders anywhere in the panel
+        expect(document.querySelector('aside [class*="border-dashed"]')).toBeNull();
+
+        await user.click(screen.getByRole('button', { name: 'Close calendar panel' }));
+    });
+
     it('editing a calendar', async () => {
         store.dispatch(openCalendarDetail({ mode: 'edit', ...calendar, calendarIndex: 0 }));
         const user = open(<CalendarContentDetail />);
@@ -183,6 +222,9 @@ describe('trip panel', () => {
         expect(title()).toBe('new trip');
         expect(field('trip id').value).toBe('');
         expect(screen.getByRole('button', { name: 'select route' })).toBeTruthy();
+        // Select placeholders name what to pick, in the muted placeholder colour
+        const calendarSelect = screen.getByRole('button', { name: 'select calendar' });
+        expect(calendarSelect.querySelector('.text-placeholder')).toBeTruthy();
         expect(screen.queryByRole('button', { name: /^delete/ })).toBeNull();
 
         await user.click(screen.getByRole('button', { name: 'Close trip panel' }));

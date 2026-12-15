@@ -82,7 +82,7 @@ export default function SelectInput({ label, value, onChange, options = [], plac
                     aria-describedby={errorMessage ? errorId : undefined}
                     className={`flex h-9 w-full items-center justify-between px-3 text-sm border rounded-md bg-field text-left focus:outline-none ${invalid ? 'border-red-500' : 'border-gray-300'}`}
                 >
-                    <span className={`block truncate mr-2 ${selectedOption ? 'text-field-ink' : 'text-ink-muted'}`}
+                    <span className={`block truncate mr-2 ${selectedOption ? 'text-field-ink' : 'text-placeholder'}`}
                         title={displayText}>
                         {displayText}
                     </span>
@@ -107,7 +107,7 @@ export default function SelectInput({ label, value, onChange, options = [], plac
                                     value={search}
                                     onChange={e => setSearch(e.target.value)}
                                     placeholder="search…"
-                                    className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:border-primary"
+                                    className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded placeholder:text-gray-400 focus:outline-none focus:border-primary"
                                 />
                             </div>
                         )}

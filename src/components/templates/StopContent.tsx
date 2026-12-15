@@ -7,7 +7,7 @@ import ButtonAction from "../atoms/ButtonAction";
 import StopCard from "../molecules/StopCard";
 import ScrollArea from "../molecules/ScrollArea";
 import PlanStationsLink from "../molecules/PlanStationsLink";
-import { indexesSortedById } from "../../services/naturalSort";
+import { isSaved, savedDisplayOrder } from "../../services/savedItems";
 import { useStartNewStop } from "../../hooks/useStartNewStop";
 import { useUnsavedChanges } from "../../hooks/unsavedChanges";
 
@@ -18,7 +18,8 @@ export default function StopContent() {
     const isStopDetailOpen = useSelector((state: RootState) => state.appState.isStopDetailOpen);
     const dispatch = useDispatch();
     const stopListRef = useRef<HTMLDivElement>(null);
-    const displayOrder = useMemo(() => indexesSortedById(stops, s => s.id.value), [stops]);
+    // Saved stops only, sorted by id (a new stop being created shows in its panel, not here)
+    const displayOrder = useMemo(() => savedDisplayOrder(stops, isSaved.stop), [stops]);
 
     const { guard } = useUnsavedChanges();
 
@@ -61,7 +62,7 @@ export default function StopContent() {
                     <h3 className="text-sm font-semibold text-ink">stop list ({stops.length})</h3>
                 </div>
                 <ScrollArea>
-                    {stops.length === 0 ? (
+                    {displayOrder.length === 0 ? (
                         <div className="flex flex-col items-center gap-3 px-4 py-4 text-center">
                             <p className="text-ink-muted text-sm">no stops created yet.</p>
                             <p className="text-ink-muted text-sm">click "new stop" to create one.</p>

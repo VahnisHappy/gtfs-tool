@@ -61,7 +61,7 @@ type LastRun = {
 type PendingDiscard = { change: () => void, message: string };
 
 const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-accent-edge';
-const fieldClass = 'min-w-0 flex-1 rounded border border-glass-rule bg-field px-2 py-1.5 text-xs text-field-ink focus:border-primary focus:outline-none';
+const fieldClass = 'min-w-0 flex-1 rounded border border-glass-rule bg-field px-2 py-1.5 text-xs text-field-ink placeholder:text-placeholder focus:border-primary focus:outline-none';
 
 /**
  * The station planner, four steps:

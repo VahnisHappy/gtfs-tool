@@ -73,7 +73,7 @@ describe('a new stop', () => {
         expect(field('stop lat').value).toBe('');
         expect(field('stop lon').value).toBe('');
         expect(screen.getByText('click on the map to place the stop')).toBeTruthy();
-        expect(save().disabled).toBe(true);
+        expect(save().getAttribute('aria-disabled')).toBe('true');
         // Null coordinates: no zoom-to, no marker or label yet
         expect(screen.queryByRole('button', { name: 'zoom to stop' })).toBeNull();
         expect(stops()).toHaveLength(3);
@@ -87,7 +87,7 @@ describe('a new stop', () => {
         expect(stops()[3]).toMatchObject({ id: { value: 'station_036' }, lat: 13.72, lng: 100.52 });
         expect(field('stop lat').value).toBe('13.720000');
         expect(field('stop lon').value).toBe('100.520000');
-        expect(save().disabled).toBe(false);
+        expect(save().hasAttribute('aria-disabled')).toBe(false);
         expect(screen.getByText('click on the map or drag the marker to move the stop')).toBeTruthy();
         expect(screen.getByRole('button', { name: 'zoom to stop' })).toBeTruthy();
 
@@ -104,27 +104,27 @@ describe('a new stop', () => {
         await user.type(field('stop lat'), '95');
         await user.type(field('stop lon'), '100.5');
         expect(screen.getByText('lat must be between -90 and 90')).toBeTruthy();
-        expect(save().disabled).toBe(true);
+        expect(save().getAttribute('aria-disabled')).toBe('true');
         expect(stops()).toHaveLength(3);
 
         await user.clear(field('stop lat'));
         await user.type(field('stop lat'), '13.71');
         expect(screen.queryByText('lat must be between -90 and 90')).toBeNull();
-        expect(save().disabled).toBe(false);
+        expect(save().hasAttribute('aria-disabled')).toBe(false);
         // The marker is where the fields say
         expect(stops()[3]).toMatchObject({ lat: 13.71, lng: 100.5 });
 
         await user.clear(field('stop lon'));
         await user.type(field('stop lon'), '-181');
         expect(screen.getByText('lon must be between -180 and 180')).toBeTruthy();
-        expect(save().disabled).toBe(true);
+        expect(save().getAttribute('aria-disabled')).toBe('true');
     });
 
     it('warns (but allows saving) when it is within 10 m of another stop', async () => {
         await openNewStop();
         act(() => clickMap({ lat: 13.75003, lng: 100.54 }));
         expect(screen.getByRole('status').textContent).toMatch(/^close to station_035 \(\d m\)$/);
-        expect(save().disabled).toBe(false);
+        expect(save().hasAttribute('aria-disabled')).toBe(false);
         act(() => clickMap({ lat: 13.76, lng: 100.54 }));
         expect(screen.queryByText(/close to/)).toBeNull();
     });
@@ -152,7 +152,7 @@ describe('a new stop', () => {
         await user.type(field('stop name'), 'Depot 2');
         // "depot" is taken: said under the field at once, and save is off
         expect(screen.getByText('stop id "depot" is already used')).toBeTruthy();
-        expect(save().disabled).toBe(true);
+        expect(save().getAttribute('aria-disabled')).toBe('true');
         expect(create).not.toHaveBeenCalled();
 
         await user.clear(field('stop id'));

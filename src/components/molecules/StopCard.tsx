@@ -13,7 +13,6 @@ export type StopCardProps = {
 }
 
 export default function StopCard({ stop, isSelected, onSelect }: StopCardProps) {
-    const isEmpty = !stop.id.value && !stop.name.value;
     
     return (
         <li>
@@ -26,21 +25,12 @@ export default function StopCard({ stop, isSelected, onSelect }: StopCardProps) 
             <div className="flex items-center gap-4">
                 <div className="flex-1">
                     <div className="flex items-baseline gap-4">
-                        {isEmpty ? (
-                            <span className="text-ink-muted italic">
-                                new stop (unsaved)
-                            </span>
-                        ) : (
-                            <>
-                                <span className="font-medium text-ink">
-                                    {stop.id.value}
-                                </span>
-                                <span className="text-ink">
-                                    {stop.name.value}
-                                </span>
-                                {stop.isNew && <span className="text-ink-muted italic">(unsaved)</span>}
-                            </>
-                        )}
+                        <span className="font-medium text-ink">
+                            {stop.id.value}
+                        </span>
+                        <span className="text-ink">
+                            {stop.name.value}
+                        </span>
                     </div>
                 </div>
             </div>

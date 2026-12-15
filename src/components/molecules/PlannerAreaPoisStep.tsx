@@ -129,7 +129,7 @@ export default function PlannerAreaPoisStep({
                                         key={category}
                                         className={`flex items-center rounded-full border text-xs transition-colors ${on
                                             ? 'border-primary bg-field text-ink'
-                                            : 'border-dashed border-glass-rule text-ink-muted'}`}
+                                            : 'border-glass-rule text-ink-muted'}`}
                                     >
                                         <button
                                             type="button"

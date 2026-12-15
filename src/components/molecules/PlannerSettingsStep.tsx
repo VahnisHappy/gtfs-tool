@@ -35,7 +35,7 @@ export default function PlannerSettingsStep({ customStationCount, candidateMetho
                                 }
                             }
                         }}
-                        className="flex-1 px-2.5 py-1.5 text-sm border border-glass-rule rounded-md bg-field text-field-ink placeholder:text-ink-muted transition-colors"
+                        className="flex-1 px-2.5 py-1.5 text-sm border border-glass-rule rounded-md bg-field text-field-ink placeholder:text-placeholder transition-colors"
                     />
                     {customStationCount !== null && (
                         <button

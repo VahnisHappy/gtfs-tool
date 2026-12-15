@@ -6,7 +6,7 @@ import ButtonAction from "../atoms/ButtonAction";
 import TripCard from "../molecules/TripCard";
 import { useUnsavedChanges } from "../../hooks/unsavedChanges";
 import ScrollArea from "../molecules/ScrollArea";
-import { indexesSortedById } from "../../services/naturalSort";
+import { isSaved, savedDisplayOrder } from "../../services/savedItems";
 
 export default function TripContent() {
     const trips = useSelector((state: RootState) => state.tripState.data);
@@ -14,7 +14,8 @@ export default function TripContent() {
     const selectedTripDetail = useSelector((state: RootState) => state.appState.selectedTrip);
     const dispatch = useDispatch();
     const { guard } = useUnsavedChanges();
-    const displayOrder = useMemo(() => indexesSortedById(trips, t => t.id.value), [trips]);
+    // Saved trips only, sorted by id (a new trip being created shows in its panel, not here)
+    const displayOrder = useMemo(() => savedDisplayOrder(trips, isSaved.trip), [trips]);
 
     // The highlighted row is the trip whose panel is open
     const selectedTrip = isTripDetailOpen && selectedTripDetail?.mode === 'edit'
@@ -51,7 +52,7 @@ export default function TripContent() {
                 <h3 className="text-sm font-semibold text-ink">trip list ({trips.length})</h3>
             </div>
             <ScrollArea>
-                    {trips.length === 0 ? (
+                    {displayOrder.length === 0 ? (
                         <p className="text-ink-muted text-sm px-4 py-4 text-center">no trips available. click "new trip" to create one.</p>
                     ) : (
                         <ul className="space-y-0">
