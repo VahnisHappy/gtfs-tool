@@ -1,17 +1,12 @@
 /**
  * What a detail panel still needs before it can save (the same rule new and
- * editing): the GTFS-required fields, by the names the "to save: …" hint
- * uses. An empty list means save is on. The id comes first: it must be
+ * editing): the GTFS-required fields, by name (read to screen readers with the blocked
+ * save button: "incomplete: …"; each also has its own red message in the panel). An empty list means save is on. The id comes first: it must be
  * typed (the suggested id is only the field's placeholder).
  */
 
 import { validPosition } from './stopPlacement';
 import { MIN_ROUTE_STOPS } from './stripMap';
-
-/** The hint above save/cancel, or null when nothing is missing */
-export function saveHint(missing: readonly string[]): string | null {
-    return missing.length > 0 ? `to save: ${missing.join(', ')}` : null;
-}
 
 export function stopMissing(form: { id: string | undefined, name: string | undefined, lat: number | null | undefined, lon: number | null | undefined }): string[] {
     const missing: string[] = [];

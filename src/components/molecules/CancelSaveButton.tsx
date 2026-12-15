@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 
 interface CancelSaveButtonProps {
   onCancel: () => void;
@@ -6,12 +6,16 @@ interface CancelSaveButtonProps {
   /**
    * Save can't run yet. The button stays focusable (aria-disabled, not the native
    * attribute) so a click or Enter on it counts as a save attempt: onBlockedSave
-   * runs instead of onSave (e.g. to turn the reasons from hints into errors).
+   * runs instead of onSave (a submit attempt: every missing field shows its error), then
+   * the first error (its field, or a section's message) gets focus.
    */
   disabled?: boolean;
-  onBlockedSave?: () => void;
-  /** What's still missing, e.g. "to save: stop name, location": a muted line above the buttons */
-  hint?: string | null;
+  onBlockedSave?: () => unknown;
+  /**
+   * What's still missing (e.g. ["stop id", "location"]): not shown, but read with the
+   * blocked save button ("incomplete: …"), together with the first error shown
+   */
+  incomplete?: readonly string[];
   /** Shows a "delete" button on the left (detail panels of existing items) */
   onDelete?: () => void;
   /** Accessible name of the delete button, e.g. "delete stop station_001" */
@@ -25,14 +29,39 @@ export default function CancelSaveButton({
   onSave,
   disabled = false,
   onBlockedSave,
-  hint,
+  incomplete = [],
   onDelete,
   deleteLabel,
 }: CancelSaveButtonProps) {
-  const hintId = useId();
+  const incompleteId = useId();
+  const saveRef = useRef<HTMLButtonElement>(null);
+  /** The first error shown in the panel (data-field-error, FieldError), if any */
+  const firstError = () => saveRef.current?.closest('aside')?.querySelector<HTMLElement>('[data-field-error]') ?? null;
+  // Blocked, the button is described as incomplete and by the first error shown. Errors come
+  // and go with every change anywhere in the panel, so this is read from the DOM after each render
+  useLayoutEffect(() => {
+    const button = saveRef.current;
+    if (!button) return;
+    const ids = disabled ? [incomplete.length > 0 ? incompleteId : null, firstError()?.id ?? null].filter(Boolean) : [];
+    if (ids.length > 0) button.setAttribute('aria-describedby', ids.join(' '));
+    else button.removeAttribute('aria-describedby');
+  });
+
+  /** A blocked save: the panel shows its errors, then the first one (or its field) gets focus */
+  const blockedSave = async () => {
+    await onBlockedSave?.();
+    requestAnimationFrame(() => {
+      const error = firstError();
+      if (!error) return;
+      const field = [...(saveRef.current?.closest('aside')?.querySelectorAll<HTMLElement>('[aria-describedby]') ?? [])]
+        .find(el => el.getAttribute('aria-describedby')!.split(' ').includes(error.id));
+      (field ?? error).focus();
+    });
+  };
+
   return (
     <div className="p-4">
-      {hint && <p id={hintId} className="mb-2 text-xs text-ink-muted">{hint}</p>}
+      {disabled && incomplete.length > 0 && <p id={incompleteId} className="sr-only">incomplete: {incomplete.join(', ')}</p>}
       <div className={`flex gap-3 ${onDelete ? 'justify-between' : 'justify-end'}`}>
         {onDelete && (
           <button
@@ -54,13 +83,13 @@ export default function CancelSaveButton({
           </button>
           <button
             type="button"
-            onClick={disabled ? onBlockedSave : onSave}
+            ref={saveRef}
+          onClick={disabled ? () => { void blockedSave(); } : onSave}
             className={`h-9 px-6 text-sm rounded-md border transition-colors ${disabled
               ? 'cursor-not-allowed border-glass-rule bg-panel-hover text-ink-muted'
               : 'border-primary bg-primary text-white hover:bg-primary-hover'} ${focusRing}`}
             aria-disabled={disabled || undefined}
-            aria-describedby={hint ? hintId : undefined}
-          >
+            >
             save
           </button>
         </div>

@@ -1,17 +1,10 @@
 /**
- * What each detail panel needs before save turns on (the "to save: …" hint).
+ * What each detail panel needs before save turns on.
  */
 import { describe, expect, it } from 'vitest';
-import { calendarMissing, routeMissing, saveHint, stopMissing, tripMissing } from '../saveRequirements';
+import { calendarMissing, routeMissing, stopMissing, tripMissing } from '../saveRequirements';
 
 const noDays = [0, 0, 0, 0, 0, 0, 0];
-
-describe('saveHint', () => {
-    it('lists what is missing, or nothing', () => {
-        expect(saveHint(['stop name', 'location'])).toBe('to save: stop name, location');
-        expect(saveHint([])).toBeNull();
-    });
-});
 
 describe('ids', () => {
     it('must be typed: an empty id is missing (the suggested id is only a placeholder)', () => {

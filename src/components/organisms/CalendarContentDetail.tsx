@@ -7,7 +7,9 @@ import type { Calendar, BooleanDays, ExceptionDate, ADate } from "../../types";
 import SelectDate from "../atoms/SelectDate";
 import { days } from "../../data";
 import CancelSaveButton from "../molecules/CancelSaveButton";
-import { calendarMissing, saveHint } from "../../services/saveRequirements";
+import { calendarMissing } from "../../services/saveRequirements";
+import FieldError from "../atoms/FieldError";
+import { fieldErrorText } from "../../services/fieldError";
 import { CalendarActions } from "../../store/actions";
 import FormInput from "../molecules/FormInput";
 import ExceptionSection from "../molecules/ExceptionSection";
@@ -128,6 +130,10 @@ export default function CalendarContentDetail() {
         days: [watch('sunday'), watch('monday'), watch('tuesday'), watch('wednesday'), watch('thursday'), watch('friday'), watch('saturday')],
         exceptions: exceptions.map(e => ({ date: typeof e.date.value === 'string' ? e.date.value : null, type: e.type.value })),
     });
+
+    /** After a save attempt, a calendar that never runs says so in red under the day toggles */
+    const daysError = saveTried && missing.includes('an operating day or added date')
+        ? 'select at least one day or add an exception date' : undefined;
 
     /** Close and drop the changes (a new calendar was never added to the list) */
     const discard = () => {
@@ -291,7 +297,7 @@ export default function CalendarContentDetail() {
                             onCancel={requestClose}
                             onSave={handleSubmit(onSubmit)}
                             disabled={missing.length > 0 || serviceIdTaken}
-                            hint={saveHint(missing)}
+                            incomplete={missing}
                             // A blocked save is a save attempt: every field shows its error (nothing is saved)
                             onBlockedSave={handleSubmit(() => undefined)}
                             onDelete={originalServiceId !== null ? deletion.open : undefined}
@@ -355,6 +361,7 @@ export default function CalendarContentDetail() {
                                         );
                                     })}
                                 </div>
+                                <FieldError id="calendar-days-error" section message={daysError} />
                             </div>
 
                             {/* Start and End Date */}
@@ -362,12 +369,14 @@ export default function CalendarContentDetail() {
                                 <Controller
                                     name="start_date"
                                     control={methods.control}
-                                    rules={{ required: true }}
+                                    // A new start date re-checks the end date ("can't be before start date")
+                                    rules={{ required: true, deps: ['end_date'] }}
                                     render={({ field, fieldState: { error, isTouched } }) => (
                                         <SelectDate
                                             label="start date"
                                             // Picking a date is changing and leaving the field
                                             error={!!error && (isTouched || saveTried)}
+                                            errorMessage={fieldErrorText(error, 'start date')}
                                             value={(() => {
                                                 const str = field.value;
                                                 if (!str) return null;
@@ -390,13 +399,14 @@ export default function CalendarContentDetail() {
                                     control={methods.control}
                                     rules={{
                                         required: true,
-                                        validate: (end: string, values) => !end || !values.start_date || end >= values.start_date || 'end date must be on or after start date',
+                                        validate: (end: string, values) => !end || !values.start_date || end >= values.start_date || "end date can't be before start date",
                                     }}
                                     render={({ field, fieldState: { error, isTouched } }) => (
                                         <SelectDate
                                             label="end date"
                                             // Picking a date is changing and leaving the field
                                             error={!!error && (isTouched || saveTried)}
+                                            errorMessage={fieldErrorText(error, 'end date')}
                                             value={(() => {
                                                 const str = field.value;
                                                 if (!str) return null;

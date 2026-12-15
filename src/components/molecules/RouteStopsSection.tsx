@@ -6,6 +6,7 @@ import { RouteActions } from '../../store/actions';
 import Tooltip from '../atoms/Tooltip';
 import { stopHighlight } from '../../services/stopHighlight';
 import { MAX_TRANSFER_CHIPS, placeholderSide, stepIndex, transfersAt } from '../../services/stripMap';
+import FieldError from '../atoms/FieldError';
 import type { Transfer } from '../../services/stripMap';
 
 interface RouteStopsSectionProps {
@@ -13,6 +14,8 @@ interface RouteStopsSectionProps {
     stopIds: string[];
     /** The route's colour (#rrggbb), for the line and the stop circles */
     color: string;
+    /** Red under the sequence, e.g. "add at least 2 stops" (after a save attempt) */
+    error?: string;
 }
 
 const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge';
@@ -72,7 +75,7 @@ function TransferChips({ transfers, tooltipId }: { transfers: Transfer[], toolti
  * the trash button removes the stop from this route only. Hovering or focusing
  * a row highlights the stop on the map.
  */
-export default function RouteStopsSection({ stopIds, color }: RouteStopsSectionProps) {
+export default function RouteStopsSection({ stopIds, color, error }: RouteStopsSectionProps) {
     const dispatch = useDispatch();
     const stops = useSelector((state: RootState) => state.stopState.data);
     const routes = useSelector((state: RootState) => state.routeState.data);
@@ -226,6 +229,7 @@ export default function RouteStopsSection({ stopIds, color }: RouteStopsSectionP
                 <p className="text-sm italic text-ink-muted">no stops added yet. click on the map to add stops.</p>
             )}
 
+            <FieldError id={`${baseId}-error`} section message={error} />
         </section>
     );
 }

@@ -7,7 +7,8 @@ import { MapActions, RouteActions, StopActions } from '../../store/actions';
 import { detailTitle } from '../../services/panelTitle';
 import StopOptional from '../molecules/StopOptional';
 import CancelSaveButton from '../molecules/CancelSaveButton';
-import { saveHint, stopMissing } from '../../services/saveRequirements';
+import { stopMissing } from '../../services/saveRequirements';
+import FieldError from '../atoms/FieldError';
 import { errorReason, routesApi, stopsApi } from '../../services/api';
 import { reshapeRoutesForMovedStop } from '../../services/routeShape';
 import RouteShapeWarning from '../molecules/RouteShapeWarning';
@@ -206,6 +207,8 @@ export default function StopContentDetail() {
 
   /** Required: a name and a valid position (the id may stay empty: the suggestion is used) */
   const missing = stopMissing({ id: typedId, name: watchedName, lat: watchedLat, lon: watchedLon });
+  /** After a save attempt, a stop without a position says so in red (a typed value out of range has its own error) */
+  const locationMissing = methods.formState.submitCount > 0 && (watchedLat == null || watchedLon == null);
 
   /** A new stop placed within a few metres of another one: probably a duplicate, but allowed */
   const closeTo = selectedStop?.mode === 'new' && position ? nearbyStop(position, stops, selectedStop.stopIndex) : null;
@@ -359,7 +362,7 @@ export default function StopContentDetail() {
             onSave={handleSubmit(onSubmit)}
             // Not until the required fields are complete (the hint lists what's missing)
             disabled={reshaping || missing.length > 0 || idTaken}
-            hint={saveHint(missing)}
+            incomplete={missing}
             // A blocked save is a save attempt: every field shows its error (nothing is saved)
             onBlockedSave={handleSubmit(() => undefined)}
             onDelete={selectedStop?.mode === 'edit' ? deletion.open : undefined}
@@ -390,7 +393,7 @@ export default function StopContentDetail() {
               min={-90}
               max={90}
               nullable
-              // Only a typed value out of range is an error; no position yet is the hint below (and "to save")
+              // Only a typed value out of range is an error; no position yet is the one message below
               rules={{ validate: v => coordinateError(v, 'lat') ?? true }}
               onValueChange={lat => { void trigger('stop_lat'); moveToTyped(lat, getValues('stop_lon')); }}
             />
@@ -406,7 +409,11 @@ export default function StopContentDetail() {
               onValueChange={lng => { void trigger('stop_lon'); moveToTyped(getValues('stop_lat'), lng); }}
             />
           </div>
-          {selectedStop?.mode === 'new' && (
+          {locationMissing ? (
+            <div className="-mt-2">
+              <FieldError id="stop-location-error" section message="click on the map to place the stop" />
+            </div>
+          ) : selectedStop?.mode === 'new' && (
             <div className="-mt-2 space-y-1 text-xs">
               <p className="text-ink-muted">
                 {markerAt ? 'click on the map or drag the marker to move the stop' : 'click on the map to place the stop'}

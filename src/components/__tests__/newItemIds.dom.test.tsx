@@ -96,7 +96,7 @@ describe('new stop id', () => {
         expect(field('stop id').value).toBe('');
         expect(field('stop id').placeholder).toBe('station_038');
         await user.type(field('stop name'), 'Ratchathewi');
-        expect(screen.getByText('to save: stop id')).toBeTruthy();
+        expect(screen.getByText('incomplete: stop id')).toBeTruthy();
         expect(save().getAttribute('aria-disabled')).toBe('true');
         await user.click(save());
         expect(create).not.toHaveBeenCalled();
@@ -133,7 +133,7 @@ describe('new route id', () => {
         expect(field('route id').value).toBe('');
         expect(field('route id').placeholder).toBe('route_004');
         await user.type(field('route name'), '4');
-        expect(screen.getByText('to save: route id')).toBeTruthy();
+        expect(screen.getByText('incomplete: route id')).toBeTruthy();
         expect(save().getAttribute('aria-disabled')).toBe('true');
         await user.click(save());
         expect(create).not.toHaveBeenCalled();

@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../../store';
 import StopTimeItem from './StopTimeItem';
 import AutoCalculateSection from './AutoCalculateSection';
+import FieldError from '../atoms/FieldError';
 
 interface StopTimeData {
     arrivalTime: string;
@@ -32,8 +33,10 @@ interface StopSequenceItem {
     stopTime?: StopTimeData;
 }
 
-export default function TripStopSequence() {
+/** The trip's stops with their times; `error` (e.g. missing first/last times) shows in red under it */
+export default function TripStopSequence({ error }: { error?: string }) {
     const { watch, setValue } = useFormContext();
+    const errorId = `${useId()}-error`;
     const stops = useSelector((state: RootState) => state.stopState?.data || []);
     
     const [calculatedTimesKey, setCalculatedTimesKey] = useState(0);
@@ -117,6 +120,7 @@ export default function TripStopSequence() {
                 </div>
                 
             )}
+            <FieldError id={errorId} section message={error} />
         </div>
     );
 }

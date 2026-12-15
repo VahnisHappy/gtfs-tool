@@ -15,7 +15,8 @@ import RouteStopsSection from "../molecules/RouteStopsSection";
 import RouteShapeWarning from "../molecules/RouteShapeWarning";
 import { routeShapeStatus } from "../../services/routeShapeStatus";
 import CancelSaveButton from "../molecules/CancelSaveButton";
-import { routeMissing, saveHint } from "../../services/saveRequirements";
+import { routeMissing } from "../../services/saveRequirements";
+import { MIN_ROUTE_STOPS } from "../../services/stripMap";
 import FormInput from "../molecules/FormInput";
 import FormSelectInput from "../molecules/FormSelectInput";
 import FormColorPicker from "../molecules/FormColorPicker";
@@ -154,12 +155,10 @@ export default function RouteContentDetail() {
     const shapeStatus = useSyncExternalStore(routeShapeStatus.subscribe, routeShapeStatus.get);
 
     /** Required: a name, a type and at least two stops (save is off until then; the hint lists what's missing) */
-    const missing = routeMissing({
-        id: typedId,
-        name: watchedName,
-        routeType: watch('route_type'),
-        stopCount: editingRoute?.stopIds.filter(id => !!id).length ?? 0,
-    });
+    const stopCount = editingRoute?.stopIds.filter(id => !!id).length ?? 0;
+    const missing = routeMissing({ id: typedId, name: watchedName, routeType: watch('route_type'), stopCount });
+    /** After a save attempt, too few stops says so in red under the stop sequence */
+    const stopsError = methods.formState.submitCount > 0 && stopCount < MIN_ROUTE_STOPS ? `add at least ${MIN_ROUTE_STOPS} stops` : undefined;
 
     const onSubmit = async (data: RouteFormData) => {
         if (!editingRoute || missing.length > 0) return;
@@ -249,7 +248,7 @@ export default function RouteContentDetail() {
                                 onCancel={requestClose}
                                 onSave={handleSubmit(onSubmit)}
                                 disabled={missing.length > 0 || idTaken}
-                                hint={saveHint(missing)}
+                                incomplete={missing}
                                 // A blocked save is a save attempt: every field shows its error (nothing is saved)
                                 onBlockedSave={handleSubmit(() => undefined)}
                                 onDelete={selectedRoute?.mode === 'edit' ? deletion.open : undefined}
@@ -280,7 +279,7 @@ export default function RouteContentDetail() {
 
                                     <RouteOptional />
 
-                                    <RouteStopsSection stopIds={editingRoute.stopIds} color={watchedColor || editingRoute.color} />
+                                    <RouteStopsSection stopIds={editingRoute.stopIds} color={watchedColor || editingRoute.color} error={stopsError} />
                                     <RouteShapeWarning
                                         segments={shapeStatus.failed.map(f => `${f.fromId} → ${f.toId}`)}
                                         routing={shapeStatus.routing}

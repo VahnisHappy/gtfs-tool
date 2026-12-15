@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useId } from 'react';
+import FieldError from './FieldError';
 import type { ADate } from '../../types';
 
 export type SelectDateProps = {
@@ -7,6 +8,8 @@ export type SelectDateProps = {
     onChange: (date: ADate | null) => void;
     placeholder?: string;
     error?: boolean;
+    /** Red text under the field (with `error`), linked to its button */
+    errorMessage?: string;
 }
 
 const months = [
@@ -18,7 +21,8 @@ const daysInMonth = (month: number, year: number) => {
     return new Date(year, month + 1, 0).getDate();
 };
 
-export default function SelectDate({ label, value, onChange, placeholder = "select date", error = false }: SelectDateProps) {
+export default function SelectDate({ label, value, onChange, placeholder = "select date", error = false, errorMessage }: SelectDateProps) {
+    const errorId = `${useId()}-error`;
     const [isOpen, setIsOpen] = useState(false);
     const [currentMonth, setCurrentMonth] = useState(new Date().getMonth());
     const [currentYear, setCurrentYear] = useState(new Date().getFullYear());
@@ -132,6 +136,8 @@ export default function SelectDate({ label, value, onChange, placeholder = "sele
             <label>{label}</label>
             <button
                 type="button"
+                aria-invalid={error || undefined}
+                aria-describedby={error && errorMessage ? errorId : undefined}
                 onClick={() => setIsOpen(!isOpen)}
                 className={`h-9 w-full bg-field border rounded-md px-3 text-sm text-left focus:outline-none  flex items-center justify-between ${
                     error ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-gray-300 focus:border-primary'
@@ -142,6 +148,7 @@ export default function SelectDate({ label, value, onChange, placeholder = "sele
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
             </button>
+            {error && <FieldError id={errorId} message={errorMessage} />}
 
             {isOpen && (
                 <div className="absolute top-full left-0 mt-1 bg-white ink-popup border border-gray-300 rounded-lg shadow-lg z-50 p-3 w-64">

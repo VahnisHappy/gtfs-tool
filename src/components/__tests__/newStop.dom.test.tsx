@@ -48,7 +48,7 @@ const save = () => screen.getByRole('button', { name: 'save' }) as HTMLButtonEle
 const stops = () => store.getState().stopState.data;
 /** The new stop's draft: the open panel's stop */
 const draft = () => store.getState().appState.selectedStop;
-const hint = () => screen.queryByText(/^to save:/)?.textContent ?? null;
+const hint = () => screen.queryByText(/^incomplete:/)?.textContent ?? null;
 
 async function openNewStop() {
     const user = userEvent.setup();
@@ -78,7 +78,7 @@ describe('a new stop', () => {
         expect(field('stop lon').value).toBe('');
         expect(screen.getByText('click on the map to place the stop')).toBeTruthy();
         expect(save().getAttribute('aria-disabled')).toBe('true');
-        expect(hint()).toBe('to save: stop id, stop name, location');
+        expect(hint()).toBe('incomplete: stop id, stop name, location');
         // Null coordinates: no zoom-to, no marker or label yet
         expect(screen.queryByRole('button', { name: 'zoom to stop' })).toBeNull();
         expect(stops()).toHaveLength(3);
@@ -94,7 +94,7 @@ describe('a new stop', () => {
         expect(field('stop lat').value).toBe('13.720000');
         expect(field('stop lon').value).toBe('100.520000');
         // Only the id and name are missing now
-        expect(hint()).toBe('to save: stop id, stop name');
+        expect(hint()).toBe('incomplete: stop id, stop name');
         expect(save().getAttribute('aria-disabled')).toBe('true');
         expect(screen.getByText('click on the map or drag the marker to move the stop')).toBeTruthy();
         expect(screen.getByRole('button', { name: 'zoom to stop' })).toBeTruthy();
@@ -115,7 +115,7 @@ describe('a new stop', () => {
         await user.type(field('stop lon'), '100.5');
         expect(screen.getByText('latitude must be between -90 and 90')).toBeTruthy();
         expect(save().getAttribute('aria-disabled')).toBe('true');
-        expect(hint()).toBe('to save: location');
+        expect(hint()).toBe('incomplete: location');
 
         await user.clear(field('stop lat'));
         await user.type(field('stop lat'), '13.71');
@@ -150,7 +150,7 @@ describe('a new stop', () => {
         const user = await openNewStop();
         act(() => clickMap({ lat: 13.72, lng: 100.52 }));
         await user.type(field('stop name'), 'Ratchathewi');
-        expect(hint()).toBe('to save: stop id');
+        expect(hint()).toBe('incomplete: stop id');
         await user.click(save());
         expect(create).not.toHaveBeenCalled();
         expect(screen.getByText('stop id is required')).toBeTruthy();

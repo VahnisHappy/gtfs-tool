@@ -5,7 +5,7 @@ import tripSlice from "../../store/slices/tripSlice";
 import { useEffect, useRef, useState } from "react";
 import FormSelectInput from "../molecules/FormSelectInput";
 import CancelSaveButton from "../molecules/CancelSaveButton";
-import { saveHint, tripMissing } from "../../services/saveRequirements";
+import { tripMissing } from "../../services/saveRequirements";
 import TripStopSequence from "../molecules/TripStopSequence";
 import TripOptional from "../molecules/TripOptional";
 import { useForm, FormProvider } from "react-hook-form";
@@ -99,6 +99,9 @@ export default function TripContentDetail() {
     const routeId = watch('routeId');
     /** Required: route, calendar, and arrival and departure times at the first and last stop (the hint lists what's missing) */
     const missing = tripMissing({ id: typedId, routeId, serviceId: watch('serviceId'), stopSequence: watch('stopSequence') ?? [] });
+    /** After a save attempt, missing first/last stop times say so in red under the stop sequence */
+    const timesError = methods.formState.submitCount > 0 && missing.some(m => m.endsWith('stop times'))
+        ? 'add times for the first and last stop' : undefined;
 
     // Auto-populate stop sequence when route is selected (only for new trips, not edit mode)
     useEffect(() => {
@@ -294,7 +297,7 @@ export default function TripContentDetail() {
                         onCancel={requestClose}
                         onSave={handleSubmit(onSubmit)}
                         disabled={missing.length > 0 || idTaken}
-                        hint={saveHint(missing)}
+                        incomplete={missing}
                         // A blocked save is a save attempt: every field shows its error (nothing is saved)
                         onBlockedSave={handleSubmit(() => undefined)}
                         onDelete={isEditMode ? deletion.open : undefined}
@@ -336,7 +339,7 @@ export default function TripContentDetail() {
         
                     <TripOptional />
 
-                    <TripStopSequence />
+                    <TripStopSequence error={timesError} />
                 </div>
             </RightPanel>
         </FormProvider>

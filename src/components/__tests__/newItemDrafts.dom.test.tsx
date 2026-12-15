@@ -58,7 +58,7 @@ const show = (ui: ReactElement) => render(<Provider store={store}><UnsavedChange
 const header = (kind: string) => screen.getByRole('heading', { name: new RegExp(`^${kind} list \\(`) }).textContent;
 const save = () => screen.getByRole('button', { name: 'save' });
 const saveOff = () => save().getAttribute('aria-disabled') === 'true';
-const hint = () => screen.queryByText(/^to save:/)?.textContent ?? null;
+const hint = () => screen.queryByText(/^incomplete:/)?.textContent ?? null;
 const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
 const notFound = () => Promise.reject(new ApiError(404, 'not found'));
 
@@ -113,7 +113,7 @@ describe('stops', () => {
         vi.spyOn(stopsApi, 'create').mockResolvedValue({} as never);
         vi.spyOn(stopsApi, 'getById').mockImplementation(notFound);
         await u.click(screen.getByRole('button', { name: 'new stop' }));
-        expect(hint()).toBe('to save: stop id, stop name, location');
+        expect(hint()).toBe('incomplete: stop id, stop name, location');
         expect(saveOff()).toBe(true);
         await u.type(field('stop id'), 'rtw');
         act(() => clickMap({ lat: 13.72, lng: 100.52 }));
@@ -131,7 +131,7 @@ describe('stops', () => {
         expect(saveOff()).toBe(false);
         await u.clear(field('stop name'));
         expect(saveOff()).toBe(true);
-        expect(hint()).toBe('to save: stop name');
+        expect(hint()).toBe('incomplete: stop name');
     });
 });
 
@@ -151,12 +151,12 @@ describe('routes', () => {
         vi.spyOn(routesApi, 'create').mockResolvedValue({} as never);
         vi.spyOn(routesApi, 'getById').mockImplementation(notFound);
         await u.click(screen.getByRole('button', { name: 'new route' }));
-        expect(hint()).toBe('to save: route id, route name, 2 stops');
+        expect(hint()).toBe('incomplete: route id, route name, 2 stops');
         expect(saveOff()).toBe(true);
         await u.type(field('route id'), 'R2');
         act(() => { store.dispatch(RouteActions.addStopToRoute('siam')); });
         await u.type(field('route name'), 'Silom');
-        expect(hint()).toBe('to save: 2 stops');
+        expect(hint()).toBe('incomplete: 2 stops');
         act(() => { store.dispatch(RouteActions.addStopToRoute('chidlom')); });
         expect(hint()).toBeNull();
         expect(saveOff()).toBe(false);
@@ -181,18 +181,18 @@ describe('calendars', () => {
         vi.spyOn(calendarsApi, 'create').mockResolvedValue({} as never);
         vi.spyOn(calendarsApi, 'getById').mockImplementation(notFound);
         await u.click(screen.getByRole('button', { name: 'new calendar' }));
-        expect(hint()).toBe('to save: service id, start date, end date, an operating day or added date');
+        expect(hint()).toBe('incomplete: service id, start date, end date, an operating day or added date');
         expect(saveOff()).toBe(true);
         await u.type(field('service id'), 'weekend');
 
         // End before start
         await pickDay(u, 'select start date', 20);
         await pickDay(u, 'select end date', 10);
-        expect(hint()).toBe('to save: end date on or after start date, an operating day or added date');
+        expect(hint()).toBe('incomplete: end date on or after start date, an operating day or added date');
 
         // The end date's field (it shows the date picked): pick a later day
         await pickDay(u, screen.getAllByRole('button', { name: /\d{4}$/ })[1], 25);
-        expect(hint()).toBe('to save: an operating day or added date');
+        expect(hint()).toBe('incomplete: an operating day or added date');
         await u.click(screen.getByRole('button', { name: 'monday' }));
         expect(hint()).toBeNull();
         expect(saveOff()).toBe(false);
@@ -213,7 +213,7 @@ describe('trips', () => {
         expect(header('trip')).toBe('trip list (1)');
 
         await u.click(screen.getByRole('button', { name: 'new trip' }));
-        expect(hint()).toBe('to save: trip id, route, calendar, first and last stop times');
+        expect(hint()).toBe('incomplete: trip id, route, calendar, first and last stop times');
         expect(saveOff()).toBe(true);
         await u.type(field('trip id'), 'T2');
         // Optional: saved as GTFS trip_short_name
@@ -223,7 +223,7 @@ describe('trips', () => {
         await u.click(screen.getByText('R1', { selector: 'li' }));
         await u.click(screen.getByRole('button', { name: 'select calendar' }));
         await u.click(screen.getByText('weekday', { selector: 'li' }));
-        expect(hint()).toBe('to save: first and last stop times');
+        expect(hint()).toBe('incomplete: first and last stop times');
 
         // Open each stop of the sequence and give it its times
         await u.click(screen.getByRole('button', { name: /siam/i }));
@@ -232,7 +232,7 @@ describe('trips', () => {
         const [firstDeparture, lastDeparture] = screen.getAllByLabelText('departure time');
         await u.type(firstArrival, '08:00:00');
         await u.type(firstDeparture, '08:01:00');
-        expect(hint()).toBe('to save: last stop times');
+        expect(hint()).toBe('incomplete: last stop times');
         await u.type(lastArrival, '08:10:00');
         await u.type(lastDeparture, '08:10:00');
         expect(hint()).toBeNull();
