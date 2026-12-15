@@ -47,13 +47,16 @@ export default function StopMarker({ stop, isSelected = false, isDraggable = fal
                 onDrag={handleDrag}
                 onDragEnd={handleDragEnd}
                 onClick={() => onClick?.(stop)}
+                // Anchored at its centre: a selected marker grows in place
+                anchor="center"
             >
                 {/* A 24 x 24 px transparent hit area (easy to click and drag) around the small visible dot */}
                 <div className={`flex size-6 items-center justify-center ${isDraggable ? 'cursor-grab active:cursor-grabbing' : isPlacing ? 'cursor-crosshair' : 'cursor-pointer'}`}>
                     <div
-                        className={`rounded-full transition-all duration-200 ${isSelected
-                            ? 'size-[13px] border-[1.5px] border-[gray] bg-[#2FA6FF]'
-                            : 'size-[9px] bg-[red]'
+                        // One size, scaled around its centre (13 px selected, 9 px otherwise): growing never moves it
+                        className={`size-[13px] rounded-full transition-[transform,background-color] duration-200 motion-reduce:transition-none ${isSelected
+                            ? 'scale-100 border-[1.5px] border-[gray] bg-[#2FA6FF]'
+                            : 'scale-[0.6923] bg-[red]'
                             } ${isDraggable ? 'shadow-[0_0_8px_rgba(47,166,255,0.5)]' : ''}`}
                     />
                 </div>

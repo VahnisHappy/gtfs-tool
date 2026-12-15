@@ -322,7 +322,7 @@ export default function StopContentDetail() {
       dispatch(closeStopDetail());
     },
   });
-  /** Header button: fly to the stop (the map's padding keeps it clear of the panels) */
+  /** Header button: fly to the stop (centred clear of the panels, MapDisplay's flyTo) */
   // A new stop has no position until it's placed
   const markerAt = typeof selectedStop?.lat === 'number' && typeof selectedStop?.lng === 'number'
     ? { lat: selectedStop.lat, lng: selectedStop.lng }

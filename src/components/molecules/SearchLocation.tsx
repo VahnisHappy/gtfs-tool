@@ -3,6 +3,10 @@ import { geoApi } from '../../services/api'
 import type { GeocodingResult } from '../../services/api'
 import { DETAIL_PANEL_FILL, MAP_CONTROL, PANEL_FRAME } from '../atoms/glass'
 import { usePresence } from '../../hooks/usePresence'
+import { useStore } from 'react-redux'
+import type { RootState } from '../../store'
+import { isAnyDetailOpen } from '../../store/slices/appSlice'
+import { rightPanelOpen, zoomToBoundsPadding, zoomToPoint } from '../../services/mapFocus'
 
 export type SearchLocationProps = {
   map: mapboxgl.Map | null
@@ -29,6 +33,7 @@ const POPOVER_MOTION = {
  * button clears the text first and closes an empty search.
  */
 export default function SearchLocation({ map, placeholder = 'Search for a location' }: SearchLocationProps) {
+  const store = useStore<RootState>()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<GeocodingResult[]>([])
@@ -113,11 +118,15 @@ export default function SearchLocation({ map, placeholder = 'Search for a locati
 
   const handleSelect = (result: GeocodingResult) => {
     if (!map) return
+    // Into the part of the map the panels leave visible (the map's own padding stays 0)
+    const app = store.getState().appState
+    const rightOpen = rightPanelOpen(app, isAnyDetailOpen(app))
     if (result.boundingbox && result.boundingbox.length === 4) {
       const [south, north, west, east] = result.boundingbox
-      map.fitBounds([[west, south], [east, north]], { padding: 50, maxZoom: 16, duration: 1500 })
+      const padding = zoomToBoundsPadding(rightOpen, { top: 50, right: 50, bottom: 50, left: 50 })
+      map.fitBounds([[west, south], [east, north]], { padding, maxZoom: 16, duration: 1500 })
     } else {
-      map.flyTo({ center: [result.lon, result.lat], zoom: 14, duration: 1500 })
+      map.flyTo({ ...zoomToPoint([result.lon, result.lat], 14, rightOpen), duration: 1500 })
     }
     close(true)
   }

@@ -4,12 +4,38 @@ const PANEL_GAP = 12;
 export const PANEL_WIDTH = { left: 320, right: 338 } as const;
 
 /**
- * The map padding that keeps flyTo / fitBounds clear of the floating panels:
- * the left editor panel always, plus a right-hand panel when one is open
- * (detail panels and planner share one width). Each side: gap + panel + gap.
+ * The space the floating panels cover: the left editor panel always, plus a
+ * right-hand panel when one is open (detail panels and planner share one
+ * width). Each side: gap + panel + gap.
+ *
+ * Only ever passed to zoom-to calls (zoomToPoint / zoomToBounds), never set
+ * on the map: changing the map's padding moves its content (Mapbox keeps the
+ * same centre but draws it in the middle of the new padded area), so opening
+ * or closing a panel would shift every marker.
  */
 export function panelPadding(rightPanelOpen: boolean) {
     const side = (width: number) => PANEL_GAP + width + PANEL_GAP;
     const right = rightPanelOpen ? side(PANEL_WIDTH.right) : 0;
     return { top: 0, bottom: 0, left: side(PANEL_WIDTH.left), right };
 }
+
+/**
+ * flyTo options that put `center` in the middle of the part of the map the panels leave
+ * visible. An offset, not `padding`: flyTo keeps a padding option as the map's padding.
+ */
+export function zoomToPoint(center: [number, number], zoom: number, rightPanelOpen: boolean) {
+    const p = panelPadding(rightPanelOpen);
+    return { center, zoom, offset: [(p.left - p.right) / 2, (p.top - p.bottom) / 2] as [number, number] };
+}
+
+/**
+ * fitBounds padding: the panels' space plus `margin` on each side. fitBounds only uses it
+ * to work out the camera (it never becomes the map's padding).
+ */
+export function zoomToBoundsPadding(rightPanelOpen: boolean, margin: { top: number, right: number, bottom: number, left: number }) {
+    const p = panelPadding(rightPanelOpen);
+    return { top: p.top + margin.top, right: p.right + margin.right, bottom: p.bottom + margin.bottom, left: p.left + margin.left };
+}
+
+/** Whether a right-hand panel (a detail panel or the planner) is open */
+export const rightPanelOpen = (app: { isPolygonPanelOpen: boolean }, anyDetailOpen: boolean) => anyDetailOpen || app.isPolygonPanelOpen;

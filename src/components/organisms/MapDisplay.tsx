@@ -1,7 +1,7 @@
 import type { MapRef, ViewState, ViewStateChangeEvent } from "react-map-gl/mapbox"
 import { Map as Mapbox, NavigationControl } from "react-map-gl/mapbox"
 import type { MapData } from "../../types"
-import { useDispatch } from "react-redux"
+import { useDispatch, useStore } from "react-redux"
 import { useSelector } from "react-redux"
 import type { RootState } from "../../store"
 import MapActions from "../../store/slices/mapSlice"
@@ -13,7 +13,7 @@ import { MAP_STYLES } from "../../data"
 import { MAP_CONTROL } from "../atoms/glass"
 import { isAnyDetailOpen } from "../../store/slices/appSlice"
 import { followContainerSize } from "../../services/followContainerSize"
-import { panelPadding } from "../../services/mapFocus"
+import { rightPanelOpen, zoomToBoundsPadding, zoomToPoint } from "../../services/mapFocus"
 import { CONTROL_ZONE_GAP, rightPanelBottom, shouldShiftBottomControls } from "../../services/rightPanelBounds"
 import { TOP_CONTROL_GAP, planButtonCompact } from "../../services/topControlsLayout"
 
@@ -60,7 +60,9 @@ export default function MapDisplay(props: MapDisplayProps) {
     const isDetailOpen = useSelector((state: RootState) => isAnyDetailOpen(state.appState))
     const isPlannerOpen = useSelector((state: RootState) => state.appState.isPolygonPanelOpen)
     const isRightPanelOpen = isDetailOpen || isPlannerOpen
-    const padding = panelPadding(isRightPanelOpen)
+    const store = useStore<RootState>()
+    /** Read when a zoom-to runs (not a dependency: a panel opening or closing never moves the map) */
+    const rightOpenNow = () => rightPanelOpen(store.getState().appState, isAnyDetailOpen(store.getState().appState))
 
     // ── Top-right controls ("plan stations", search): they end 10 px from the right edge, or
     // left of an open right panel. The room between them and the style switcher decides whether
@@ -106,13 +108,8 @@ export default function MapDisplay(props: MapDisplayProps) {
         }
     }, [mapLoaded])
 
-    // The map's padding is the space the floating panels cover, so flyTo / fitBounds centre the
-    // selection in the visible part. It follows the panels as they open and close.
-    useEffect(() => {
-        const map = mapRef.current
-        if (!map || !mapLoaded) return
-        map.easeTo({ padding, duration: 300 })
-    }, [mapLoaded, padding.left, padding.right])
+    // The map's padding stays 0: opening or closing a panel never moves the map. Zoom-to calls
+    // (below, and the search) keep their target clear of the panels themselves (mapFocus.ts).
 
     // Keep the map's canvas the size of its container
     useEffect(() => {
@@ -122,11 +119,12 @@ export default function MapDisplay(props: MapDisplayProps) {
     }, [mapLoaded])
 
 
-    // Fit a route or trip into view (the padding here is a margin on top of the panels' padding)
+    // Fit a route or trip into the part of the map the panels leave visible (plus a margin)
     useEffect(() => {
         const map = mapRef.current
         if (!map || !bounds) return
-        map.fitBounds(bounds, { padding: { left: 24, right: 24, top: 64, bottom: 40 }, maxZoom: 16, duration: 1000 })
+        const padding = zoomToBoundsPadding(rightOpenNow(), { left: 24, right: 24, top: 64, bottom: 40 })
+        map.fitBounds(bounds, { padding, maxZoom: 16, duration: 1000 })
     }, [bounds])
 
     // Fly to location when flyTo changes
@@ -134,11 +132,8 @@ export default function MapDisplay(props: MapDisplayProps) {
         const map = mapRef.current
         if (!map || !flyTo) return
 
-        map.flyTo({
-            center: [flyTo.lng, flyTo.lat],
-            zoom: flyTo.zoom || 16,
-            duration: 1000
-        })
+        // Centred in the part of the map the panels leave visible
+        map.flyTo({ ...zoomToPoint([flyTo.lng, flyTo.lat], flyTo.zoom || 16, rightOpenNow()), duration: 1000 })
 
         // Clear flyTo after animation
         dispatch(MapActions.actions.flyToLocation(null))
