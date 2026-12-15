@@ -5,6 +5,7 @@ import Login from "../components/pages/Login";
 import LoginCallback from "../components/pages/LoginCallback";
 import DashboardLayout from "../layouts/DashboardLayout";
 import ProtectedRoute from "../components/organisms/ProtectedRoute";
+import EditorError from "../components/pages/EditorError";
 
 const routes: Array<RouteObject> = [
     {
@@ -28,7 +29,8 @@ const routes: Array<RouteObject> = [
                 element: <Dashboard/>
             },{
                 path: "app",
-                element: <App/>
+                element: <App/>,
+                errorElement: <EditorError/>
             }
         ]
     }

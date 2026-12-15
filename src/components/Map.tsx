@@ -15,6 +15,7 @@ import AreaDisplay from "./organisms/AreaDisplay";
 import PolygonResultsPanel from "./organisms/PolygonResultsPanel";
 import StationPlanDisplay from "./organisms/StationPlanDisplay";
 import MapLabelsDisplay from "./organisms/MapLabelsDisplay";
+import MapErrorBoundary from "./organisms/MapErrorBoundary";
 import RouteLegend from "./molecules/RouteLegend";
 import { useEditedRouteShape } from "../hooks/useEditedRouteShape";
 import type { MapMouseEvent } from "react-map-gl/mapbox";
@@ -160,13 +161,16 @@ export default function Map() {
 
   return (
     <div className="w-full h-full" style={{ position: `relative` }}>
-      <MapDisplay onClick={handleMapDisplayClick} stops={stopsGeoJSON}>
-        <StopDisplay onClick={handleDisplayStopClick} />
-        <PathDisplay lineWidth={3} />
-        <AreaDisplay />
-        <StationPlanDisplay />
-        <MapLabelsDisplay />
-      </MapDisplay>
+      {/* A map error shows a small notice; the panels stay up */}
+      <MapErrorBoundary>
+        <MapDisplay onClick={handleMapDisplayClick} stops={stopsGeoJSON}>
+          <StopDisplay onClick={handleDisplayStopClick} />
+          <PathDisplay lineWidth={3} />
+          <AreaDisplay />
+          <StationPlanDisplay />
+          <MapLabelsDisplay />
+        </MapDisplay>
+      </MapErrorBoundary>
       <RouteLegend />
       <PolygonResultsPanel />
     </div>

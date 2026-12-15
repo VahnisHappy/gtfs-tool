@@ -4,14 +4,16 @@ import { Layer, Source, useMap } from 'react-map-gl/mapbox';
 import type { RootState } from '../../store';
 import { DARK_MAP_STYLE, MAP_LABEL_STYLE } from '../../data';
 import { MAP_LABELS_FROM_ZOOM, mapLabelFeatures, plannedStationNames, stopDrag } from '../../services/mapLabels';
+import { keepLayerOnTop } from '../../services/keepLayerOnTop';
+import type { LayerOrderMap } from '../../services/keepLayerOnTop';
 
 const LAYER_ID = 'map-labels';
 
 /**
  * Names beside the saved stops and the planned stations, from zoom 14 up. One
  * symbol layer (not the DOM markers), so labels that would overlap are
- * dropped. It's kept the top layer: placed first, it wins collisions with the
- * POI names (and the base map's), which give way.
+ * dropped. It's kept the top layer (keepLayerOnTop): placed first, it wins
+ * collisions with the POI names (and the base map's), which give way.
  */
 export default function MapLabelsDisplay() {
     const stops = useSelector((state: RootState) => state.stopState.data);
@@ -31,20 +33,13 @@ export default function MapLabelsDisplay() {
         stationNames,
     }), [stops, editingIndex, selectedIndex, drag, stations, stationNames]);
 
-    // Layers added later (the planner's POIs and stations) go on top: move the labels back above them
+    // Layers added later (the planner's POIs and stations, a new map style) go on top: bring the
+    // labels back above them, only once the style has loaded
     const { current: mapRef } = useMap();
     useEffect(() => {
         const map = mapRef?.getMap();
         if (!map) return;
-        const keepOnTop = () => {
-            const layers = map.getStyle()?.layers;
-            if (layers && layers.length > 0 && layers[layers.length - 1].id !== LAYER_ID && map.getLayer(LAYER_ID)) {
-                map.moveLayer(LAYER_ID);
-            }
-        };
-        map.on('styledata', keepOnTop);
-        keepOnTop();
-        return () => { map.off('styledata', keepOnTop); };
+        return keepLayerOnTop(map as unknown as LayerOrderMap, LAYER_ID);
     }, [mapRef]);
 
     const colors = dark ? MAP_LABEL_STYLE.dark : MAP_LABEL_STYLE.light;
