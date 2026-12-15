@@ -8,7 +8,7 @@ import { selectEditedRoute } from "../../store/slices/routeSlice";
 import { detailTitle } from "../../services/panelTitle";
 import { routesApi, errorReason } from "../../services/api";
 import ErrorMessage from "../molecules/ErrorMessage";
-import { ID_FALLBACK_PREFIX, ID_LOCKED_HINT, duplicateIdMessage, idInUse, suggestId } from "../../services/uniqueIds";
+import { ID_FALLBACK_PREFIX, ID_LOCKED_HINT, ID_RULES, duplicateIdMessage, idInUse, suggestId } from "../../services/uniqueIds";
 import { routeTypeOptions } from "../../data";
 import RouteOptional from "../molecules/RouteOptional";
 import RouteStopsSection from "../molecules/RouteStopsSection";
@@ -70,7 +70,7 @@ export default function RouteContentDetail() {
     const isNew = selectedRoute?.mode === 'new';
     /** The other routes' ids (a new route isn't in the list, so that's all of them) */
     const otherRouteIds = routes.filter((r, i) => i !== selectedRoute?.routeIndex && r.id.value).map(r => r.id.value);
-    /** A new route's suggested id (the project's pattern), its placeholder and its id if left empty */
+    /** A new route's suggested id (the project's pattern): only an example, shown as the placeholder */
     const suggestedId = isNew ? suggestId(otherRouteIds, ID_FALLBACK_PREFIX.route) : '';
     const typedId = (watch('route_id') ?? '').trim();
     /** A typed id another route has: shown under the field, and save is off */
@@ -155,6 +155,7 @@ export default function RouteContentDetail() {
 
     /** Required: a name, a type and at least two stops (save is off until then; the hint lists what's missing) */
     const missing = routeMissing({
+        id: typedId,
         name: watchedName,
         routeType: watch('route_type'),
         stopCount: editingRoute?.stopIds.filter(id => !!id).length ?? 0,
@@ -163,8 +164,9 @@ export default function RouteContentDetail() {
     const onSubmit = async (data: RouteFormData) => {
         if (!editingRoute || missing.length > 0) return;
         setSaveError(null);
-        // A new route left without an id gets the suggested one (GTFS needs one)
-        const routeId = isNew ? (data.route_id.trim() || suggestedId) : data.route_id;
+        // The id as typed (required: save is off while it's empty or taken)
+        const routeId = isNew ? data.route_id.trim() : data.route_id;
+        if (!routeId) return;
 
         try {
             // A new route's id must be free, also on the server (a route that failed to load)
@@ -262,9 +264,9 @@ export default function RouteContentDetail() {
                                 <>
                                     <div className="grid grid-cols-2 gap-3">
                                         {isNew ? (
-                                            // Empty, with the suggested id as placeholder: left empty, the route is saved under it
+                                            // Required; the suggested id is only its placeholder (an example)
                                             <FormInput name="route_id" label="route id" placeholder={suggestedId} errorWhileTyping
-                                                rules={{ validate: (v: string) => !v?.trim() || !otherRouteIds.includes(v.trim()) || duplicateIdMessage('route', v.trim()) }} />
+                                                rules={ID_RULES(otherRouteIds, 'route')} />
                                         ) : (
                                             <FormInput name="route_id" label="route id" placeholder="route id" readOnly hint={ID_LOCKED_HINT} />
                                         )}

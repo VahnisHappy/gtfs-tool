@@ -41,7 +41,7 @@ const calendar: Calendar = {
     id: { value: 'weekday' }, startDate: { value: '2026-01-01' }, endDate: { value: '2026-12-31' },
     days: [false, true, true, true, true, true, false], exception: 0,
 };
-const trip: Trip = { id: { value: 'T1' }, routeId: 'R1', serviceId: 'weekday', stopTimes: [] };
+const trip: Trip = { id: { value: 'T1' }, routeId: 'R1', serviceId: 'weekday', stopTimes: [], shortName: 'Express' };
 
 const app = () => store.getState().appState;
 const open = (panel: ReactElement) => {
@@ -221,8 +221,10 @@ describe('trip panel', () => {
     it('editing a trip', async () => {
         store.dispatch(openTripDetail({ mode: 'edit', ...trip, tripIndex: 0 }));
         const user = open(<TripContentDetail />);
-        expect(title()).toBe('T1 (edit)');
+        // Its trip_short_name is the trip name (and the title)
+        expect(title()).toBe('Express (edit)');
         expect(field('trip id').value).toBe('T1');
+        expect(field('trip name').value).toBe('Express');
         // The route and calendar selects show the stored ids
         expect(screen.getByRole('button', { name: 'R1' })).toBeTruthy();
         expect(screen.getByRole('button', { name: 'weekday' })).toBeTruthy();

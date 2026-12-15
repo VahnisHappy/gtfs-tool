@@ -11,7 +11,7 @@ import { saveHint, stopMissing } from '../../services/saveRequirements';
 import { errorReason, routesApi, stopsApi } from '../../services/api';
 import { reshapeRoutesForMovedStop } from '../../services/routeShape';
 import RouteShapeWarning from '../molecules/RouteShapeWarning';
-import { ID_LOCKED_HINT, duplicateIdMessage, idInUse } from '../../services/uniqueIds';
+import { ID_LOCKED_HINT, ID_RULES, duplicateIdMessage, idInUse } from '../../services/uniqueIds';
 import ErrorMessage from '../molecules/ErrorMessage';
 import { roundCoord } from '../../factory';
 import { FormProvider, useForm } from 'react-hook-form';
@@ -111,7 +111,7 @@ export default function StopContentDetail() {
         });
       } else if (selectedStop.mode === 'new') {
         reset({
-          // Empty: the suggested id is the placeholder, and used if it stays empty
+          // Empty: the suggested id is only the placeholder (an example); the id must be typed
           stop_id: '',
           stop_name: '',
           // Not placed yet: empty, never 0
@@ -183,7 +183,7 @@ export default function StopContentDetail() {
     await reshapeRoutes(selectedStop.id.value, to, routeIds.map(routeId => ({ routeId, from: to })));
   };
 
-  /** A new stop's suggested id (the project's pattern), used when its id field is left empty */
+  /** A new stop's suggested id (the project's pattern): only an example, shown as the placeholder */
   const suggestedId = selectedStop?.mode === 'new' ? selectedStop.id?.value ?? '' : '';
 
   // Typed coordinates move the marker (a new stop's first valid pair places it); a map click
@@ -205,7 +205,7 @@ export default function StopContentDetail() {
   const idTaken = selectedStop?.mode === 'new' && typedId !== '' && otherStopIds.includes(typedId);
 
   /** Required: a name and a valid position (the id may stay empty: the suggestion is used) */
-  const missing = stopMissing({ name: watchedName, lat: watchedLat, lon: watchedLon });
+  const missing = stopMissing({ id: typedId, name: watchedName, lat: watchedLat, lon: watchedLon });
 
   /** A new stop placed within a few metres of another one: probably a duplicate, but allowed */
   const closeTo = selectedStop?.mode === 'new' && position ? nearbyStop(position, stops, selectedStop.stopIndex) : null;
@@ -213,8 +213,9 @@ export default function StopContentDetail() {
   const onSubmit = async (data: StopFormData) => {
     setSaveError(null);
     setUnrouted([]);
-    // A new stop left without an id gets the suggested one
-    const stopId = selectedStop?.mode === 'new' ? (data.stop_id.trim() || suggestedId) : data.stop_id;
+    // The id as typed (required: save is off while it's empty or taken)
+    const stopId = selectedStop?.mode === 'new' ? data.stop_id.trim() : data.stop_id;
+    if (!stopId) return;
     if (!validPosition(data.stop_lat, data.stop_lon)) return;
     try {
       // Clean up the payload: convert string select values to numbers, strip empty optionals
@@ -373,9 +374,9 @@ export default function StopContentDetail() {
             {selectedStop?.mode === 'edit' ? (
               <FormInput name="stop_id" label="stop id" placeholder="stop id" rules={{ required: true }} readOnly hint={ID_LOCKED_HINT} />
             ) : (
-              // Empty, with the suggested id as placeholder: left empty, the stop is saved under it
+              // Required; the suggested id is only its placeholder (an example)
               <FormInput name="stop_id" label="stop id" placeholder={suggestedId || 'stop id'} errorWhileTyping
-                rules={{ validate: (v: string) => !v?.trim() || !otherStopIds.includes(v.trim()) || duplicateIdMessage('stop', v.trim()) }} />
+                rules={ID_RULES(otherStopIds, 'stop')} />
             )}
             <FormInput name="stop_name" label="stop name" placeholder="stop name" rules={{ required: true }} />
           </div>

@@ -13,7 +13,7 @@ import FormInput from "../molecules/FormInput";
 import ExceptionSection from "../molecules/ExceptionSection";
 import { calendarsApi, calendarDatesApi, errorReason } from "../../services/api";
 import ErrorMessage from "../molecules/ErrorMessage";
-import { ID_FALLBACK_PREFIX, ID_LOCKED_HINT, duplicateIdMessage, idInUse, suggestId } from "../../services/uniqueIds";
+import { ID_FALLBACK_PREFIX, ID_LOCKED_HINT, ID_RULES, duplicateIdMessage, idInUse, suggestId } from "../../services/uniqueIds";
 import RightPanel from './RightPanel';
 import DeleteDialog from "./DeleteDialog";
 import { useDeleteFlow } from "../../hooks/useDeleteFlow";
@@ -71,7 +71,7 @@ export default function CalendarContentDetail() {
     const knownServiceIds = calendars.map(c => c.id.value).filter(id => id !== '');
     const originalServiceId = selectedCalendar?.mode === 'edit' ? selectedCalendar.id.value : null;
     const isNew = selectedCalendar?.mode === 'new';
-    /** A new calendar's suggested service id (the project's pattern), its placeholder and its id if left empty */
+    /** A new calendar's suggested service id (the project's pattern): only an example, shown as the placeholder */
     const suggestedId = isNew ? suggestId(knownServiceIds, ID_FALLBACK_PREFIX.calendar) : '';
     const typedId = (watch('service_id') ?? '').trim();
     /** A typed service id another calendar has: shown under the field, and save is off */
@@ -122,6 +122,7 @@ export default function CalendarContentDetail() {
      * weekday or an added exception date. Save is off until then; the hint lists what's missing
      */
     const missing = calendarMissing({
+        id: typedId,
         startDate: watch('start_date'),
         endDate: watch('end_date'),
         days: [watch('sunday'), watch('monday'), watch('tuesday'), watch('wednesday'), watch('thursday'), watch('friday'), watch('saturday')],
@@ -177,8 +178,9 @@ export default function CalendarContentDetail() {
 
     const onSubmit = async (data: CalendarFormData) => {
         setSaveError(null);
-        // A new calendar left without a service id gets the suggested one (GTFS needs one)
-        const serviceId = isNew ? (data.service_id.trim() || suggestedId) : data.service_id;
+        // The id as typed (required: save is off while it's empty or taken)
+        const serviceId = isNew ? data.service_id.trim() : data.service_id;
+        if (!serviceId) return;
         try {
             // A new calendar's service id must be free, also on the server (one that failed to load)
             if (isNew && await idInUse(serviceId, knownServiceIds, calendarsApi.getById)) {
@@ -301,9 +303,9 @@ export default function CalendarContentDetail() {
                 <div className="p-4 space-y-4">
                             <div>
                                 {isNew ? (
-                                    // Empty, with the suggested service id as placeholder: left empty, the calendar is saved under it
+                                    // Required; the suggested service id is only its placeholder (an example)
                                     <FormInput name="service_id" label="service id" placeholder={suggestedId} errorWhileTyping
-                                        rules={{ validate: (v: string) => !v?.trim() || !knownServiceIds.includes(v.trim()) || duplicateIdMessage('service', v.trim()) }} />
+                                        rules={ID_RULES(knownServiceIds, 'service')} />
                                 ) : (
                                     <FormInput name="service_id" label="service id" placeholder="service id" readOnly hint={ID_LOCKED_HINT} />
                                 )}

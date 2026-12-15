@@ -134,6 +134,8 @@ export type Trip = {
     /** service_id of the trip's calendar, null if none chosen */
     serviceId: string | null,
     stopTimes: StopTime[],
+    /** GTFS trip_short_name (the panel's "trip name"), optional */
+    shortName?: string,
 }
 
 export type TripIndex = number

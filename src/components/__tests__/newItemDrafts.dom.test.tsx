@@ -113,8 +113,9 @@ describe('stops', () => {
         vi.spyOn(stopsApi, 'create').mockResolvedValue({} as never);
         vi.spyOn(stopsApi, 'getById').mockImplementation(notFound);
         await u.click(screen.getByRole('button', { name: 'new stop' }));
-        expect(hint()).toBe('to save: stop name, location');
+        expect(hint()).toBe('to save: stop id, stop name, location');
         expect(saveOff()).toBe(true);
+        await u.type(field('stop id'), 'rtw');
         act(() => clickMap({ lat: 13.72, lng: 100.52 }));
         await u.type(field('stop name'), 'Ratchathewi');
         expect(hint()).toBeNull();
@@ -150,8 +151,9 @@ describe('routes', () => {
         vi.spyOn(routesApi, 'create').mockResolvedValue({} as never);
         vi.spyOn(routesApi, 'getById').mockImplementation(notFound);
         await u.click(screen.getByRole('button', { name: 'new route' }));
-        expect(hint()).toBe('to save: route name, 2 stops');
+        expect(hint()).toBe('to save: route id, route name, 2 stops');
         expect(saveOff()).toBe(true);
+        await u.type(field('route id'), 'R2');
         act(() => { store.dispatch(RouteActions.addStopToRoute('siam')); });
         await u.type(field('route name'), 'Silom');
         expect(hint()).toBe('to save: 2 stops');
@@ -179,8 +181,9 @@ describe('calendars', () => {
         vi.spyOn(calendarsApi, 'create').mockResolvedValue({} as never);
         vi.spyOn(calendarsApi, 'getById').mockImplementation(notFound);
         await u.click(screen.getByRole('button', { name: 'new calendar' }));
-        expect(hint()).toBe('to save: start date, end date, an operating day or added date');
+        expect(hint()).toBe('to save: service id, start date, end date, an operating day or added date');
         expect(saveOff()).toBe(true);
+        await u.type(field('service id'), 'weekend');
 
         // End before start
         await pickDay(u, 'select start date', 20);
@@ -210,8 +213,11 @@ describe('trips', () => {
         expect(header('trip')).toBe('trip list (1)');
 
         await u.click(screen.getByRole('button', { name: 'new trip' }));
-        expect(hint()).toBe('to save: route, calendar, first and last stop times');
+        expect(hint()).toBe('to save: trip id, route, calendar, first and last stop times');
         expect(saveOff()).toBe(true);
+        await u.type(field('trip id'), 'T2');
+        // Optional: saved as GTFS trip_short_name
+        await u.type(field('trip name'), 'Morning express');
 
         await u.click(screen.getByRole('button', { name: 'select route' }));
         await u.click(screen.getByText('R1', { selector: 'li' }));
@@ -233,6 +239,8 @@ describe('trips', () => {
         expect(saveOff()).toBe(false);
         await u.click(save());
         expect(addTrip).toHaveBeenCalledTimes(1);
+        expect(addTrip).toHaveBeenCalledWith(expect.objectContaining({ trip_id: 'T2', trip_short_name: 'Morning express' }));
+        expect(store.getState().tripState.data[1]).toMatchObject({ id: { value: 'T2' }, shortName: 'Morning express' });
         expect(header('trip')).toBe('trip list (2)');
     });
 });

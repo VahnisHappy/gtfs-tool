@@ -1,8 +1,8 @@
 /**
  * What a detail panel still needs before it can save (the same rule new and
  * editing): the GTFS-required fields, by the names the "to save: …" hint
- * uses. An empty list means save is on. IDs aren't listed: an empty id is
- * saved under the suggested one.
+ * uses. An empty list means save is on. The id comes first: it must be
+ * typed (the suggested id is only the field's placeholder).
  */
 
 import { validPosition } from './stopPlacement';
@@ -13,15 +13,17 @@ export function saveHint(missing: readonly string[]): string | null {
     return missing.length > 0 ? `to save: ${missing.join(', ')}` : null;
 }
 
-export function stopMissing(form: { name: string | undefined, lat: number | null | undefined, lon: number | null | undefined }): string[] {
+export function stopMissing(form: { id: string | undefined, name: string | undefined, lat: number | null | undefined, lon: number | null | undefined }): string[] {
     const missing: string[] = [];
+    if (!form.id?.trim()) missing.push('stop id');
     if (!form.name?.trim()) missing.push('stop name');
     if (!validPosition(form.lat, form.lon)) missing.push('location');
     return missing;
 }
 
-export function routeMissing(form: { name: string | undefined, routeType: number | string | null | undefined, stopCount: number }): string[] {
+export function routeMissing(form: { id: string | undefined, name: string | undefined, routeType: number | string | null | undefined, stopCount: number }): string[] {
     const missing: string[] = [];
+    if (!form.id?.trim()) missing.push('route id');
     if (!form.name?.trim()) missing.push('route name');
     if (form.routeType === null || form.routeType === undefined || form.routeType === '' || Number.isNaN(Number(form.routeType))) {
         missing.push('route type');
@@ -32,6 +34,7 @@ export function routeMissing(form: { name: string | undefined, routeType: number
 
 /** Dates as YYYY-MM-DD ('' = none) */
 export function calendarMissing(form: {
+    id: string | undefined,
     startDate: string | undefined,
     endDate: string | undefined,
     days: readonly (number | boolean | undefined)[],
@@ -39,6 +42,7 @@ export function calendarMissing(form: {
     exceptions: readonly { date: string | null | undefined, type: string | undefined }[],
 }): string[] {
     const missing: string[] = [];
+    if (!form.id?.trim()) missing.push('service id');
     if (!form.startDate) missing.push('start date');
     if (!form.endDate) missing.push('end date');
     else if (form.startDate && form.endDate < form.startDate) missing.push('end date on or after start date');
@@ -54,11 +58,13 @@ const hasTimes = (stopTime: { arrivalTime?: string, departureTime?: string } | u
     TIME.test(stopTime?.arrivalTime?.trim() ?? '') && TIME.test(stopTime?.departureTime?.trim() ?? '');
 
 export function tripMissing(form: {
+    id: string | undefined,
     routeId: string | undefined,
     serviceId: string | undefined,
     stopSequence: readonly { stopTime?: { arrivalTime?: string, departureTime?: string } }[],
 }): string[] {
     const missing: string[] = [];
+    if (!form.id?.trim()) missing.push('trip id');
     if (!form.routeId) missing.push('route');
     if (!form.serviceId) missing.push('calendar');
     const sequence = form.stopSequence;

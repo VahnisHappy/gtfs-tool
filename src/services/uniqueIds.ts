@@ -68,6 +68,15 @@ export const duplicateIdMessage = (kind: 'stop' | 'route' | 'service' | 'trip', 
     `${kind} id "${id}" is already used`;
 
 /**
+ * A new item's id field: required (typed; the suggested id is only its placeholder) and not
+ * used by another item. "<label> is required" comes from fieldErrorText.
+ */
+export const ID_RULES = (otherIds: readonly string[], kind: 'stop' | 'route' | 'service' | 'trip') => ({
+    required: true,
+    validate: (v: string) => !v?.trim() || !otherIds.includes(v.trim()) || duplicateIdMessage(kind, v.trim()),
+});
+
+/**
  * Whether an ID (route_id, service_id, …) is in use: among the items loaded
  * for the project, or on the server via `lookup` (covers items that failed to
  * load). A 404 means free; any other error is passed on, since the ID can't be

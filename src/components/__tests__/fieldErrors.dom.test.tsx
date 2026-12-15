@@ -69,7 +69,7 @@ describe('a new stop', () => {
         await focusAndLeave(user, 'stop name');
         await focusAndLeave(user, 'stop lat');
         expect(redErrors()).toEqual([]);
-        expect(hint()).toBe('to save: stop name, location');
+        expect(hint()).toBe('to save: stop id, stop name, location');
         expect(screen.getByText('click on the map to place the stop')).toBeTruthy();
     });
 
@@ -82,10 +82,19 @@ describe('a new stop', () => {
         expect(redErrors()).toEqual(['stop name is required']);
     });
 
-    it('a save attempt shows the missing name; the position stays one muted hint', async () => {
+    it('an id typed and cleared says it is required (the suggested id is only a placeholder)', async () => {
+        const user = show(<StopContentDetail />);
+        expect(field('stop id').placeholder).toBe('stop_001');
+        await user.type(field('stop id'), 'x');
+        await user.clear(field('stop id'));
+        await user.tab();
+        expect(redErrors()).toEqual(['stop id is required']);
+    });
+
+    it('a save attempt shows the missing id and name; the position stays one muted hint', async () => {
         const user = show(<StopContentDetail />);
         await user.click(save());
-        expect(redErrors()).toEqual(['stop name is required']);
+        expect(redErrors()).toEqual(['stop id is required', 'stop name is required']);
         expect(screen.queryByText('place the stop on the map')).toBeNull();
         expect(screen.getByText('click on the map to place the stop')).toBeTruthy();
     });
@@ -101,14 +110,14 @@ describe('a new route', () => {
         const user = show(<RouteContentDetail />);
         await focusAndLeave(user, 'route name');
         expect(redErrors()).toEqual([]);
-        expect(hint()).toBe('to save: route name, 2 stops');
+        expect(hint()).toBe('to save: route id, route name, 2 stops');
         expect(screen.queryByText(/a route needs at least/)).toBeNull();
     });
 
-    it('a save attempt shows the missing name', async () => {
+    it('a save attempt shows the missing id and name', async () => {
         const user = show(<RouteContentDetail />);
         await user.click(save());
-        expect(redErrors()).toEqual(['route name is required']);
+        expect(redErrors()).toEqual(['route id is required', 'route name is required']);
         expect(store.getState().routeState.data).toEqual([]);
     });
 });
@@ -120,13 +129,13 @@ describe('a new calendar', () => {
         const user = show(<CalendarContentDetail />);
         await focusAndLeave(user, 'service id');
         expect(redErrors()).toEqual([]);
-        expect(hint()).toBe('to save: start date, end date, an operating day or added date');
+        expect(hint()).toBe('to save: service id, start date, end date, an operating day or added date');
     });
 
-    it('a save attempt marks both missing dates', async () => {
+    it('a save attempt shows the missing id and marks both missing dates', async () => {
         const user = show(<CalendarContentDetail />);
         await user.click(save());
-        expect(redErrors()).toEqual(['red date field', 'red date field']);
+        expect(redErrors()).toEqual(['service id is required', 'red date field', 'red date field']);
     });
 });
 
@@ -137,13 +146,13 @@ describe('a new trip', () => {
         const user = show(<TripContentDetail />);
         await focusAndLeave(user, 'trip name');
         expect(redErrors()).toEqual([]);
-        expect(hint()).toBe('to save: route, calendar, first and last stop times');
+        expect(hint()).toBe('to save: trip id, route, calendar, first and last stop times');
     });
 
-    it('a save attempt shows the missing route and calendar', async () => {
+    it('a save attempt shows the missing route, calendar and id', async () => {
         const user = show(<TripContentDetail />);
         await user.click(save());
-        expect(redErrors()).toEqual(['route id is required', 'service id is required']);
+        expect(redErrors()).toEqual(['route id is required', 'service id is required', 'trip id is required']);
     });
 });
 
@@ -151,7 +160,7 @@ it('reopening a new item starts over: errors from the last one are gone', async 
     store.dispatch(openStopDetail({ mode: 'new', id: { value: 'stop_001' }, lat: null, lng: null }));
     const user = show(<StopContentDetail />);
     await user.click(save());
-    expect(redErrors()).toEqual(['stop name is required']);
+    expect(redErrors()).toEqual(['stop id is required', 'stop name is required']);
     await user.click(screen.getByRole('button', { name: 'Close stop panel' }));
     store.dispatch(openStopDetail({ mode: 'new', id: { value: 'stop_001' }, lat: null, lng: null }));
     await focusAndLeave(user, 'stop name');

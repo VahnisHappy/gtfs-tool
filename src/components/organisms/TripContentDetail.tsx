@@ -13,7 +13,7 @@ import type { Trip, StopTime, Time } from "../../types";
 import { useAddTripMutation, useDeleteTripMutation, useUpdateTripMutation } from "../../services/gtfsApi";
 import FormInput from "../molecules/FormInput";
 import { routeStopSequence, tripStopTimesPayload } from "../../services/tripStopTimes";
-import { ID_FALLBACK_PREFIX, ID_LOCKED_HINT, duplicateIdMessage, suggestId } from "../../services/uniqueIds";
+import { ID_FALLBACK_PREFIX, ID_LOCKED_HINT, ID_RULES, suggestId } from "../../services/uniqueIds";
 import ErrorMessage from "../molecules/ErrorMessage";
 import RightPanel from './RightPanel';
 import DeleteDialog from "./DeleteDialog";
@@ -38,10 +38,10 @@ interface TripFormData {
     /** service_id of the trip's calendar ('' = none chosen) */
     serviceId: string;
     tripId: string;
+    /** GTFS trip_short_name (optional) */
     tripName: string;
     stopSequence: StopSequenceItem[];
     headsign: string;
-    shortName: string;
     direction: string;
     blockId: string;
     wheelchairAccessible: string;
@@ -55,7 +55,6 @@ const EMPTY_TRIP_FORM: TripFormData = {
     tripName: '',
     stopSequence: [],
     headsign: '',
-    shortName: '',
     direction: '',
     blockId: '',
     wheelchairAccessible: '',
@@ -87,7 +86,7 @@ export default function TripContentDetail() {
 
     /** The other trips' ids */
     const otherTripIds = trips.filter((_, i) => i !== selectedTrip?.tripIndex).map(t => t.id.value).filter(Boolean);
-    /** A new trip's suggested id (the project's pattern), its placeholder and its id if left empty */
+    /** A new trip's suggested id (the project's pattern): only an example, shown as the placeholder */
     const suggestedId = isEditMode ? '' : suggestId(otherTripIds, ID_FALLBACK_PREFIX.trip);
     const typedId = (watch('tripId') ?? '').trim();
     /** A typed id another trip has: shown under the field, and save is off */
@@ -99,7 +98,7 @@ export default function TripContentDetail() {
     // Watch form values
     const routeId = watch('routeId');
     /** Required: route, calendar, and arrival and departure times at the first and last stop (the hint lists what's missing) */
-    const missing = tripMissing({ routeId, serviceId: watch('serviceId'), stopSequence: watch('stopSequence') ?? [] });
+    const missing = tripMissing({ id: typedId, routeId, serviceId: watch('serviceId'), stopSequence: watch('stopSequence') ?? [] });
 
     // Auto-populate stop sequence when route is selected (only for new trips, not edit mode)
     useEffect(() => {
@@ -150,7 +149,7 @@ export default function TripContentDetail() {
             reset({
                 ...EMPTY_TRIP_FORM,
                 tripId: selectedTrip.id?.value || '',
-                tripName: selectedTrip.id?.value || '', // Use trip ID as name since tripName doesn't exist
+                tripName: selectedTrip.shortName ?? '',
                 routeId: selectedTrip.routeId ?? '',
                 serviceId: selectedTrip.serviceId ?? '',
                 stopSequence: sequence,
@@ -197,9 +196,10 @@ export default function TripContentDetail() {
 
     const onSubmit = async (data: TripFormData) => {
         setSaveError(null);
-        // A new trip left without an id gets the suggested one (GTFS needs one); the route and
-        // calendar are required fields (their errors show under them)
-        const tripIdToSave = isEditMode ? data.tripId : (data.tripId.trim() || suggestedId);
+        // The id as typed (required: save is off while it's empty or taken)
+        const tripIdToSave = isEditMode ? data.tripId : data.tripId.trim();
+        if (!tripIdToSave) return;
+        const shortName = data.tripName?.trim() || undefined;
         try {
             // Convert to API format
             const apiData = {
@@ -207,7 +207,7 @@ export default function TripContentDetail() {
                 route_id: data.routeId,
                 service_id: data.serviceId,
                 trip_headsign: data.headsign?.trim() || undefined,
-                trip_short_name: data.shortName?.trim() || undefined,
+                trip_short_name: shortName,
                 direction_id: data.direction ? parseInt(data.direction) : undefined,
                 block_id: data.blockId?.trim() || undefined,
                 wheelchair_accessible: data.wheelchairAccessible ? parseInt(data.wheelchairAccessible) : undefined,
@@ -241,7 +241,8 @@ export default function TripContentDetail() {
                         id: { value: tripIdToSave },
                         routeId: data.routeId || null,
                         serviceId: data.serviceId || null,
-                        stopTimes: stopTimesData
+                        stopTimes: stopTimesData,
+                        ...(shortName ? { shortName } : {}),
                     };
                     dispatch(tripSlice.actions.updateTrip({ index: tripIndex, trip: tripData }));
                 }
@@ -260,7 +261,8 @@ export default function TripContentDetail() {
                     id: { value: tripIdToSave },
                     routeId: data.routeId || null,
                     serviceId: data.serviceId || null,
-                    stopTimes: stopTimesData
+                    stopTimes: stopTimesData,
+                    ...(shortName ? { shortName } : {}),
                 };
                 
                 // Add to Redux store
@@ -323,11 +325,11 @@ export default function TripContentDetail() {
                         {isEditMode ? (
                             <FormInput name="tripId" label="trip id" placeholder="trip id" readOnly hint={ID_LOCKED_HINT} />
                         ) : (
-                            // Empty, with the suggested id as placeholder: left empty, the trip is saved under it
+                            // Required; the suggested id is only its placeholder (an example)
                             <FormInput name="tripId" label="trip id" placeholder={suggestedId} errorWhileTyping
-                                rules={{ validate: (v: string) => !v?.trim() || !otherTripIds.includes(v.trim()) || duplicateIdMessage('trip', v.trim()) }} />
+                                rules={ID_RULES(otherTripIds, 'trip')} />
                         )}
-                        {/* Not a GTFS field (not saved): optional */}
+                        {/* GTFS trip_short_name: optional */}
                         <FormInput name="tripName" label="trip name" placeholder="trip name" />
                     </div>
 

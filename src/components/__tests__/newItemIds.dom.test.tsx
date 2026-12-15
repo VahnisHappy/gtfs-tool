@@ -27,7 +27,6 @@ import TripContentDetail from '../organisms/TripContentDetail';
 import UnsavedChangesProvider from '../organisms/UnsavedChangesProvider';
 import { ApiError, routesApi, stopsApi } from '../../services/api';
 import { suggestStopId } from '../../services/uniqueIds';
-import { createCalendar } from '../../factory';
 import type { Calendar, Route, Stop, Trip } from '../../types';
 
 const pad = (n: number) => String(n).padStart(3, '0');
@@ -86,20 +85,22 @@ describe('new stop id', () => {
     /** "new stop", placed on the map */
     const openNewStop = () => {
         store.dispatch(openStopDetail({ mode: 'new', id: { value: suggestStopId(stations.map(s => s.id.value)) }, lat: null, lng: null }));
-        store.dispatch(StopActions.addStop({ id: { value: 'station_038' }, name: { value: '' }, lat: 13.8, lng: 100.6, isNew: true }));
         const user = open(<StopContentDetail />);
-        act(() => { store.dispatch({ type: 'appState/updateStopCoordinates', payload: { lat: 13.8, lng: 100.6, stopIndex: 37 } }); });
+        act(() => { store.dispatch({ type: 'appState/updateStopCoordinates', payload: { lat: 13.8, lng: 100.6 } }); });
         return user;
     };
 
-    it('the placeholder is station_038, and saving with an empty id creates station_038', async () => {
+    it('the placeholder is station_038 (an example only): with an empty id save stays off', async () => {
         const create = vi.spyOn(stopsApi, 'create').mockResolvedValue({} as never);
         const user = openNewStop();
         expect(field('stop id').value).toBe('');
         expect(field('stop id').placeholder).toBe('station_038');
         await user.type(field('stop name'), 'Ratchathewi');
+        expect(screen.getByText('to save: stop id')).toBeTruthy();
+        expect(save().getAttribute('aria-disabled')).toBe('true');
         await user.click(save());
-        expect(create).toHaveBeenCalledWith(expect.objectContaining({ stop_id: 'station_038' }));
+        expect(create).not.toHaveBeenCalled();
+        expect(screen.getByText('stop id is required')).toBeTruthy();
     });
 
     it('a typed duplicate turns save off with the message under the field', async () => {
@@ -126,12 +127,19 @@ describe('new route id', () => {
         return open(<RouteContentDetail />);
     };
 
-    it('the placeholder is route_004, and saving with an empty id creates route_004', async () => {
+    it('the placeholder is route_004 (an example only): with an empty id save stays off', async () => {
         const create = vi.spyOn(routesApi, 'create').mockResolvedValue({} as never);
         const user = openNewRoute();
         expect(field('route id').value).toBe('');
         expect(field('route id').placeholder).toBe('route_004');
         await user.type(field('route name'), '4');
+        expect(screen.getByText('to save: route id')).toBeTruthy();
+        expect(save().getAttribute('aria-disabled')).toBe('true');
+        await user.click(save());
+        expect(create).not.toHaveBeenCalled();
+
+        // Typed (here the suggestion itself): saved as typed
+        await user.type(field('route id'), 'route_004');
         await user.click(save());
         expect(create).toHaveBeenCalledWith(expect.objectContaining({ route_id: 'route_004' }));
         expect(store.getState().routeState.data.map(r => r.id.value)).toEqual(['route_001', 'route_002', 'route_003', 'route_004']);
@@ -154,7 +162,6 @@ describe('new route id', () => {
 
 describe('new calendar and trip ids', () => {
     it('calendar: placeholder weekday_03 (the pattern\'s padding), a typed duplicate turns save off', async () => {
-        store.dispatch(CalendarActions.addCalendar(createCalendar()));
         store.dispatch(openCalendarDetail({ mode: 'new' }));
         const user = open(<CalendarContentDetail />);
         expect(field('service id').value).toBe('');
