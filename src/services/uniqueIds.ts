@@ -30,18 +30,15 @@ export function freeNumbers(prefix: string, count: number, taken: Iterable<strin
 /** Hint on an ID field that is read-only because the item exists (other items refer to it by this ID) */
 export const ID_LOCKED_HINT = "ID can't be changed after creation";
 
-/** Prefix of a new stop's suggested id in a project whose ids follow no pattern (or with no stops) */
-export const NEW_STOP_ID_PREFIX = 'stop';
-
 /**
- * The id suggested for a new stop, following the project's own pattern: the
- * most common prefix among ids that end in a number ("station_012" →
- * "station_"; ties go to the prefix with more stops numbered higher), then the
- * number after that prefix's highest, padded like its ids (at least 3
- * digits). Not one already in use. A project with no such ids (or no stops)
- * gets stop_001 upward.
+ * The id suggested for a new stop, route, calendar or trip, following the
+ * project's own pattern among `existingIds`: the most common prefix among ids
+ * that end in a number ("station_012" → "station_"; ties go to the prefix
+ * numbered higher), then the number after that prefix's highest, padded like
+ * its ids (weekday_02 → weekday_03). Never one already in use. Without such
+ * ids (an empty project): `${fallbackPrefix}_001` upward.
  */
-export function suggestStopId(existingIds: Iterable<string>): string {
+export function suggestId(existingIds: Iterable<string>, fallbackPrefix: string): string {
     const taken = new Set(existingIds);
     const byPrefix = new Map<string, { count: number, max: number, width: number }>();
     for (const id of taken) {
@@ -52,14 +49,23 @@ export function suggestStopId(existingIds: Iterable<string>): string {
         byPrefix.set(prefix, { count: seen.count + 1, max: Math.max(seen.max, Number(digits)), width: Math.max(seen.width, digits.length) });
     }
     const best = [...byPrefix.entries()].sort(([, a], [, b]) => b.count - a.count || b.max - a.max)[0];
-    if (!best) return numberedId(NEW_STOP_ID_PREFIX, freeNumbers(NEW_STOP_ID_PREFIX, 1, taken)[0]);
+    if (!best) return numberedId(fallbackPrefix, freeNumbers(fallbackPrefix, 1, taken)[0]);
     const [prefix, { max, width }] = best;
-    const pad = Math.max(3, width);
     for (let n = max + 1; ; n++) {
-        const id = `${prefix}${String(n).padStart(pad, '0')}`;
+        const id = `${prefix}${String(n).padStart(width, '0')}`;
         if (!taken.has(id)) return id;
     }
 }
+
+/** Fallback prefixes of the suggested ids, for a project without its own pattern */
+export const ID_FALLBACK_PREFIX = { stop: 'stop', route: 'route', calendar: 'service', trip: 'trip' } as const;
+
+/** A new stop's suggested id (suggestId with the stop fallback) */
+export const suggestStopId = (existingIds: Iterable<string>) => suggestId(existingIds, ID_FALLBACK_PREFIX.stop);
+
+/** The inline error for a typed id that another item already uses */
+export const duplicateIdMessage = (kind: 'stop' | 'route' | 'service' | 'trip', id: string) =>
+    `${kind} id "${id}" is already used`;
 
 /**
  * Whether an ID (route_id, service_id, …) is in use: among the items loaded

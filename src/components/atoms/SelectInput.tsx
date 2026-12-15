@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useMemo, useId } from "react";
+import FieldError from "./FieldError";
 
 export type SelectInputProps = {
     label: string;
@@ -8,10 +9,14 @@ export type SelectInputProps = {
     placeholder?: string;
     labelClassName?: string;
     error?: boolean;
+    /** The field's validation error, in red under it */
+    errorMessage?: string;
     searchable?: boolean;
 }
 
-export default function SelectInput({ label, value, onChange, options = [], placeholder = "select", error = false, searchable = false }: SelectInputProps) {
+export default function SelectInput({ label, value, onChange, options = [], placeholder = "select", error = false, errorMessage, searchable = false }: SelectInputProps) {
+    const errorId = `${useId()}-error`;
+    const invalid = error || !!errorMessage;
     const [isOpen, setIsOpen] = useState(false);
     const [search, setSearch] = useState("");
     const dropdownRef = useRef<HTMLDivElement>(null);
@@ -73,7 +78,9 @@ export default function SelectInput({ label, value, onChange, options = [], plac
                 <button
                     type="button"
                     onClick={handleToggle}
-                    className={`flex h-9 w-full items-center justify-between px-3 text-sm border rounded-md bg-field text-left focus:outline-none ${error ? 'border-red-500' : 'border-gray-300'}`}
+                    aria-invalid={invalid || undefined}
+                    aria-describedby={errorMessage ? errorId : undefined}
+                    className={`flex h-9 w-full items-center justify-between px-3 text-sm border rounded-md bg-field text-left focus:outline-none ${invalid ? 'border-red-500' : 'border-gray-300'}`}
                 >
                     <span className={`block truncate mr-2 ${selectedOption ? 'text-field-ink' : 'text-ink-muted'}`}
                         title={displayText}>
@@ -129,6 +136,7 @@ export default function SelectInput({ label, value, onChange, options = [], plac
                     </div>
                 )}
             </div>
+            <FieldError id={errorId} message={errorMessage} />
         </div>
     );
 }

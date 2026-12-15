@@ -9,7 +9,8 @@ describe('a new stop\'s suggested id follows the project\'s pattern', () => {
 
     it('keeps the separator and the padding of the existing ids', () => {
         expect(suggestStopId(['BKK-0041', 'BKK-0042'])).toBe('BKK-0043');
-        expect(suggestStopId(['s1', 's2', 's7'])).toBe('s008');
+        expect(suggestStopId(['s1', 's2', 's7'])).toBe('s8');
+        expect(suggestStopId(['weekday_01', 'weekday_02'])).toBe('weekday_03');
     });
 
     it('skips an id already taken', () => {

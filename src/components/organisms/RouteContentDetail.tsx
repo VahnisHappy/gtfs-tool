@@ -1,12 +1,13 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useForm, FormProvider } from "react-hook-form";
 import type { RootState } from "../../store";
 import { closeRouteDetail } from "../../store/slices/appSlice";
 import { RouteActions } from "../../store/actions";
 import { detailTitle } from "../../services/panelTitle";
-import { routesApi, ApiError } from "../../services/api";
-import { ID_LOCKED_HINT, idInUse } from "../../services/uniqueIds";
+import { routesApi, errorReason } from "../../services/api";
+import ErrorMessage from "../molecules/ErrorMessage";
+import { ID_FALLBACK_PREFIX, ID_LOCKED_HINT, duplicateIdMessage, idInUse, suggestId } from "../../services/uniqueIds";
 import { routeTypeOptions } from "../../data";
 import RouteOptional from "../molecules/RouteOptional";
 import RouteStopsSection from "../molecules/RouteStopsSection";
@@ -53,6 +54,8 @@ export default function RouteContentDetail() {
     const isInitialMount = useRef(true);
 
     const methods = useForm<RouteFormData>({
+        // Field errors show as soon as a value is invalid (typing or leaving the field), not only on save
+        mode: 'all',
         defaultValues: {
             route_id: '',
             route_short_name: '',
@@ -61,7 +64,19 @@ export default function RouteContentDetail() {
         }
     });
 
-    const { handleSubmit, reset, watch } = methods;
+    const { handleSubmit, reset, watch, setError } = methods;
+
+    const isNew = selectedRoute?.mode === 'new';
+    /** The other routes' ids (the new route's own placeholder, still without one, left out) */
+    const otherRouteIds = routes.filter((r, i) => i !== selectedRoute?.routeIndex && r.id.value).map(r => r.id.value);
+    /** A new route's suggested id (the project's pattern), its placeholder and its id if left empty */
+    const suggestedId = isNew ? suggestId(otherRouteIds, ID_FALLBACK_PREFIX.route) : '';
+    const typedId = (watch('route_id') ?? '').trim();
+    /** A typed id another route has: shown under the field, and save is off */
+    const idTaken = isNew && typedId !== '' && otherRouteIds.includes(typedId);
+    /** A save that failed (server or network); field errors show under their fields */
+    const [saveError, setSaveError] = useState<string | null>(null);
+    useEffect(() => { setSaveError(null); }, [isOpen, selectedRoute?.routeIndex]);
     const watchedName = watch("route_short_name"); // Watch name for the header title
     const watchedColor = watch("route_color"); // Watch color for real-time map update
 
@@ -146,17 +161,15 @@ export default function RouteContentDetail() {
 
     const onSubmit = async (data: RouteFormData) => {
         if (!editingRoute || tooFewStops) return;
+        setSaveError(null);
+        // A new route left without an id gets the suggested one (GTFS needs one)
+        const routeId = isNew ? (data.route_id.trim() || suggestedId) : data.route_id;
 
         try {
-            // Saving a new route (or a route under a new ID) with an ID that is already
-            // used replaces that other route: ask first
-            const originalId = selectedRoute?.mode === 'edit' ? selectedRoute.id.value : null;
-            if (data.route_id !== originalId) {
-                const otherIds = routes.filter(r => !r.edit).map(r => r.id.value);
-                if (await idInUse(data.route_id, otherIds, routesApi.getById)
-                    && !window.confirm(`A route with ID "${data.route_id}" already exists in this project. Saving will replace it. Continue?`)) {
-                    return;
-                }
+            // A new route's id must be free, also on the server (a route that failed to load)
+            if (isNew && await idInUse(routeId, otherRouteIds, routesApi.getById)) {
+                setError('route_id', { type: 'taken', message: duplicateIdMessage('route', routeId) }, { shouldFocus: true });
+                return;
             }
 
             // The route's stops, by stop_id (route_stop_ids)
@@ -167,6 +180,7 @@ export default function RouteContentDetail() {
             // Remove "#" from color for backend storage
             const apiData = {
                 ...data,
+                route_id: routeId,
                 route_type: Number(data.route_type),
                 route_color: data.route_color.replace('#', ''),
                 route_path: editingRoute.path,
@@ -177,7 +191,7 @@ export default function RouteContentDetail() {
                 await routesApi.create(apiData);
 
                 const savedRoute = {
-                    id: { value: data.route_id, error: false },
+                    id: { value: routeId, error: false },
                     name: { value: data.route_short_name, error: false },
                     routeType: Number(data.route_type),
                     color: data.route_color,
@@ -186,15 +200,8 @@ export default function RouteContentDetail() {
                     edit: false,
                     isNew: false
                 };
-                // A replaced route keeps its place in the list; the new route's placeholder
-                // (appended last, so no other route moves) is dropped
-                const replacedIndex = routes.findIndex((r, i) => i !== selectedRoute.routeIndex && r.id.value === data.route_id);
-                if (replacedIndex >= 0) {
-                    dispatch(RouteActions.updateRoute({ index: replacedIndex, route: savedRoute }));
-                    dispatch(RouteActions.removeRoute(selectedRoute.routeIndex!));
-                } else {
-                    dispatch(RouteActions.updateRoute({ index: selectedRoute.routeIndex!, route: savedRoute }));
-                }
+                // The new route's placeholder becomes the saved route
+                dispatch(RouteActions.updateRoute({ index: selectedRoute.routeIndex!, route: savedRoute }));
             } else {
                 await routesApi.update(data.route_id, apiData);
 
@@ -218,11 +225,8 @@ export default function RouteContentDetail() {
             dispatch(closeRouteDetail());
         } catch (err) {
             console.error("Failed to save route:", err);
-            if (err instanceof ApiError) {
-                alert(`API Error: ${err.message}`);
-            } else {
-                alert("An unexpected error occurred.");
-            }
+            // The panel stays open with the user's values, so saving can be retried
+            setSaveError(`Couldn't save the route: ${errorReason(err)}. Your changes are still here — try saving again.`);
         }
     };
 
@@ -236,11 +240,12 @@ export default function RouteContentDetail() {
                 closeLabel="Close route panel"
                 onSubmit={handleSubmit(onSubmit)}
                 footer={<>
+                        <ErrorMessage message={saveError} className="mx-4" />
                         {editingRoute && (
                             <CancelSaveButton
                                 onCancel={requestClose}
                                 onSave={handleSubmit(onSubmit)}
-                                disabled={tooFewStops}
+                                disabled={tooFewStops || idTaken}
                                 onDelete={selectedRoute?.mode === 'edit' ? deletion.open : undefined}
                                 deleteLabel={`delete ${routeLabel}`}
                             />
@@ -252,8 +257,13 @@ export default function RouteContentDetail() {
                             {editingRoute ? (
                                 <>
                                     <div className="grid grid-cols-2 gap-3">
-                                        <FormInput name="route_id" label="route id" placeholder="route id" rules={{ required: true }}
-                                            readOnly={selectedRoute?.mode === 'edit'} hint={selectedRoute?.mode === 'edit' ? ID_LOCKED_HINT : undefined} />
+                                        {isNew ? (
+                                            // Empty, with the suggested id as placeholder: left empty, the route is saved under it
+                                            <FormInput name="route_id" label="route id" placeholder={suggestedId}
+                                                rules={{ validate: (v: string) => !v?.trim() || !otherRouteIds.includes(v.trim()) || duplicateIdMessage('route', v.trim()) }} />
+                                        ) : (
+                                            <FormInput name="route_id" label="route id" placeholder="route id" readOnly hint={ID_LOCKED_HINT} />
+                                        )}
                                         <FormInput name="route_short_name" label="route name" placeholder="route name" rules={{ required: true }}/>
                                     </div>
 

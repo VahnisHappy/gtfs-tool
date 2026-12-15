@@ -12,7 +12,7 @@ import FormInput from "../molecules/FormInput";
 import ExceptionSection from "../molecules/ExceptionSection";
 import { calendarsApi, calendarDatesApi, errorReason } from "../../services/api";
 import ErrorMessage from "../molecules/ErrorMessage";
-import { ID_LOCKED_HINT, idInUse } from "../../services/uniqueIds";
+import { ID_FALLBACK_PREFIX, ID_LOCKED_HINT, duplicateIdMessage, idInUse, suggestId } from "../../services/uniqueIds";
 import RightPanel from './RightPanel';
 import DeleteDialog from "./DeleteDialog";
 import { useDeleteFlow } from "../../hooks/useDeleteFlow";
@@ -47,6 +47,8 @@ export default function CalendarContentDetail() {
     }, [isOpen, selectedCalendar])
 
     const methods = useForm<CalendarFormData>({
+        // Field errors show as soon as a value is invalid (typing or leaving the field), not only on save
+        mode: 'all',
         defaultValues: {
             service_id: '',
             monday: 0,
@@ -61,12 +63,17 @@ export default function CalendarContentDetail() {
         }
     });
 
-    const { handleSubmit, reset, watch, setValue } = methods;
-    const watchedServiceId = watch("service_id");
-    // Service IDs in use, and the one this calendar had before editing (null for a new calendar)
+    const { handleSubmit, reset, watch, setValue, setError } = methods;
+    // Service IDs in use (the new calendar's placeholder has none yet), and the one this calendar
+    // had before editing (null for a new calendar)
     const knownServiceIds = calendars.map(c => c.id.value).filter(id => id !== '');
     const originalServiceId = selectedCalendar?.mode === 'edit' ? selectedCalendar.id.value : null;
-    const serviceIdTaken = !!watchedServiceId && watchedServiceId !== originalServiceId && knownServiceIds.includes(watchedServiceId);
+    const isNew = selectedCalendar?.mode === 'new';
+    /** A new calendar's suggested service id (the project's pattern), its placeholder and its id if left empty */
+    const suggestedId = isNew ? suggestId(knownServiceIds, ID_FALLBACK_PREFIX.calendar) : '';
+    const typedId = (watch('service_id') ?? '').trim();
+    /** A typed service id another calendar has: shown under the field, and save is off */
+    const serviceIdTaken = isNew && typedId !== '' && knownServiceIds.includes(typedId);
 
     useEffect(() => {
         if (selectedCalendar && selectedCalendar.mode === 'edit') {
@@ -160,15 +167,13 @@ export default function CalendarContentDetail() {
 
     const onSubmit = async (data: CalendarFormData) => {
         setSaveError(null);
+        // A new calendar left without a service id gets the suggested one (GTFS needs one)
+        const serviceId = isNew ? (data.service_id.trim() || suggestedId) : data.service_id;
         try {
-            // Saving a new calendar (or a calendar under a new service ID) with a service ID
-            // that is already used replaces that other calendar: ask first, before anything is saved
-            let replacing = false;
-            if (data.service_id !== originalServiceId) {
-                replacing = await idInUse(data.service_id, knownServiceIds, calendarsApi.getById);
-                if (replacing && !window.confirm(`A calendar with service ID "${data.service_id}" already exists in this project. Saving will replace it. Continue?`)) {
-                    return;
-                }
+            // A new calendar's service id must be free, also on the server (one that failed to load)
+            if (isNew && await idInUse(serviceId, knownServiceIds, calendarsApi.getById)) {
+                setError('service_id', { type: 'taken', message: duplicateIdMessage('service', serviceId) }, { shouldFocus: true });
+                return;
             }
 
             // Format dates from YYYY-MM-DD to YYYYMMDD for GTFS
@@ -176,7 +181,7 @@ export default function CalendarContentDetail() {
 
             // Prepare calendar API data
             const calendarApiData = {
-                service_id: data.service_id,
+                service_id: serviceId,
                 monday: data.monday,
                 tuesday: data.tuesday,
                 wednesday: data.wednesday,
@@ -205,15 +210,6 @@ export default function CalendarContentDetail() {
                 // Create new calendar
                 await calendarsApi.create(calendarApiData);
             }
-            if (replacing) {
-                // The replaced calendar's exception dates would otherwise be merged into this one's
-                try {
-                    await calendarDatesApi.deleteByServiceId(data.service_id);
-                } catch (e) {
-                    // Ignore error if no exception dates exist
-                    console.log('No existing exception dates to delete');
-                }
-            }
 
             // Save exception dates to calendar_dates table
             for (const exception of exceptions) {
@@ -224,7 +220,7 @@ export default function CalendarContentDetail() {
 
                     if (exceptionDate) {
                         await calendarDatesApi.create({
-                            service_id: data.service_id,
+                            service_id: serviceId,
                             date: exceptionDate,
                             exception_type: parseInt(exception.type.value, 10)
                         });
@@ -244,7 +240,7 @@ export default function CalendarContentDetail() {
             ];
 
             const calendar: Calendar = {
-                id: { value: data.service_id, error: undefined },
+                id: { value: serviceId, error: undefined },
                 startDate: { value: data.start_date, error: undefined },
                 endDate: { value: data.end_date, error: undefined },
                 days: daysArray,
@@ -255,17 +251,9 @@ export default function CalendarContentDetail() {
             if (selectedCalendar?.mode === 'edit' && selectedCalendar.calendarIndex !== undefined) {
                 dispatch(CalendarActions.updateCalendar({ index: selectedCalendar.calendarIndex, calendar }));
             } else {
-                // In new mode, update the placeholder calendar that was added
+                // In new mode, the placeholder calendar added last becomes the saved one
                 const lastIndex = calendars.length - 1;
-                // A replaced calendar keeps its place in the list; the placeholder
-                // (last, so no other calendar moves) is dropped
-                const replacedIndex = calendars.findIndex((c, i) => i !== lastIndex && c.id.value === data.service_id);
-                if (replacedIndex >= 0) {
-                    dispatch(CalendarActions.updateCalendar({ index: replacedIndex, calendar }));
-                    dispatch(CalendarActions.removeLastCalendar());
-                } else if (lastIndex >= 0) {
-                    dispatch(CalendarActions.updateCalendar({ index: lastIndex, calendar }));
-                }
+                if (lastIndex >= 0) dispatch(CalendarActions.updateCalendar({ index: lastIndex, calendar }));
             }
 
             dispatch(closeCalendarDetail());
@@ -281,7 +269,7 @@ export default function CalendarContentDetail() {
             <RightPanel
                 isOpen={isOpen}
                 titleId="calendar-panel-title"
-                title={detailTitle('calendar', selectedCalendar?.mode, watchedServiceId)}
+                title={detailTitle('calendar', selectedCalendar?.mode, typedId)}
                 onClose={requestClose}
                 closeLabel="Close calendar panel"
                 onSubmit={handleSubmit(onSubmit)}
@@ -291,7 +279,7 @@ export default function CalendarContentDetail() {
                         <CancelSaveButton
                             onCancel={requestClose}
                             onSave={handleSubmit(onSubmit)}
-                            disabled={false}
+                            disabled={serviceIdTaken}
                             onDelete={originalServiceId !== null ? deletion.open : undefined}
                             deleteLabel={`delete ${calendarLabel}`}
                         />
@@ -300,12 +288,12 @@ export default function CalendarContentDetail() {
             >
                 <div className="p-4 space-y-4">
                             <div>
-                                <FormInput name="service_id" label="service id" placeholder="service id" rules={{ required: true }}
-                                    readOnly={originalServiceId !== null} hint={originalServiceId !== null ? ID_LOCKED_HINT : undefined} />
-                                {serviceIdTaken && (
-                                    <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
-                                        A calendar with this service ID already exists — saving will replace it.
-                                    </p>
+                                {isNew ? (
+                                    // Empty, with the suggested service id as placeholder: left empty, the calendar is saved under it
+                                    <FormInput name="service_id" label="service id" placeholder={suggestedId}
+                                        rules={{ validate: (v: string) => !v?.trim() || !knownServiceIds.includes(v.trim()) || duplicateIdMessage('service', v.trim()) }} />
+                                ) : (
+                                    <FormInput name="service_id" label="service id" placeholder="service id" readOnly hint={ID_LOCKED_HINT} />
                                 )}
                             </div>
 

@@ -69,7 +69,7 @@ describe('a new stop', () => {
         expect(store.getState().appState.mode).toBe('mark');
         expect(field('stop id').value).toBe('');
         // The project's pattern: station_ + the number after 035
-        expect(field('stop id').placeholder).toBe('station_036 (auto)');
+        expect(field('stop id').placeholder).toBe('station_036');
         expect(field('stop lat').value).toBe('');
         expect(field('stop lon').value).toBe('');
         expect(screen.getByText('click on the map to place the stop')).toBeTruthy();
@@ -143,17 +143,17 @@ describe('a new stop', () => {
         expect(store.getState().appState.mode).toBe('view');
     });
 
-    it('a typed id is used instead, after the uniqueness check', async () => {
+    it('a typed id is used instead, after the duplicate check', async () => {
         const create = vi.spyOn(stopsApi, 'create').mockResolvedValue({} as never);
         vi.spyOn(stopsApi, 'getById').mockRejectedValue(new ApiError(404, 'not found'));
         const user = await openNewStop();
         act(() => clickMap({ lat: 13.72, lng: 100.52 }));
         await user.type(field('stop id'), 'depot');
         await user.type(field('stop name'), 'Depot 2');
-        await user.click(save());
-        // "depot" is taken: not saved, the panel says so
+        // "depot" is taken: said under the field at once, and save is off
+        expect(screen.getByText('stop id "depot" is already used')).toBeTruthy();
+        expect(save().disabled).toBe(true);
         expect(create).not.toHaveBeenCalled();
-        expect(screen.getByText(/Stop ID "depot" is already used/)).toBeTruthy();
 
         await user.clear(field('stop id'));
         await user.type(field('stop id'), 'rtw');

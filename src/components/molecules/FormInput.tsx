@@ -1,6 +1,7 @@
 import { Controller, useFormContext } from "react-hook-form";
 import type { RegisterOptions } from "react-hook-form";
 import TextInput, { type TextInputProps } from "../atoms/TextInput";
+import { fieldErrorText } from "../../services/fieldError";
 
 interface FormInputProps extends Omit<TextInputProps, 'value' | 'onChange'> {
   name: string;
@@ -20,7 +21,9 @@ export default function FormInput ({name, rules, ...rest}: FormInputProps) {
                 {...rest}
                 value={field.value || ''}
                 onChange={field.onChange}
+                onBlur={field.onBlur}
                 error={!!error}
+                errorMessage={fieldErrorText(error, rest.label)}
                 />
             )}
         />

@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import FieldError from "./FieldError";
 
 export type NumberInputProps = {
     label: string;
@@ -10,6 +11,7 @@ export type NumberInputProps = {
     error?: boolean;
     /** Shown under the field and linked to it (aria-describedby) */
     errorMessage?: string;
+    onBlur?: () => void;
     disabled?: boolean;
     labelClassName?: string;
     step?: number;
@@ -27,6 +29,7 @@ export default function NumberInput({
     placeholder = "",
     error = false,
     errorMessage,
+    onBlur,
     disabled = false,
     step = 0.000001,
     min,
@@ -67,19 +70,19 @@ export default function NumberInput({
                 type="number"
                 value={draft ?? formatted}
                 onChange={handleChange}
-                onBlur={() => setDraft(null)}
+                onBlur={() => { setDraft(null); onBlur?.(); }}
                 placeholder={placeholder}
                 disabled={disabled}
                 step={step}
                 min={min}
                 max={max}
-                aria-invalid={error || undefined}
+                aria-invalid={error || !!errorMessage || undefined}
                 aria-describedby={errorMessage ? errorId : undefined}
                 className={`border ${
                     error ? 'border-red-500' : 'border-gray-300 focus:border-primary'
                 } placeholder:text-ink-muted ${disabled ? 'bg-field-readonly ink-field cursor-not-allowed' : 'bg-field ink-field'}`}
             />
-            {errorMessage && <p id={errorId} className="mt-1 text-xs text-danger-ink">{errorMessage}</p>}
+            <FieldError id={errorId} message={errorMessage} />
         </div>
     );
 }

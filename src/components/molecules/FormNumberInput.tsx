@@ -1,5 +1,6 @@
 import { Controller, useFormContext, type RegisterOptions } from "react-hook-form";
 import NumberInput, { type NumberInputProps } from "../atoms/NumberInput";
+import { fieldErrorText } from "../../services/fieldError";
 
 interface FormNumberInputProps extends Omit<NumberInputProps, 'value' | 'onChange'> {
   name: string;
@@ -22,7 +23,8 @@ export default function FormNumberInput({ name, rules, onValueChange, ...rest }:
                     value={field.value ?? ''}
                     onChange={(val) => { field.onChange(val); onValueChange?.(val); }}
                     error={!!error}
-                    errorMessage={error?.message || undefined}
+                    onBlur={field.onBlur}
+                    errorMessage={fieldErrorText(error, rest.label)}
                 />
             )}
         />

@@ -81,7 +81,7 @@ describe('stop panel', () => {
         expect(title()).toBe('new stop');
         // Empty, with the suggested id as its placeholder (used if it stays empty)
         expect(field('stop id').value).toBe('');
-        expect(field('stop id').placeholder).toBe('stop_002 (auto)');
+        expect(field('stop id').placeholder).toBe('stop_002');
         expect(field('stop name').value).toBe('');
         // Nothing to delete yet
         expect(screen.queryByRole('button', { name: /^delete/ })).toBeNull();

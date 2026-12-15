@@ -10,7 +10,7 @@ import CancelSaveButton from '../molecules/CancelSaveButton';
 import { errorReason, routesApi, stopsApi } from '../../services/api';
 import { reshapeRoutesForMovedStop } from '../../services/routeShape';
 import RouteShapeWarning from '../molecules/RouteShapeWarning';
-import { ID_LOCKED_HINT, idInUse } from '../../services/uniqueIds';
+import { ID_LOCKED_HINT, duplicateIdMessage, idInUse } from '../../services/uniqueIds';
 import ErrorMessage from '../molecules/ErrorMessage';
 import { roundCoord } from '../../factory';
 import { FormProvider, useForm } from 'react-hook-form';
@@ -53,6 +53,8 @@ export default function StopContentDetail() {
   const trips = useSelector((state: RootState) => state.tripState.data);
 
   const methods = useForm<StopFormData>({
+    // Field errors show as soon as a value is invalid (typing or leaving the field), not only on save
+    mode: 'all',
     defaultValues: {
       stop_id: '',
       stop_name: '',
@@ -61,7 +63,7 @@ export default function StopContentDetail() {
     }
   });
 
-  const { handleSubmit, reset, watch, setValue, getValues, trigger } = methods;
+  const { handleSubmit, reset, watch, setValue, getValues, trigger, setError } = methods;
   const { isDirty } = methods.formState;
   /** Where the opened stop was, to put it back if the panel is discarded after a drag */
   const original = useRef<{ index: number, lat: number, lng: number } | null>(null);
@@ -195,6 +197,12 @@ export default function StopContentDetail() {
   const watchedLat = watch('stop_lat');
   const watchedLon = watch('stop_lon');
   const position = validPosition(watchedLat, watchedLon);
+  /** The other stops' ids (a new stop's own placed marker isn't a clash) */
+  const otherStopIds = stops.filter((_, i) => i !== selectedStop?.stopIndex).map(s => s.id.value);
+  const typedId = (watch('stop_id') ?? '').trim();
+  /** A typed id another stop has: shown under the field, and save is off */
+  const idTaken = selectedStop?.mode === 'new' && typedId !== '' && otherStopIds.includes(typedId);
+
   /** A new stop placed within a few metres of another one: probably a duplicate, but allowed */
   const closeTo = selectedStop?.mode === 'new' && position ? nearbyStop(position, stops, selectedStop.stopIndex) : null;
 
@@ -226,11 +234,10 @@ export default function StopContentDetail() {
       };
 
       if (selectedStop?.mode === 'new') {
-        // The new stop's own placeholder (placed on the map) is not a clash
+        // Also on the server (a stop that failed to load): said under the id field
         const placeholderIndex = selectedStop.stopIndex;
-        const otherIds = stops.filter((_, i) => i !== placeholderIndex).map(s => s.id.value);
-        if (await idInUse(stopId, otherIds, stopsApi.getById)) {
-          setSaveError(`Stop ID "${stopId}" is already used by another stop. Choose another ID.`);
+        if (await idInUse(stopId, otherStopIds, stopsApi.getById)) {
+          setError('stop_id', { type: 'taken', message: duplicateIdMessage('stop', stopId) }, { shouldFocus: true });
           return;
         }
         await stopsApi.create(cleanData);
@@ -356,7 +363,7 @@ export default function StopContentDetail() {
             onCancel={requestClose}
             onSave={handleSubmit(onSubmit)}
             // Not until the stop has a valid position
-            disabled={reshaping || !position}
+            disabled={reshaping || !position || idTaken}
             onDelete={selectedStop?.mode === 'edit' ? deletion.open : undefined}
             deleteLabel={`delete ${stopLabel}`}
           />
@@ -369,8 +376,9 @@ export default function StopContentDetail() {
             {selectedStop?.mode === 'edit' ? (
               <FormInput name="stop_id" label="stop id" placeholder="stop id" rules={{ required: true }} readOnly hint={ID_LOCKED_HINT} />
             ) : (
-              // Left empty, the stop is saved under the suggested id
-              <FormInput name="stop_id" label="stop id" placeholder={suggestedId ? `${suggestedId} (auto)` : 'stop id'} />
+              // Empty, with the suggested id as placeholder: left empty, the stop is saved under it
+              <FormInput name="stop_id" label="stop id" placeholder={suggestedId || 'stop id'}
+                rules={{ validate: (v: string) => !v?.trim() || !otherStopIds.includes(v.trim()) || duplicateIdMessage('stop', v.trim()) }} />
             )}
             <FormInput name="stop_name" label="stop name" placeholder="stop name" rules={{ required: true }} />
           </div>

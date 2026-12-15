@@ -2,17 +2,18 @@ import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../../store";
 import { closeTripDetail } from "../../store/slices/appSlice";
 import tripSlice from "../../store/slices/tripSlice";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import FormSelectInput from "../molecules/FormSelectInput";
 import CancelSaveButton from "../molecules/CancelSaveButton";
 import TripStopSequence from "../molecules/TripStopSequence";
 import TripOptional from "../molecules/TripOptional";
-import { useForm, Controller, FormProvider } from "react-hook-form";
+import { useForm, FormProvider } from "react-hook-form";
 import type { Trip, StopTime, Time } from "../../types";
 import { useAddTripMutation, useDeleteTripMutation, useUpdateTripMutation } from "../../services/gtfsApi";
 import FormInput from "../molecules/FormInput";
 import { routeStopSequence, tripStopTimesPayload } from "../../services/tripStopTimes";
-import { ID_LOCKED_HINT } from "../../services/uniqueIds";
+import { ID_FALLBACK_PREFIX, ID_LOCKED_HINT, duplicateIdMessage, suggestId } from "../../services/uniqueIds";
+import ErrorMessage from "../molecules/ErrorMessage";
 import RightPanel from './RightPanel';
 import DeleteDialog from "./DeleteDialog";
 import { useDeleteFlow } from "../../hooks/useDeleteFlow";
@@ -78,9 +79,21 @@ export default function TripContentDetail() {
     const routeOptions = routes.filter(r => r.id.value).map(r => ({ value: r.id.value, label: r.id.value }));
     const serviceOptions = calendars.filter(c => c.id.value).map(c => ({ value: c.id.value, label: c.id.value }));
 
-    const methods = useForm<TripFormData>({ defaultValues: EMPTY_TRIP_FORM });
+    // Field errors show as soon as a value is invalid (typing or leaving the field), not only on save
+    const methods = useForm<TripFormData>({ mode: 'all', defaultValues: EMPTY_TRIP_FORM });
 
-    const { control, handleSubmit, watch, setValue, reset } = methods;
+    const { handleSubmit, watch, setValue, reset } = methods;
+
+    /** The other trips' ids */
+    const otherTripIds = trips.filter((_, i) => i !== selectedTrip?.tripIndex).map(t => t.id.value).filter(Boolean);
+    /** A new trip's suggested id (the project's pattern), its placeholder and its id if left empty */
+    const suggestedId = isEditMode ? '' : suggestId(otherTripIds, ID_FALLBACK_PREFIX.trip);
+    const typedId = (watch('tripId') ?? '').trim();
+    /** A typed id another trip has: shown under the field, and save is off */
+    const idTaken = !isEditMode && typedId !== '' && otherTripIds.includes(typedId);
+    /** A save that failed (server or network, or no stop times); field errors show under their fields */
+    const [saveError, setSaveError] = useState<string | null>(null);
+    useEffect(() => { setSaveError(null); }, [isOpen, selectedTrip]);
 
     // Watch form values
     const routeId = watch('routeId');
@@ -180,24 +193,14 @@ export default function TripContentDetail() {
     };
 
     const onSubmit = async (data: TripFormData) => {
+        setSaveError(null);
+        // A new trip left without an id gets the suggested one (GTFS needs one); the route and
+        // calendar are required fields (their errors show under them)
+        const tripIdToSave = isEditMode ? data.tripId : (data.tripId.trim() || suggestedId);
         try {
-            // Validate required fields
-            if (!data.tripId.trim()) {
-                alert('Trip ID is required');
-                return;
-            }
-            if (!data.routeId) {
-                alert('Route selection is required');
-                return;
-            }
-            if (!data.serviceId) {
-                alert('Service selection is required');
-                return;
-            }
-
             // Convert to API format
             const apiData = {
-                trip_id: data.tripId.trim(),
+                trip_id: tripIdToSave,
                 route_id: data.routeId,
                 service_id: data.serviceId,
                 trip_headsign: data.headsign?.trim() || undefined,
@@ -211,7 +214,7 @@ export default function TripContentDetail() {
 
             // Validate that we have stop times
             if (apiData.stop_times.length === 0) {
-                alert('At least one stop with time is required');
+                setSaveError('At least one stop needs a time before the trip can be saved.');
                 return;
             }
 
@@ -232,7 +235,7 @@ export default function TripContentDetail() {
                         stopId: s.stopId
                     }));
                     const tripData: Trip = {
-                        id: { value: data.tripId },
+                        id: { value: tripIdToSave },
                         routeId: data.routeId || null,
                         serviceId: data.serviceId || null,
                         stopTimes: stopTimesData
@@ -251,7 +254,7 @@ export default function TripContentDetail() {
                 }));
 
                 const tripData: Trip = {
-                    id: { value: data.tripId },
+                    id: { value: tripIdToSave },
                     routeId: data.routeId || null,
                     serviceId: data.serviceId || null,
                     stopTimes: stopTimesData
@@ -265,9 +268,9 @@ export default function TripContentDetail() {
         } catch (error: any) {
             console.error('Failed to save trip:', error);
             
-            // Show more specific error message
-            const errorMessage = error?.data?.message || error?.message || 'Failed to save trip. Please try again.';
-            alert(`Error saving trip: ${errorMessage}`);
+            // The panel stays open with the user's values, so saving can be retried
+            const reason = error?.data?.message || error?.message || 'unknown error';
+            setSaveError(`Couldn't save the trip: ${reason}. Your changes are still here — try saving again.`);
         }
     };
 
@@ -280,14 +283,16 @@ export default function TripContentDetail() {
                 onClose={requestClose}
                 closeLabel="Close trip panel"
                 onSubmit={handleSubmit(onSubmit)}
-                footer={
-                <CancelSaveButton
-                    onCancel={requestClose}
-                    onSave={handleSubmit(onSubmit)}
-                    onDelete={isEditMode ? deletion.open : undefined}
-                    deleteLabel={`delete ${tripLabel}`}
-                />
-                }
+                footer={<>
+                    <ErrorMessage message={saveError} className="mx-4" />
+                    <CancelSaveButton
+                        onCancel={requestClose}
+                        onSave={handleSubmit(onSubmit)}
+                        disabled={idTaken}
+                        onDelete={isEditMode ? deletion.open : undefined}
+                        deleteLabel={`delete ${tripLabel}`}
+                    />
+                </>}
                 overlay={<DeleteDialog itemLabel={tripLabel} state={deletion.state} onConfirm={deletion.confirm} onCancel={deletion.cancel} />}
             >
                 <div className="p-4 space-y-4">
@@ -309,25 +314,14 @@ export default function TripContentDetail() {
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
-                        <Controller
-                            name="tripId"
-                            control={control}
-                            render={({ field }) => (
-                               <FormInput label="trip id" {...field} placeholder="trip id"
-                                    readOnly={isEditMode} hint={isEditMode ? ID_LOCKED_HINT : undefined}
-                                    rules={{ required: true }}  
-                                />
-                            )}
-                        />
-                        <Controller
-                            name="tripName"
-                            control={control}
-                            render={({ field }) => (
-                                <FormInput label="trip name" {...field} placeholder="trip name"
-                                    rules={{ required: true }}  
-                                />
-                            )}
-                        />
+                        {isEditMode ? (
+                            <FormInput name="tripId" label="trip id" placeholder="trip id" readOnly hint={ID_LOCKED_HINT} />
+                        ) : (
+                            // Empty, with the suggested id as placeholder: left empty, the trip is saved under it
+                            <FormInput name="tripId" label="trip id" placeholder={suggestedId}
+                                rules={{ validate: (v: string) => !v?.trim() || !otherTripIds.includes(v.trim()) || duplicateIdMessage('trip', v.trim()) }} />
+                        )}
+                        <FormInput name="tripName" label="trip name" placeholder="trip name" rules={{ required: true }} />
                     </div>
 
         

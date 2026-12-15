@@ -1,6 +1,7 @@
 import { Controller, useFormContext } from "react-hook-form";
 import type { RegisterOptions } from "react-hook-form";
 import SelectInput, { type SelectInputProps } from "../atoms/SelectInput";
+import { fieldErrorText } from "../../services/fieldError";
 
 interface FormSelectInputProps extends Omit<SelectInputProps, 'value' | 'onChange'> {
   name: string;
@@ -21,6 +22,7 @@ export default function FormSelectInput({ name, rules, ...rest }: FormSelectInpu
                     value={field.value}
                     onChange={field.onChange}
                     error={!!error}
+                    errorMessage={fieldErrorText(error, rest.label)}
                 />
             )}
         />
