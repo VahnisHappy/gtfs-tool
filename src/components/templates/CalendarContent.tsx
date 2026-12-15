@@ -5,9 +5,7 @@ import { openCalendarDetail } from "../../store/slices/appSlice"
 import { useMemo, useRef } from "react"
 import CalendarCard from "../molecules/CalendarCard"
 import ScrollArea from "../molecules/ScrollArea"
-import { isSaved, savedDisplayOrder } from "../../services/savedItems"
-import { CalendarActions } from "../../store/actions"
-import { createCalendar } from "../../factory"
+import { indexesSortedById } from "../../services/naturalSort";
 import { useUnsavedChanges } from "../../hooks/unsavedChanges"
 
 export default function CalendarContent() {
@@ -18,15 +16,13 @@ export default function CalendarContent() {
     // The selected calendar is the one whose panel is open
     const selectedCalendarIndex = isCalendarDetailOpen ? selectedCalendar?.calendarIndex ?? null : null
     const calendarListRef = useRef<HTMLDivElement>(null)
-    // Saved calendars only, sorted by id (a new calendar being created shows in its panel, not here)
-    const displayOrder = useMemo(() => savedDisplayOrder(calendars, isSaved.calendar), [calendars]);
+    // Sorted by id (the lists hold saved items only: a new one is in its panel until saved)
+    const displayOrder = useMemo(() => indexesSortedById(calendars, item => item.id.value), [calendars]);
 
     const { guard } = useUnsavedChanges()
 
     const handleNewCalendar = () => guard(() => {
-        // Add placeholder calendar to Redux
-        const newCalendar = createCalendar();
-        dispatch(CalendarActions.addCalendar(newCalendar));
+        // Nothing is added to the list until the calendar is saved
         dispatch(openCalendarDetail({ mode: 'new' }))
     })
 

@@ -82,8 +82,11 @@ export type StopState = {
 }
 
 export type RouteState = {
+    /** Saved routes only (the lists and their counts) */
     data: Route[],
     currentRoute: Route | null;
+    /** A new route being created: kept apart from data until it's saved */
+    draft?: Route | null;
 }
 
 export type CalendarState = {

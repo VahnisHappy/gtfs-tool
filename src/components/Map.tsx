@@ -4,6 +4,7 @@ import { StopActions, RouteActions, MapActions } from "../store/actions";
 import { addAreaVertex, setStationPlanPointA, setStationPlanPointB, setMode, setViaPoints } from "../store/slices/appSlice";
 import { insertViaPoint } from "../services/routeSuggestion";
 import { useMoveOpenStop } from "../hooks/useMoveOpenStop";
+import { selectEditedRoute } from "../store/slices/routeSlice";
 import type { Point, StopIndex } from "../types";
 import { geoApi } from "../services/api";
 import { useCallback, useEffect, useMemo, useRef } from "react";
@@ -23,7 +24,6 @@ export default function Map() {
   const dispatch = useDispatch()
   const { mode, stationPlanPointA, stationPlanPointB, viaPoints } = useSelector((state: RootState) => state.appState)
   const stops = useSelector((state: RootState) => state.stopState.data)
-  const routes = useSelector((state: RootState) => state.routeState.data)
   const currentRoute = useSelector((state: RootState) => state.routeState.currentRoute)
   const { data: agencies, activeAgencyId } = useSelector((state: RootState) => state.agencyState)
   const { viewState } = useSelector((state: RootState) => state.mapState)
@@ -74,7 +74,7 @@ export default function Map() {
     if (stopId) dispatch(RouteActions.addStopToRoute(stopId))
   }
 
-  const currentEditedRoute = routes.find(route => route.edit)
+  const currentEditedRoute = useSelector(selectEditedRoute)
 
   // The edited route's shape: kept while its stop sequence is unchanged, routed stop to
   // stop (OSRM) once it changes; failed segments are reported to the route panel

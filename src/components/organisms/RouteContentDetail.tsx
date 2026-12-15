@@ -4,6 +4,7 @@ import { useForm, FormProvider } from "react-hook-form";
 import type { RootState } from "../../store";
 import { closeRouteDetail } from "../../store/slices/appSlice";
 import { RouteActions } from "../../store/actions";
+import { selectEditedRoute } from "../../store/slices/routeSlice";
 import { detailTitle } from "../../services/panelTitle";
 import { routesApi, errorReason } from "../../services/api";
 import ErrorMessage from "../molecules/ErrorMessage";
@@ -13,8 +14,8 @@ import RouteOptional from "../molecules/RouteOptional";
 import RouteStopsSection from "../molecules/RouteStopsSection";
 import RouteShapeWarning from "../molecules/RouteShapeWarning";
 import { routeShapeStatus } from "../../services/routeShapeStatus";
-import { MIN_ROUTE_STOPS } from "../../services/stripMap";
 import CancelSaveButton from "../molecules/CancelSaveButton";
+import { routeMissing, saveHint } from "../../services/saveRequirements";
 import FormInput from "../molecules/FormInput";
 import FormSelectInput from "../molecules/FormSelectInput";
 import FormColorPicker from "../molecules/FormColorPicker";
@@ -49,8 +50,8 @@ export default function RouteContentDetail() {
 
     const trips = useSelector((state: RootState) => state.tripState.data);
 
-    // Find the route currently being edited
-    const editingRoute = routes.find(r => r.edit);
+    // The route being edited: a new route's draft, or the saved route opened
+    const editingRoute = useSelector(selectEditedRoute);
     const isInitialMount = useRef(true);
 
     const methods = useForm<RouteFormData>({
@@ -67,7 +68,7 @@ export default function RouteContentDetail() {
     const { handleSubmit, reset, watch, setError, trigger } = methods;
 
     const isNew = selectedRoute?.mode === 'new';
-    /** The other routes' ids (the new route's own placeholder, still without one, left out) */
+    /** The other routes' ids (a new route isn't in the list, so that's all of them) */
     const otherRouteIds = routes.filter((r, i) => i !== selectedRoute?.routeIndex && r.id.value).map(r => r.id.value);
     /** A new route's suggested id (the project's pattern), its placeholder and its id if left empty */
     const suggestedId = isNew ? suggestId(otherRouteIds, ID_FALLBACK_PREFIX.route) : '';
@@ -119,21 +120,17 @@ export default function RouteContentDetail() {
     const stopsChanged = JSON.stringify(editingRoute?.stopIds ?? []) !== JSON.stringify(originalStopIds);
     const isDirty = methods.formState.isDirty || stopsChanged;
 
-    /** Close and drop the changes: remove an unsaved new route, restore an edited one as it was opened */
+    /** Close and drop the changes: a new route's draft goes (cancelEditingRoute), an edited one is restored as it was opened */
     const discard = () => {
-        if (selectedRoute?.routeIndex !== undefined) {
-            if (selectedRoute.mode === 'new') {
-                dispatch(RouteActions.removeRoute(selectedRoute.routeIndex));
-            } else {
-                const r = selectedRoute;
-                dispatch(RouteActions.updateRoute({
-                    index: r.routeIndex!,
-                    route: {
-                        id: r.id, name: r.name, routeType: r.routeType, color: r.color,
-                        stopIds: r.stopIds, path: r.path, variants: r.variants, edit: false, isNew: false,
-                    },
-                }));
-            }
+        if (selectedRoute?.mode === 'edit' && selectedRoute.routeIndex !== undefined) {
+            const r = selectedRoute;
+            dispatch(RouteActions.updateRoute({
+                index: r.routeIndex!,
+                route: {
+                    id: r.id, name: r.name, routeType: r.routeType, color: r.color,
+                    stopIds: r.stopIds, path: r.path, variants: r.variants, edit: false, isNew: false,
+                },
+            }));
         }
         dispatch(RouteActions.cancelEditingRoute());
         dispatch(closeRouteDetail());
@@ -159,11 +156,15 @@ export default function RouteContentDetail() {
     // Segments of the changed stop sequence that couldn't be routed (straight lines until retried)
     const shapeStatus = useSyncExternalStore(routeShapeStatus.subscribe, routeShapeStatus.get);
 
-    /** A route needs at least two stops: save is disabled until then (the stop sequence says why) */
-    const tooFewStops = !!editingRoute && editingRoute.stopIds.filter(id => !!id).length < MIN_ROUTE_STOPS;
+    /** Required: a name, a type and at least two stops (save is off until then; the hint lists what's missing) */
+    const missing = routeMissing({
+        name: watchedName,
+        routeType: watch('route_type'),
+        stopCount: editingRoute?.stopIds.filter(id => !!id).length ?? 0,
+    });
 
     const onSubmit = async (data: RouteFormData) => {
-        if (!editingRoute || tooFewStops) return;
+        if (!editingRoute || missing.length > 0) return;
         setSaveError(null);
         // A new route left without an id gets the suggested one (GTFS needs one)
         const routeId = isNew ? (data.route_id.trim() || suggestedId) : data.route_id;
@@ -203,8 +204,8 @@ export default function RouteContentDetail() {
                     edit: false,
                     isNew: false
                 };
-                // The new route's placeholder becomes the saved route
-                dispatch(RouteActions.updateRoute({ index: selectedRoute.routeIndex!, route: savedRoute }));
+                // Saved: the new route joins the list, its draft is gone
+                dispatch(RouteActions.saveDraftRoute(savedRoute));
             } else {
                 await routesApi.update(data.route_id, apiData);
 
@@ -248,7 +249,8 @@ export default function RouteContentDetail() {
                             <CancelSaveButton
                                 onCancel={requestClose}
                                 onSave={handleSubmit(onSubmit)}
-                                disabled={tooFewStops || idTaken}
+                                disabled={missing.length > 0 || idTaken}
+                                hint={saveHint(missing)}
                                 onBlockedSave={() => { setSaveAttempted(true); void trigger(); }}
                                 onDelete={selectedRoute?.mode === 'edit' ? deletion.open : undefined}
                                 deleteLabel={`delete ${routeLabel}`}

@@ -5,6 +5,7 @@ import { StopActions, AppActions } from "../../store/actions";
 import StopMarker from "../atoms/StopMarker";
 import { stopHighlight } from "../../services/stopHighlight";
 import { stopDrag } from "../../services/mapLabels";
+import type { Stop } from "../../types";
 
 export type StopDisplayProps = {
     onClick?: (index: number) => void;
@@ -34,7 +35,23 @@ export default function StopDisplay({ onClick }: StopDisplayProps) {
         stopDrag.set(null);
     };
 
+    // A new stop being placed: the panel's draft (not in the list until it's saved), draggable
+    const draft: Stop | null = isStopDetailOpen && selectedStop?.mode === 'new'
+        && typeof selectedStop.lat === 'number' && typeof selectedStop.lng === 'number'
+        ? { id: { value: selectedStop.id?.value ?? '' }, name: { value: '' }, lat: selectedStop.lat, lng: selectedStop.lng, isNew: true }
+        : null;
+
     return <>
+        {draft && (
+            <StopMarker
+                key="draft"
+                stop={draft}
+                isSelected
+                isDraggable
+                isPlacing={placing}
+                onDragEnd={(lat, lng) => dispatch(AppActions.updateStopCoordinates({ lat, lng }))}
+            />
+        )}
         {stops.map((stop, index) => (
             <StopMarker
                 key={index}

@@ -97,12 +97,17 @@ describe('cancelling a new unsaved item', () => {
 
     it('route: the unfinished route is removed and the panel closed', () => {
         let app = appSlice.reducer(app0, openRouteDetail({ mode: 'new' }));
-        let routes: RouteState = { data: [route('R1', ['s1', 's2']), route('R2', ['s1'], { edit: true, isNew: true })], currentRoute: null };
+        let routes: RouteState = { data: [route('R1', ['s1', 's2'])], currentRoute: null };
+        routes = routeSlice.reducer(routes, routeSlice.actions.createRoute('#000'));
+        routes = routeSlice.reducer(routes, routeSlice.actions.addStopToRoute('s1'));
+        // The new route is a draft: the list (and its count) never had it
+        expect(routes.data.map(r => r.id.value)).toEqual(['R1']);
 
         routes = routeSlice.reducer(routes, routeSlice.actions.cancelEditingRoute());
         app = appSlice.reducer(app, closeRouteDetail());
 
         expectAllClosed(app);
+        expect(routes.draft).toBeNull();
         expect(routes.data.map(r => r.id.value)).toEqual(['R1']);
     });
 });

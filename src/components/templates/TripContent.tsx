@@ -6,7 +6,7 @@ import ButtonAction from "../atoms/ButtonAction";
 import TripCard from "../molecules/TripCard";
 import { useUnsavedChanges } from "../../hooks/unsavedChanges";
 import ScrollArea from "../molecules/ScrollArea";
-import { isSaved, savedDisplayOrder } from "../../services/savedItems";
+import { indexesSortedById } from "../../services/naturalSort";
 
 export default function TripContent() {
     const trips = useSelector((state: RootState) => state.tripState.data);
@@ -14,8 +14,8 @@ export default function TripContent() {
     const selectedTripDetail = useSelector((state: RootState) => state.appState.selectedTrip);
     const dispatch = useDispatch();
     const { guard } = useUnsavedChanges();
-    // Saved trips only, sorted by id (a new trip being created shows in its panel, not here)
-    const displayOrder = useMemo(() => savedDisplayOrder(trips, isSaved.trip), [trips]);
+    // Sorted by id (the lists hold saved items only: a new one is in its panel until saved)
+    const displayOrder = useMemo(() => indexesSortedById(trips, item => item.id.value), [trips]);
 
     // The highlighted row is the trip whose panel is open
     const selectedTrip = isTripDetailOpen && selectedTripDetail?.mode === 'edit'

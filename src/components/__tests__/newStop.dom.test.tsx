@@ -5,7 +5,8 @@
  * disabled; every map click (useMoveOpenStop, what the map calls in placing
  * mode) moves it; typed coordinates move it too and are checked; a stop a few
  * metres from another gets a soft warning; saving with an empty id uses the
- * suggestion; cancelling removes the unsaved marker.
+ * suggestion; cancelling removes the unsaved marker. The new stop is only the
+ * panel's draft (its marker is drawn from it): the stop list gets it on save.
  */
 
 import '../../test/dom';
@@ -45,6 +46,9 @@ function Editor({ onMapClick }: { onMapClick: (click: (point: Point) => void) =>
 const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
 const save = () => screen.getByRole('button', { name: 'save' }) as HTMLButtonElement;
 const stops = () => store.getState().stopState.data;
+/** The new stop's draft: the open panel's stop */
+const draft = () => store.getState().appState.selectedStop;
+const hint = () => screen.queryByText(/^to save:/)?.textContent ?? null;
 
 async function openNewStop() {
     const user = userEvent.setup();
@@ -74,6 +78,7 @@ describe('a new stop', () => {
         expect(field('stop lon').value).toBe('');
         expect(screen.getByText('click on the map to place the stop')).toBeTruthy();
         expect(save().getAttribute('aria-disabled')).toBe('true');
+        expect(hint()).toBe('to save: stop name, location');
         // Null coordinates: no zoom-to, no marker or label yet
         expect(screen.queryByRole('button', { name: 'zoom to stop' })).toBeNull();
         expect(stops()).toHaveLength(3);
@@ -83,36 +88,42 @@ describe('a new stop', () => {
     it('the first and the second map click both move it', async () => {
         await openNewStop();
         act(() => clickMap({ lat: 13.72, lng: 100.52 }));
-        expect(stops()).toHaveLength(4);
-        expect(stops()[3]).toMatchObject({ id: { value: 'station_036' }, lat: 13.72, lng: 100.52 });
+        // Placed: the draft moves, the stop list is untouched
+        expect(stops()).toHaveLength(3);
+        expect(draft()).toMatchObject({ id: { value: 'station_036' }, lat: 13.72, lng: 100.52 });
         expect(field('stop lat').value).toBe('13.720000');
         expect(field('stop lon').value).toBe('100.520000');
-        expect(save().hasAttribute('aria-disabled')).toBe(false);
+        // Only the name is missing now
+        expect(hint()).toBe('to save: stop name');
+        expect(save().getAttribute('aria-disabled')).toBe('true');
         expect(screen.getByText('click on the map or drag the marker to move the stop')).toBeTruthy();
         expect(screen.getByRole('button', { name: 'zoom to stop' })).toBeTruthy();
 
         act(() => clickMap({ lat: 13.73, lng: 100.525 }));
-        // Moved, not added again; still placing
-        expect(stops()).toHaveLength(4);
-        expect(stops()[3]).toMatchObject({ lat: 13.73, lng: 100.525 });
+        // Moved; still placing, still not in the list
+        expect(stops()).toHaveLength(3);
+        expect(draft()).toMatchObject({ lat: 13.73, lng: 100.525 });
         expect(field('stop lat').value).toBe('13.730000');
         expect(store.getState().appState.mode).toBe('mark');
     });
 
     it('typed coordinates out of range block saving with an inline error; valid ones place it', async () => {
         const user = await openNewStop();
+        await user.type(field('stop name'), 'Ratchathewi');
         await user.type(field('stop lat'), '95');
         await user.type(field('stop lon'), '100.5');
         expect(screen.getByText('lat must be between -90 and 90')).toBeTruthy();
         expect(save().getAttribute('aria-disabled')).toBe('true');
-        expect(stops()).toHaveLength(3);
+        expect(hint()).toBe('to save: location');
 
         await user.clear(field('stop lat'));
         await user.type(field('stop lat'), '13.71');
         expect(screen.queryByText('lat must be between -90 and 90')).toBeNull();
         expect(save().hasAttribute('aria-disabled')).toBe(false);
+        expect(hint()).toBeNull();
         // The marker is where the fields say
-        expect(stops()[3]).toMatchObject({ lat: 13.71, lng: 100.5 });
+        expect(draft()).toMatchObject({ lat: 13.71, lng: 100.5 });
+        expect(stops()).toHaveLength(3);
 
         await user.clear(field('stop lon'));
         await user.type(field('stop lon'), '-181');
@@ -121,7 +132,8 @@ describe('a new stop', () => {
     });
 
     it('warns (but allows saving) when it is within 10 m of another stop', async () => {
-        await openNewStop();
+        const user = await openNewStop();
+        await user.type(field('stop name'), 'Siam 2');
         act(() => clickMap({ lat: 13.75003, lng: 100.54 }));
         expect(screen.getByRole('status').textContent).toMatch(/^close to station_035 \(\d m\)$/);
         expect(save().hasAttribute('aria-disabled')).toBe(false);
@@ -138,6 +150,8 @@ describe('a new stop', () => {
         await user.click(save());
 
         expect(create).toHaveBeenCalledWith(expect.objectContaining({ stop_id: 'station_036', stop_name: 'Ratchathewi', stop_lat: 13.72, stop_lon: 100.52 }));
+        // Saved: exactly one stop joins the list
+        expect(stops()).toHaveLength(4);
         expect(stops()[3]).toMatchObject({ id: { value: 'station_036' }, name: { value: 'Ratchathewi' } });
         expect(store.getState().appState.isStopDetailOpen).toBe(false);
         expect(store.getState().appState.mode).toBe('view');
@@ -164,7 +178,7 @@ describe('a new stop', () => {
     it('cancelling removes the unsaved marker', async () => {
         const user = await openNewStop();
         act(() => clickMap({ lat: 13.72, lng: 100.52 }));
-        expect(stops()).toHaveLength(4);
+        expect(stops()).toHaveLength(3);
         await user.click(screen.getByRole('button', { name: 'Close stop panel' }));
         // Placed is a change: confirm discarding it
         await user.click(await screen.findByRole('button', { name: 'discard' }));

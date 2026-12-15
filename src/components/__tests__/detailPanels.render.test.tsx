@@ -139,8 +139,9 @@ describe('route panel', () => {
         expect(save.getAttribute('aria-disabled')).toBe('true');
         await user.click(save);
         expect(hint().className).toContain('text-danger-ink');
-        // Nothing was saved: the new route still has no id
-        expect(store.getState().routeState.data.filter(r => r.id.value === '')).toHaveLength(1);
+        // Nothing was saved: the new route is still a draft, not in the list
+        expect(store.getState().routeState.draft).not.toBeNull();
+        expect(store.getState().routeState.data.map(r => r.id.value)).toEqual(['R1']);
         expect(app().isRouteDetailOpen).toBe(true);
 
         await user.click(screen.getByRole('button', { name: 'Close route panel' }));

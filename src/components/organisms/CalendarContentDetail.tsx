@@ -7,6 +7,7 @@ import type { Calendar, BooleanDays, ExceptionDate, ADate } from "../../types";
 import SelectDate from "../atoms/SelectDate";
 import { days } from "../../data";
 import CancelSaveButton from "../molecules/CancelSaveButton";
+import { calendarMissing, saveHint } from "../../services/saveRequirements";
 import { CalendarActions } from "../../store/actions";
 import FormInput from "../molecules/FormInput";
 import ExceptionSection from "../molecules/ExceptionSection";
@@ -63,9 +64,8 @@ export default function CalendarContentDetail() {
         }
     });
 
-    const { handleSubmit, reset, watch, setValue, setError } = methods;
-    // Service IDs in use (the new calendar's placeholder has none yet), and the one this calendar
-    // had before editing (null for a new calendar)
+    const { handleSubmit, reset, watch, setValue, setError, trigger } = methods;
+    // Service IDs in use, and the one this calendar had before editing (null for a new calendar)
     const knownServiceIds = calendars.map(c => c.id.value).filter(id => id !== '');
     const originalServiceId = selectedCalendar?.mode === 'edit' ? selectedCalendar.id.value : null;
     const isNew = selectedCalendar?.mode === 'new';
@@ -115,11 +115,19 @@ export default function CalendarContentDetail() {
         }
     }, [selectedCalendar, reset]);
 
-    /** Close and drop the changes (an unsaved new calendar's placeholder is removed) */
+    /**
+     * Required: start and end dates (end not before start), and a day it runs: an operating
+     * weekday or an added exception date. Save is off until then; the hint lists what's missing
+     */
+    const missing = calendarMissing({
+        startDate: watch('start_date'),
+        endDate: watch('end_date'),
+        days: [watch('sunday'), watch('monday'), watch('tuesday'), watch('wednesday'), watch('thursday'), watch('friday'), watch('saturday')],
+        exceptions: exceptions.map(e => ({ date: typeof e.date.value === 'string' ? e.date.value : null, type: e.type.value })),
+    });
+
+    /** Close and drop the changes (a new calendar was never added to the list) */
     const discard = () => {
-        if (selectedCalendar?.mode === 'new') {
-            dispatch(CalendarActions.removeLastCalendar());
-        }
         dispatch(closeCalendarDetail());
     }
 
@@ -251,9 +259,8 @@ export default function CalendarContentDetail() {
             if (selectedCalendar?.mode === 'edit' && selectedCalendar.calendarIndex !== undefined) {
                 dispatch(CalendarActions.updateCalendar({ index: selectedCalendar.calendarIndex, calendar }));
             } else {
-                // In new mode, the placeholder calendar added last becomes the saved one
-                const lastIndex = calendars.length - 1;
-                if (lastIndex >= 0) dispatch(CalendarActions.updateCalendar({ index: lastIndex, calendar }));
+                // Saved: the new calendar joins the list
+                dispatch(CalendarActions.addCalendar(calendar));
             }
 
             dispatch(closeCalendarDetail());
@@ -279,7 +286,10 @@ export default function CalendarContentDetail() {
                         <CancelSaveButton
                             onCancel={requestClose}
                             onSave={handleSubmit(onSubmit)}
-                            disabled={serviceIdTaken}
+                            disabled={missing.length > 0 || serviceIdTaken}
+                            hint={saveHint(missing)}
+                            // A blocked save shows the missing dates as field errors
+                            onBlockedSave={() => { void trigger(); }}
                             onDelete={originalServiceId !== null ? deletion.open : undefined}
                             deleteLabel={`delete ${calendarLabel}`}
                         />
@@ -372,7 +382,10 @@ export default function CalendarContentDetail() {
                                 <Controller
                                     name="end_date"
                                     control={methods.control}
-                                    rules={{ required: true }}
+                                    rules={{
+                                        required: true,
+                                        validate: (end: string, values) => !end || !values.start_date || end >= values.start_date || 'end date must be on or after start date',
+                                    }}
                                     render={({ field, fieldState: { error } }) => (
                                         <SelectDate
                                             label="end date"

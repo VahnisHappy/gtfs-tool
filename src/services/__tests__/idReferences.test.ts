@@ -53,20 +53,25 @@ describe('deleting a stop from the middle of the list', () => {
 });
 
 describe('a new stop in a route before it is saved', () => {
-    it('create → add to a route → save → reload → the route is correct', () => {
+    it('create → save the stop → add to a new route (a draft) → save → reload → the route is correct', () => {
         let stops: StopState = { data: ['stop_001', 'stop_002'].map(stop), selectedIndex: null };
         let routes: RouteState = { data: [], currentRoute: null };
 
-        // Create: the stop gets a free stop_id at once
+        // Create: the stop gets a free stop_id at once; it joins the list once saved
         const newId = suggestStopId(stops.data.map(s => s.id.value));
         expect(newId).toBe('stop_003');
-        stops = stopSlice.reducer(stops, stopSlice.actions.addStop(createStop({ lat: 60.5, lng: 24.5 }, newId)));
-        expect(stops.data[2].isNew).toBe(true);
+        stops = stopSlice.reducer(stops, stopSlice.actions.addStop({ ...createStop({ lat: 60.5, lng: 24.5 }, newId), isNew: false }));
 
-        // Add it to a new route, between two saved stops, before saving it
+        // Add it to a new route, between two saved stops: the route is a draft, not in the list
         routes = routeSlice.reducer(routes, routeSlice.actions.createRoute('#00a8e8'));
         for (const id of ['stop_001', newId, 'stop_002']) routes = routeSlice.reducer(routes, routeSlice.actions.addStopToRoute(id));
-        expect(routes.data[0].stopIds).toEqual(['stop_001', 'stop_003', 'stop_002']);
+        expect(routes.data).toEqual([]);
+        expect(routes.draft?.stopIds).toEqual(['stop_001', 'stop_003', 'stop_002']);
+
+        // Saved: the route joins the list, its draft is gone
+        routes = routeSlice.reducer(routes, routeSlice.actions.saveDraftRoute({ ...routes.draft!, id: { value: 'R9' } }));
+        expect(routes.draft).toBeNull();
+        expect(routes.data.map(r => r.id.value)).toEqual(['R9']);
 
         // Save: the route row (route_stop_ids) and the stop row, in either order
         const db = {
@@ -97,7 +102,7 @@ describe('a new stop in a route before it is saved', () => {
         let routes: RouteState = { data: [], currentRoute: null };
         routes = routeSlice.reducer(routes, routeSlice.actions.createRoute('#000'));
         routes = routeSlice.reducer(routes, routeSlice.actions.addStopToRoute(''));
-        expect(routes.data[0].stopIds).toEqual([]);
+        expect(routes.draft?.stopIds).toEqual([]);
     });
 });
 

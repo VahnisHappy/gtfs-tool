@@ -6,7 +6,7 @@ import ButtonAction from "../atoms/ButtonAction"
 import { useMemo, useRef } from "react"
 import RouteCard from "../molecules/RouteCard"
 import ScrollArea from "../molecules/ScrollArea"
-import { isSaved, savedDisplayOrder } from "../../services/savedItems"
+import { indexesSortedById } from "../../services/naturalSort";
 import { useUnsavedChanges } from "../../hooks/unsavedChanges"
 
 export default function RouteContent() {
@@ -17,8 +17,8 @@ export default function RouteContent() {
     // The selected route is the one whose panel is open
     const selectedRouteIndex = isRouteDetailOpen ? selectedRoute?.routeIndex ?? null : null;
     const routeListRef = useRef<HTMLDivElement>(null);
-    // Saved routes only, sorted by id (a new route being created shows in its panel, not here)
-    const displayOrder = useMemo(() => savedDisplayOrder(routes, isSaved.route), [routes]);
+    // Sorted by id (the lists hold saved items only: a new one is in its panel until saved)
+    const displayOrder = useMemo(() => indexesSortedById(routes, item => item.id.value), [routes]);
 
     const { guard } = useUnsavedChanges()
 
@@ -27,14 +27,9 @@ export default function RouteContent() {
         const colors = ['#bf0603'];
         const initialColor = colors[Math.floor(Math.random() * colors.length)];
 
+        // A draft, apart from the list until it's saved
         dispatch(RouteActions.createRoute(initialColor));
-        // New route is added at the end, so its index is current routes.length
-        dispatch(
-            openRouteDetail({
-                mode: 'new',
-                routeIndex: routes.length
-            })
-        );
+        dispatch(openRouteDetail({ mode: 'new' }));
     })
 
     /**

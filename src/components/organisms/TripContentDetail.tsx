@@ -5,6 +5,7 @@ import tripSlice from "../../store/slices/tripSlice";
 import { useEffect, useRef, useState } from "react";
 import FormSelectInput from "../molecules/FormSelectInput";
 import CancelSaveButton from "../molecules/CancelSaveButton";
+import { saveHint, tripMissing } from "../../services/saveRequirements";
 import TripStopSequence from "../molecules/TripStopSequence";
 import TripOptional from "../molecules/TripOptional";
 import { useForm, FormProvider } from "react-hook-form";
@@ -82,7 +83,7 @@ export default function TripContentDetail() {
     // Field errors show as soon as a value is invalid (typing or leaving the field), not only on save
     const methods = useForm<TripFormData>({ mode: 'all', defaultValues: EMPTY_TRIP_FORM });
 
-    const { handleSubmit, watch, setValue, reset } = methods;
+    const { handleSubmit, watch, setValue, reset, trigger } = methods;
 
     /** The other trips' ids */
     const otherTripIds = trips.filter((_, i) => i !== selectedTrip?.tripIndex).map(t => t.id.value).filter(Boolean);
@@ -97,6 +98,8 @@ export default function TripContentDetail() {
 
     // Watch form values
     const routeId = watch('routeId');
+    /** Required: route, calendar, and arrival and departure times at the first and last stop (the hint lists what's missing) */
+    const missing = tripMissing({ routeId, serviceId: watch('serviceId'), stopSequence: watch('stopSequence') ?? [] });
 
     // Auto-populate stop sequence when route is selected (only for new trips, not edit mode)
     useEffect(() => {
@@ -288,7 +291,10 @@ export default function TripContentDetail() {
                     <CancelSaveButton
                         onCancel={requestClose}
                         onSave={handleSubmit(onSubmit)}
-                        disabled={idTaken}
+                        disabled={missing.length > 0 || idTaken}
+                        hint={saveHint(missing)}
+                        // A blocked save shows the missing route and calendar as field errors
+                        onBlockedSave={() => { void trigger(); }}
                         onDelete={isEditMode ? deletion.open : undefined}
                         deleteLabel={`delete ${tripLabel}`}
                     />
@@ -321,7 +327,8 @@ export default function TripContentDetail() {
                             <FormInput name="tripId" label="trip id" placeholder={suggestedId}
                                 rules={{ validate: (v: string) => !v?.trim() || !otherTripIds.includes(v.trim()) || duplicateIdMessage('trip', v.trim()) }} />
                         )}
-                        <FormInput name="tripName" label="trip name" placeholder="trip name" rules={{ required: true }} />
+                        {/* Not a GTFS field (not saved): optional */}
+                        <FormInput name="tripName" label="trip name" placeholder="trip name" />
                     </div>
 
         

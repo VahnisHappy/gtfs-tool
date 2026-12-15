@@ -6,7 +6,18 @@ import { createRoute as createRouteFactory } from "../../factory";
 
 const initialState: RouteState = {
     data: [],
-    currentRoute: null
+    currentRoute: null,
+    draft: null
+}
+
+/** The route open for editing: the unsaved new route, or a saved route marked `edit` */
+function edited(state: RouteState): Route | undefined {
+    return state.draft ?? state.data.find(r => r.edit);
+}
+
+/** The route open for editing (the new route's draft or a saved route), or null */
+export function selectEditedRoute(state: { routeState: RouteState }): Route | null {
+    return state.routeState.draft ?? state.routeState.data.find(r => r.edit) ?? null;
 }
 
 const routeSlice = createSlice({
@@ -19,17 +30,19 @@ const routeSlice = createSlice({
         createRoute: (state, { payload }: PayloadAction<string>) => {
             // Close any existing route being edited
             state.data = state.data.map(r => ({ ...r, edit: false }));
-            // Create new route with edit mode
+            // The new route is a draft: it joins the list (data) only once it's saved
             const newRoute: Route = {
                 ...createRouteFactory(payload),
                 edit: true,
                 isNew: true
             };
-            state.data = [...state.data, newRoute];
+            state.draft = newRoute;
             state.currentRoute = newRoute;
         },
         startEditingRoute: (state, { payload }: PayloadAction<RouteIndex>) => {
-            // Close any existing route being edited and set the selected route to edit mode
+            // Close any existing route being edited (dropping a new route's draft) and set the
+            // selected route to edit mode
+            state.draft = null;
             state.data = state.data.map((r, index) => ({
                 ...r,
                 edit: index === payload,
@@ -39,31 +52,31 @@ const routeSlice = createSlice({
         },
         /** Append a stop (by stop_id) to the route being edited, once */
         addStopToRoute: (state, { payload }: PayloadAction<string>) => {
-            const route = state.data.find(r => r.edit);
+            const route = edited(state);
             if (!route || !payload) return;
             if (route.stopIds.includes(payload)) return;
             route.stopIds = [...route.stopIds, payload];
         },
         updateRouteId: (state, { payload }: PayloadAction<string>) => {
-            const route = state.data.find(r => r.edit);
+            const route = edited(state);
             if (route) {
                 route.id = { value: payload, error: payload.trim() === '' };
             }
         },
         updateRouteName: (state, { payload }: PayloadAction<string>) => {
-            const route = state.data.find(r => r.edit);
+            const route = edited(state);
             if (route) {
                 route.name = { value: payload, error: payload.trim() === '' };
             }
         },
         setRouteColor: (state, { payload }: PayloadAction<string>) => {
-            const route = state.data.find(r => r.edit);
+            const route = edited(state);
             if (route) {
                 route.color = payload;
             }
         },
         finishEditingRoute: (state) => {
-            const route = state.data.find(r => r.edit);
+            const route = edited(state);
             if (route) {
                 // Validate before finishing
                 if (route.name.value.trim() === '' || route.id.value.trim() === '') {
@@ -76,26 +89,27 @@ const routeSlice = createSlice({
             state.currentRoute = null;
         },
         cancelEditingRoute: (state) => {
-            const editingRoute = state.data.find(r => r.edit);
-            if (editingRoute?.isNew) {
-                // Remove the route if it was newly created and never finished
-                state.data = state.data.filter(r => !r.edit);
-            } else {
-                // Just close edit mode for existing routes
-                state.data = state.data.map(r => ({ ...r, edit: false }));
-            }
+            // A new route's draft is dropped (the list never had it); a saved route leaves edit mode
+            state.draft = null;
+            state.data = state.data.map(r => ({ ...r, edit: false }));
+            state.currentRoute = null;
+        },
+        /** The new route was saved: it joins the list, its draft is gone */
+        saveDraftRoute: (state, { payload }: PayloadAction<Route>) => {
+            state.data = [...state.data.map(r => ({ ...r, edit: false })), { ...payload, edit: false, isNew: false }];
+            state.draft = null;
             state.currentRoute = null;
         },
         removeRoute: (state, { payload }: PayloadAction<RouteIndex>) => {
             state.data = state.data.filter((_, i) => i !== payload);
         },
         setPath: (state, { payload }: PayloadAction<Point[]>) => {
-            const route = state.data.find(r => r.edit);
+            const route = edited(state);
             if (!route) return;
             route.path = payload;
         },
         updateRouteType: (state, { payload }: PayloadAction<number>) => {
-            const route = state.data.find(r => r.edit);
+            const route = edited(state);
             if (route) {
                 route.routeType = payload;
             }
@@ -115,18 +129,18 @@ const routeSlice = createSlice({
         },
         /** Remove a stop (by stop_id) from the route being edited */
         removeStopFromRoute: (state, { payload }: PayloadAction<string>) => {
-            const route = state.data.find(r => r.edit);
+            const route = edited(state);
             if (!route) return;
             route.stopIds = route.stopIds.filter(id => id !== payload);
         },
         /** Remove the entry at this position of the edited route's own stop sequence */
         removeStopFromRouteByArrayIndex: (state, { payload }: PayloadAction<number>) => {
-            const route = state.data.find(r => r.edit);
+            const route = edited(state);
             if (!route) return;
             route.stopIds = route.stopIds.filter((_, idx) => idx !== payload);
         },
         reorderStopsInRoute: (state, { payload }: PayloadAction<{ fromIndex: number, toIndex: number }>) => {
-            const route = state.data.find(r => r.edit);
+            const route = edited(state);
             if (!route) return;
             const stops = [...route.stopIds];
             const [removed] = stops.splice(payload.fromIndex, 1);
@@ -143,6 +157,7 @@ const routeSlice = createSlice({
                 .map(r => (r.stopIds.includes(payload.stopId)
                     ? { ...r, stopIds: r.stopIds.filter(id => id !== payload.stopId) }
                     : r));
+            if (state.draft) state.draft.stopIds = state.draft.stopIds.filter(id => id !== payload.stopId);
         },
         /** A new stop was saved under another id than the one it was created with */
         renameStopInRoutes: (state, { payload }: PayloadAction<{ from: string, to: string }>) => {

@@ -7,6 +7,7 @@ import { MapActions, RouteActions, StopActions } from '../../store/actions';
 import { detailTitle } from '../../services/panelTitle';
 import StopOptional from '../molecules/StopOptional';
 import CancelSaveButton from '../molecules/CancelSaveButton';
+import { saveHint, stopMissing } from '../../services/saveRequirements';
 import { errorReason, routesApi, stopsApi } from '../../services/api';
 import { reshapeRoutesForMovedStop } from '../../services/routeShape';
 import RouteShapeWarning from '../molecules/RouteShapeWarning';
@@ -197,11 +198,14 @@ export default function StopContentDetail() {
   const watchedLat = watch('stop_lat');
   const watchedLon = watch('stop_lon');
   const position = validPosition(watchedLat, watchedLon);
-  /** The other stops' ids (a new stop's own placed marker isn't a clash) */
+  /** The other stops' ids (a new stop isn't in the list, so that's all of them) */
   const otherStopIds = stops.filter((_, i) => i !== selectedStop?.stopIndex).map(s => s.id.value);
   const typedId = (watch('stop_id') ?? '').trim();
   /** A typed id another stop has: shown under the field, and save is off */
   const idTaken = selectedStop?.mode === 'new' && typedId !== '' && otherStopIds.includes(typedId);
+
+  /** Required: a name and a valid position (the id may stay empty: the suggestion is used) */
+  const missing = stopMissing({ name: watchedName, lat: watchedLat, lon: watchedLon });
 
   /** A new stop placed within a few metres of another one: probably a duplicate, but allowed */
   const closeTo = selectedStop?.mode === 'new' && position ? nearbyStop(position, stops, selectedStop.stopIndex) : null;
@@ -235,7 +239,6 @@ export default function StopContentDetail() {
 
       if (selectedStop?.mode === 'new') {
         // Also on the server (a stop that failed to load): said under the id field
-        const placeholderIndex = selectedStop.stopIndex;
         if (await idInUse(stopId, otherStopIds, stopsApi.getById)) {
           setError('stop_id', { type: 'taken', message: duplicateIdMessage('stop', stopId) }, { shouldFocus: true });
           return;
@@ -250,14 +253,8 @@ export default function StopContentDetail() {
           ...(data.stop_code && { code: { value: data.stop_code, error: undefined } }),
           ...(data.stop_desc && { description: { value: data.stop_desc, error: undefined } }),
         };
-        // Replace the placeholder placed on the map; without one (coordinates typed in), add the stop
-        if (placeholderIndex !== undefined && stops[placeholderIndex]) {
-          dispatch(StopActions.updateStop({ index: placeholderIndex, stop: savedStop }));
-        } else {
-          dispatch(StopActions.addStop(savedStop));
-        }
-        // Routes that already use the new stop keep it if it was saved under another ID
-        dispatch(RouteActions.renameStopInRoutes({ from: selectedStop.id?.value ?? '', to: stopId }));
+        // Saved: the new stop joins the list (until now it was only the panel's draft)
+        dispatch(StopActions.addStop(savedStop));
       } else {
         await stopsApi.update(data.stop_id, cleanData);
 
@@ -297,12 +294,9 @@ export default function StopContentDetail() {
     }
   };
 
-  /** Close and drop the changes: remove an unsaved new stop, put a dragged stop back */
+  /** Close and drop the changes: a new stop's draft goes with the panel, a dragged stop is put back */
   const discard = () => {
-    if (selectedStop?.mode === 'new' && selectedStop.stopIndex !== undefined) {
-      dispatch(StopActions.removeStopByIndex(selectedStop.stopIndex));
-      if (selectedStop.id?.value) dispatch(RouteActions.stopDeleted({ stopId: selectedStop.id.value, deletedRouteIds: [] }));
-    } else if (selectedStop?.mode === 'edit' && original.current && stops[original.current.index]) {
+    if (selectedStop?.mode === 'edit' && original.current && stops[original.current.index]) {
       dispatch(StopActions.setCoordinates(original.current));
     }
     dispatch(StopActions.selectStop(null));
@@ -362,8 +356,9 @@ export default function StopContentDetail() {
           <CancelSaveButton
             onCancel={requestClose}
             onSave={handleSubmit(onSubmit)}
-            // Not until the stop has a valid position
-            disabled={reshaping || !position || idTaken}
+            // Not until the required fields are complete (the hint lists what's missing)
+            disabled={reshaping || missing.length > 0 || idTaken}
+            hint={saveHint(missing)}
             // A blocked save shows what's missing (e.g. "place the stop on the map") as field errors
             onBlockedSave={() => { void trigger(); }}
             onDelete={selectedStop?.mode === 'edit' ? deletion.open : undefined}

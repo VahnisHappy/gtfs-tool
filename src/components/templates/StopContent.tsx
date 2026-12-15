@@ -7,7 +7,7 @@ import ButtonAction from "../atoms/ButtonAction";
 import StopCard from "../molecules/StopCard";
 import ScrollArea from "../molecules/ScrollArea";
 import PlanStationsLink from "../molecules/PlanStationsLink";
-import { isSaved, savedDisplayOrder } from "../../services/savedItems";
+import { indexesSortedById } from "../../services/naturalSort";
 import { useStartNewStop } from "../../hooks/useStartNewStop";
 import { useUnsavedChanges } from "../../hooks/unsavedChanges";
 
@@ -18,8 +18,8 @@ export default function StopContent() {
     const isStopDetailOpen = useSelector((state: RootState) => state.appState.isStopDetailOpen);
     const dispatch = useDispatch();
     const stopListRef = useRef<HTMLDivElement>(null);
-    // Saved stops only, sorted by id (a new stop being created shows in its panel, not here)
-    const displayOrder = useMemo(() => savedDisplayOrder(stops, isSaved.stop), [stops]);
+    // Sorted by id (the lists hold saved items only: a new one is in its panel until saved)
+    const displayOrder = useMemo(() => indexesSortedById(stops, item => item.id.value), [stops]);
 
     const { guard } = useUnsavedChanges();
 

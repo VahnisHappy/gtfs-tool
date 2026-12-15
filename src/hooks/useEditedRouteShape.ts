@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
 import type { RootState } from '../store';
 import { RouteActions } from '../store/actions';
+import { selectEditedRoute } from '../store/slices/routeSlice';
 import { planRouteShape, routeStopSegments } from '../services/routeShape';
 import { routeShapeStatus } from '../services/routeShapeStatus';
 
@@ -16,13 +17,13 @@ export function useEditedRouteShape() {
     const store = useStore<RootState>();
     // The sequence only: immer keeps this array when just the path changes, so setting
     // the path doesn't route again
-    const stopIds = useSelector((state: RootState) => state.routeState.data.find(r => r.edit)?.stopIds ?? null);
-    const editIndex = useSelector((state: RootState) => state.routeState.data.findIndex(r => r.edit));
+    const stopIds = useSelector((state: RootState) => selectEditedRoute(state)?.stopIds ?? null);
+    const editing = useSelector((state: RootState) => selectEditedRoute(state) !== null);
     const selectedRoute = useSelector((state: RootState) => state.appState.selectedRoute);
     const retries = useSyncExternalStore(routeShapeStatus.subscribe, () => routeShapeStatus.get().retries);
 
     useEffect(() => {
-        if (editIndex < 0 || !stopIds) {
+        if (!editing || !stopIds) {
             routeShapeStatus.clear();
             return;
         }
@@ -35,7 +36,7 @@ export function useEditedRouteShape() {
         if (plan.kind !== 'route') {
             routeShapeStatus.clear();
             const path = plan.kind === 'keep' ? plan.path : [];
-            if (state.routeState.data[editIndex]?.path !== path) dispatch(RouteActions.setPath(path));
+            if (selectEditedRoute(state)?.path !== path) dispatch(RouteActions.setPath(path));
             return;
         }
         let cancelled = false;
@@ -46,5 +47,5 @@ export function useEditedRouteShape() {
             routeShapeStatus.done(failed);
         });
         return () => { cancelled = true; };
-    }, [stopIds, editIndex, selectedRoute, retries, store, dispatch]);
+    }, [stopIds, editing, selectedRoute, retries, store, dispatch]);
 }

@@ -108,6 +108,8 @@ export default function SelectDate({ label, value, onChange, placeholder = "sele
             calendarDays.push(
                 <button
                     key={day}
+                    // Not a submit: the date picker sits inside the panels' forms
+                    type="button"
                     onClick={() => handleDateSelect(day)}
                     className={`h-8 w-8 rounded text-sm flex items-center justify-center transition-colors ${
                         isSelected

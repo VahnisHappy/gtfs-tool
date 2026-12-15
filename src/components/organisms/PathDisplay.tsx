@@ -1,13 +1,17 @@
 import { useSelector } from "react-redux";
 import type { RootState } from "../../store";
 import { Layer, Source } from "react-map-gl/mapbox";
+import { useMemo } from "react";
 
 export type PathDisplayProps = {
     lineWidth: number
 }
 
 export default function PathDisplay({ lineWidth }: PathDisplayProps) {
-    const routes = useSelector((state: RootState) => state.routeState.data);
+    const saved = useSelector((state: RootState) => state.routeState.data);
+    // A new route being drawn is drawn too (it isn't in the list until it's saved)
+    const draft = useSelector((state: RootState) => state.routeState.draft);
+    const routes = useMemo(() => (draft ? [...saved, draft] : saved), [saved, draft]);
 
     if (!routes || routes.length === 0) {
         return null
