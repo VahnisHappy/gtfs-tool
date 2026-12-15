@@ -112,13 +112,13 @@ describe('a new stop', () => {
         await user.type(field('stop name'), 'Ratchathewi');
         await user.type(field('stop lat'), '95');
         await user.type(field('stop lon'), '100.5');
-        expect(screen.getByText('lat must be between -90 and 90')).toBeTruthy();
+        expect(screen.getByText('latitude must be between -90 and 90')).toBeTruthy();
         expect(save().getAttribute('aria-disabled')).toBe('true');
         expect(hint()).toBe('to save: location');
 
         await user.clear(field('stop lat'));
         await user.type(field('stop lat'), '13.71');
-        expect(screen.queryByText('lat must be between -90 and 90')).toBeNull();
+        expect(screen.queryByText('latitude must be between -90 and 90')).toBeNull();
         expect(save().hasAttribute('aria-disabled')).toBe(false);
         expect(hint()).toBeNull();
         // The marker is where the fields say
@@ -127,7 +127,8 @@ describe('a new stop', () => {
 
         await user.clear(field('stop lon'));
         await user.type(field('stop lon'), '-181');
-        expect(screen.getByText('lon must be between -180 and 180')).toBeTruthy();
+        // Already changed and left once: its error shows as soon as the value is wrong
+        expect(screen.getByText('longitude must be between -180 and 180')).toBeTruthy();
         expect(save().getAttribute('aria-disabled')).toBe('true');
     });
 

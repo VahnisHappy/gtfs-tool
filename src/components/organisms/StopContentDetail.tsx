@@ -359,8 +359,8 @@ export default function StopContentDetail() {
             // Not until the required fields are complete (the hint lists what's missing)
             disabled={reshaping || missing.length > 0 || idTaken}
             hint={saveHint(missing)}
-            // A blocked save shows what's missing (e.g. "place the stop on the map") as field errors
-            onBlockedSave={() => { void trigger(); }}
+            // A blocked save is a save attempt: every field shows its error (nothing is saved)
+            onBlockedSave={handleSubmit(() => undefined)}
             onDelete={selectedStop?.mode === 'edit' ? deletion.open : undefined}
             deleteLabel={`delete ${stopLabel}`}
           />
@@ -374,7 +374,7 @@ export default function StopContentDetail() {
               <FormInput name="stop_id" label="stop id" placeholder="stop id" rules={{ required: true }} readOnly hint={ID_LOCKED_HINT} />
             ) : (
               // Empty, with the suggested id as placeholder: left empty, the stop is saved under it
-              <FormInput name="stop_id" label="stop id" placeholder={suggestedId || 'stop id'}
+              <FormInput name="stop_id" label="stop id" placeholder={suggestedId || 'stop id'} errorWhileTyping
                 rules={{ validate: (v: string) => !v?.trim() || !otherStopIds.includes(v.trim()) || duplicateIdMessage('stop', v.trim()) }} />
             )}
             <FormInput name="stop_name" label="stop name" placeholder="stop name" rules={{ required: true }} />
@@ -389,7 +389,8 @@ export default function StopContentDetail() {
               min={-90}
               max={90}
               nullable
-              rules={{ validate: v => coordinateError(v, 'lat') ?? (v === null ? 'place the stop on the map' : true) }}
+              // Only a typed value out of range is an error; no position yet is the hint below (and "to save")
+              rules={{ validate: v => coordinateError(v, 'lat') ?? true }}
               onValueChange={lat => { void trigger('stop_lat'); moveToTyped(lat, getValues('stop_lon')); }}
             />
             <FormNumberInput
@@ -400,7 +401,7 @@ export default function StopContentDetail() {
               min={-180}
               max={180}
               nullable
-              rules={{ validate: v => coordinateError(v, 'lng') ?? (v === null ? 'place the stop on the map' : true) }}
+              rules={{ validate: v => coordinateError(v, 'lng') ?? true }}
               onValueChange={lng => { void trigger('stop_lon'); moveToTyped(getValues('stop_lat'), lng); }}
             />
           </div>

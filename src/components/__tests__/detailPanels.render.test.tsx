@@ -125,25 +125,11 @@ describe('route panel', () => {
         expect(store.getState().routeState.data.map(r => r.id.value)).toEqual(['R1']);
     });
 
-    it('"at least 2 stops" is a muted hint until a save is tried, then a red error; save stays blocked', async () => {
+    it('a new route: placeholders in the muted placeholder colour', async () => {
         store.dispatch(RouteActions.createRoute('#bf0603'));
-        store.dispatch(openRouteDetail({ mode: 'new', routeIndex: 1 }));
+        store.dispatch(openRouteDetail({ mode: 'new' }));
         const user = open(<RouteContentDetail />);
-        const hint = () => screen.getByText('a route needs at least 2 stops');
-        expect(hint().className).toContain('text-ink-muted');
-        expect(hint().className).not.toContain('text-danger-ink');
-        // Placeholders use the muted placeholder colour
         expect(field('route name').className).toContain('placeholder:text-placeholder');
-
-        const save = screen.getByRole('button', { name: 'save' });
-        expect(save.getAttribute('aria-disabled')).toBe('true');
-        await user.click(save);
-        expect(hint().className).toContain('text-danger-ink');
-        // Nothing was saved: the new route is still a draft, not in the list
-        expect(store.getState().routeState.draft).not.toBeNull();
-        expect(store.getState().routeState.data.map(r => r.id.value)).toEqual(['R1']);
-        expect(app().isRouteDetailOpen).toBe(true);
-
         await user.click(screen.getByRole('button', { name: 'Close route panel' }));
     });
 

@@ -11,9 +11,9 @@ const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.is
 /** The inline error for a typed latitude or longitude; null when it's fine (or not set yet) */
 export function coordinateError(value: number | null | undefined, axis: 'lat' | 'lng'): string | null {
     if (value === null || value === undefined) return null;
-    if (!isNumber(value)) return `${axis === 'lat' ? 'lat' : 'lon'} must be a number`;
+    if (!isNumber(value)) return `${axis === 'lat' ? 'latitude' : 'longitude'} must be a number`;
     const max = RANGE[axis];
-    return Math.abs(value) <= max ? null : `${axis === 'lat' ? 'lat' : 'lon'} must be between -${max} and ${max}`;
+    return Math.abs(value) <= max ? null : `${axis === 'lat' ? 'latitude' : 'longitude'} must be between -${max} and ${max}`;
 }
 
 /** The position from the lat/lon fields: both set and in range, else null (save stays disabled) */

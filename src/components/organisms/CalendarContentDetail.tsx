@@ -64,7 +64,9 @@ export default function CalendarContentDetail() {
         }
     });
 
-    const { handleSubmit, reset, watch, setValue, setError, trigger } = methods;
+    const { handleSubmit, reset, watch, setValue, setError } = methods;
+    /** A save was tried: the date fields show their errors (they have no blur of their own) */
+    const saveTried = methods.formState.submitCount > 0;
     // Service IDs in use, and the one this calendar had before editing (null for a new calendar)
     const knownServiceIds = calendars.map(c => c.id.value).filter(id => id !== '');
     const originalServiceId = selectedCalendar?.mode === 'edit' ? selectedCalendar.id.value : null;
@@ -288,8 +290,8 @@ export default function CalendarContentDetail() {
                             onSave={handleSubmit(onSubmit)}
                             disabled={missing.length > 0 || serviceIdTaken}
                             hint={saveHint(missing)}
-                            // A blocked save shows the missing dates as field errors
-                            onBlockedSave={() => { void trigger(); }}
+                            // A blocked save is a save attempt: every field shows its error (nothing is saved)
+                            onBlockedSave={handleSubmit(() => undefined)}
                             onDelete={originalServiceId !== null ? deletion.open : undefined}
                             deleteLabel={`delete ${calendarLabel}`}
                         />
@@ -300,7 +302,7 @@ export default function CalendarContentDetail() {
                             <div>
                                 {isNew ? (
                                     // Empty, with the suggested service id as placeholder: left empty, the calendar is saved under it
-                                    <FormInput name="service_id" label="service id" placeholder={suggestedId}
+                                    <FormInput name="service_id" label="service id" placeholder={suggestedId} errorWhileTyping
                                         rules={{ validate: (v: string) => !v?.trim() || !knownServiceIds.includes(v.trim()) || duplicateIdMessage('service', v.trim()) }} />
                                 ) : (
                                     <FormInput name="service_id" label="service id" placeholder="service id" readOnly hint={ID_LOCKED_HINT} />
@@ -359,10 +361,11 @@ export default function CalendarContentDetail() {
                                     name="start_date"
                                     control={methods.control}
                                     rules={{ required: true }}
-                                    render={({ field, fieldState: { error } }) => (
+                                    render={({ field, fieldState: { error, isTouched } }) => (
                                         <SelectDate
                                             label="start date"
-                                            error={!!error}
+                                            // Picking a date is changing and leaving the field
+                                            error={!!error && (isTouched || saveTried)}
                                             value={(() => {
                                                 const str = field.value;
                                                 if (!str) return null;
@@ -370,6 +373,7 @@ export default function CalendarContentDetail() {
                                                 return (!y || isNaN(m) || !d) ? null : { date: d, month: m - 1, year: y };
                                             })()}
                                             onChange={(aDate: ADate | null) => {
+                                                field.onBlur();
                                                 if (!aDate) { field.onChange(''); return; }
                                                 const mm = String(aDate.month + 1).padStart(2, '0');
                                                 const dd = String(aDate.date).padStart(2, '0');
@@ -386,10 +390,11 @@ export default function CalendarContentDetail() {
                                         required: true,
                                         validate: (end: string, values) => !end || !values.start_date || end >= values.start_date || 'end date must be on or after start date',
                                     }}
-                                    render={({ field, fieldState: { error } }) => (
+                                    render={({ field, fieldState: { error, isTouched } }) => (
                                         <SelectDate
                                             label="end date"
-                                            error={!!error}
+                                            // Picking a date is changing and leaving the field
+                                            error={!!error && (isTouched || saveTried)}
                                             value={(() => {
                                                 const str = field.value;
                                                 if (!str) return null;
@@ -397,6 +402,7 @@ export default function CalendarContentDetail() {
                                                 return (!y || isNaN(m) || !d) ? null : { date: d, month: m - 1, year: y };
                                             })()}
                                             onChange={(aDate: ADate | null) => {
+                                                field.onBlur();
                                                 if (!aDate) { field.onChange(''); return; }
                                                 const mm = String(aDate.month + 1).padStart(2, '0');
                                                 const dd = String(aDate.date).padStart(2, '0');

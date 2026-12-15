@@ -83,7 +83,7 @@ export default function TripContentDetail() {
     // Field errors show as soon as a value is invalid (typing or leaving the field), not only on save
     const methods = useForm<TripFormData>({ mode: 'all', defaultValues: EMPTY_TRIP_FORM });
 
-    const { handleSubmit, watch, setValue, reset, trigger } = methods;
+    const { handleSubmit, watch, setValue, reset } = methods;
 
     /** The other trips' ids */
     const otherTripIds = trips.filter((_, i) => i !== selectedTrip?.tripIndex).map(t => t.id.value).filter(Boolean);
@@ -293,8 +293,8 @@ export default function TripContentDetail() {
                         onSave={handleSubmit(onSubmit)}
                         disabled={missing.length > 0 || idTaken}
                         hint={saveHint(missing)}
-                        // A blocked save shows the missing route and calendar as field errors
-                        onBlockedSave={() => { void trigger(); }}
+                        // A blocked save is a save attempt: every field shows its error (nothing is saved)
+                        onBlockedSave={handleSubmit(() => undefined)}
                         onDelete={isEditMode ? deletion.open : undefined}
                         deleteLabel={`delete ${tripLabel}`}
                     />
@@ -324,7 +324,7 @@ export default function TripContentDetail() {
                             <FormInput name="tripId" label="trip id" placeholder="trip id" readOnly hint={ID_LOCKED_HINT} />
                         ) : (
                             // Empty, with the suggested id as placeholder: left empty, the trip is saved under it
-                            <FormInput name="tripId" label="trip id" placeholder={suggestedId}
+                            <FormInput name="tripId" label="trip id" placeholder={suggestedId} errorWhileTyping
                                 rules={{ validate: (v: string) => !v?.trim() || !otherTripIds.includes(v.trim()) || duplicateIdMessage('trip', v.trim()) }} />
                         )}
                         {/* Not a GTFS field (not saved): optional */}

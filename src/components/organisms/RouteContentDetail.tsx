@@ -65,7 +65,7 @@ export default function RouteContentDetail() {
         }
     });
 
-    const { handleSubmit, reset, watch, setError, trigger } = methods;
+    const { handleSubmit, reset, watch, setError } = methods;
 
     const isNew = selectedRoute?.mode === 'new';
     /** The other routes' ids (a new route isn't in the list, so that's all of them) */
@@ -78,9 +78,6 @@ export default function RouteContentDetail() {
     /** A save that failed (server or network); field errors show under their fields */
     const [saveError, setSaveError] = useState<string | null>(null);
     useEffect(() => { setSaveError(null); }, [isOpen, selectedRoute?.routeIndex]);
-    /** Save was tried while blocked: the reasons (too few stops, field errors) show in red */
-    const [saveAttempted, setSaveAttempted] = useState(false);
-    useEffect(() => { setSaveAttempted(false); }, [isOpen, selectedRoute?.routeIndex]);
     const watchedName = watch("route_short_name"); // Watch name for the header title
     const watchedColor = watch("route_color"); // Watch color for real-time map update
 
@@ -251,7 +248,8 @@ export default function RouteContentDetail() {
                                 onSave={handleSubmit(onSubmit)}
                                 disabled={missing.length > 0 || idTaken}
                                 hint={saveHint(missing)}
-                                onBlockedSave={() => { setSaveAttempted(true); void trigger(); }}
+                                // A blocked save is a save attempt: every field shows its error (nothing is saved)
+                                onBlockedSave={handleSubmit(() => undefined)}
                                 onDelete={selectedRoute?.mode === 'edit' ? deletion.open : undefined}
                                 deleteLabel={`delete ${routeLabel}`}
                             />
@@ -265,7 +263,7 @@ export default function RouteContentDetail() {
                                     <div className="grid grid-cols-2 gap-3">
                                         {isNew ? (
                                             // Empty, with the suggested id as placeholder: left empty, the route is saved under it
-                                            <FormInput name="route_id" label="route id" placeholder={suggestedId}
+                                            <FormInput name="route_id" label="route id" placeholder={suggestedId} errorWhileTyping
                                                 rules={{ validate: (v: string) => !v?.trim() || !otherRouteIds.includes(v.trim()) || duplicateIdMessage('route', v.trim()) }} />
                                         ) : (
                                             <FormInput name="route_id" label="route id" placeholder="route id" readOnly hint={ID_LOCKED_HINT} />
@@ -280,7 +278,7 @@ export default function RouteContentDetail() {
 
                                     <RouteOptional />
 
-                                    <RouteStopsSection stopIds={editingRoute.stopIds} color={watchedColor || editingRoute.color} showError={saveAttempted} />
+                                    <RouteStopsSection stopIds={editingRoute.stopIds} color={watchedColor || editingRoute.color} />
                                     <RouteShapeWarning
                                         segments={shapeStatus.failed.map(f => `${f.fromId} → ${f.toId}`)}
                                         routing={shapeStatus.routing}

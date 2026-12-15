@@ -28,10 +28,10 @@ describe('a new stop\'s position', () => {
     it('lat within -90..90 and lon within -180..180; empty is not an error (yet)', () => {
         expect(coordinateError(13.7, 'lat')).toBeNull();
         expect(coordinateError(-90, 'lat')).toBeNull();
-        expect(coordinateError(90.1, 'lat')).toBe('lat must be between -90 and 90');
-        expect(coordinateError(-180.5, 'lng')).toBe('lon must be between -180 and 180');
+        expect(coordinateError(90.1, 'lat')).toBe('latitude must be between -90 and 90');
+        expect(coordinateError(-180.5, 'lng')).toBe('longitude must be between -180 and 180');
         expect(coordinateError(null, 'lat')).toBeNull();
-        expect(coordinateError(Number.NaN, 'lng')).toBe('lon must be a number');
+        expect(coordinateError(Number.NaN, 'lng')).toBe('longitude must be a number');
     });
 
     it('a position only when both are set and valid (never 0 for empty)', () => {

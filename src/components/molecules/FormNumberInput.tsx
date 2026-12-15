@@ -1,6 +1,7 @@
-import { Controller, useFormContext, type RegisterOptions } from "react-hook-form";
+import { useController, useFormContext, type RegisterOptions } from "react-hook-form";
 import NumberInput, { type NumberInputProps } from "../atoms/NumberInput";
 import { fieldErrorText } from "../../services/fieldError";
+import { useShownFieldError } from "../../hooks/useShownFieldError";
 
 interface FormNumberInputProps extends Omit<NumberInputProps, 'value' | 'onChange'> {
   name: string;
@@ -9,24 +10,20 @@ interface FormNumberInputProps extends Omit<NumberInputProps, 'value' | 'onChang
   onValueChange?: (value: number | null) => void;
 }
 
+/** A number field of the panel's form; its error shows once it was changed and left, or after a save attempt */
 export default function FormNumberInput({ name, rules, onValueChange, ...rest }: FormNumberInputProps) {
     const { control } = useFormContext();
+    const { field, fieldState } = useController({ name, control, rules });
+    const shown = useShownFieldError(fieldState.error);
 
     return (
-        <Controller
-            name={name}
-            control={control}
-            rules = {rules}
-            render={({ field, fieldState: { error } }) => (
-                <NumberInput
-                    {...rest}
-                    value={field.value ?? ''}
-                    onChange={(val) => { field.onChange(val); onValueChange?.(val); }}
-                    error={!!error}
-                    onBlur={field.onBlur}
-                    errorMessage={fieldErrorText(error, rest.label)}
-                />
-            )}
+        <NumberInput
+            {...rest}
+            value={field.value ?? ''}
+            onChange={(val) => { field.onChange(val); shown.markChanged(); onValueChange?.(val); }}
+            onBlur={() => { field.onBlur(); shown.markLeft(); }}
+            error={!!shown.error}
+            errorMessage={fieldErrorText(shown.error, rest.label)}
         />
     );
 }
