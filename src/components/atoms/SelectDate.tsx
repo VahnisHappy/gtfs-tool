@@ -1,5 +1,9 @@
-import { useState, useRef, useEffect, useId } from 'react';
+import { useState, useRef, useEffect, useId, useLayoutEffect } from 'react';
+import type { KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import FieldError from './FieldError';
+import { formatDate } from '../../services/dates';
+import { placePopover } from '../../services/popoverPlacement';
 import type { ADate } from '../../types';
 
 export type SelectDateProps = {
@@ -10,6 +14,8 @@ export type SelectDateProps = {
     error?: boolean;
     /** Red text under the field (with `error`), linked to its button */
     errorMessage?: string;
+    /** id of an error shown elsewhere (under an exception row) instead of errorMessage */
+    errorId?: string;
 }
 
 const months = [
@@ -21,12 +27,19 @@ const daysInMonth = (month: number, year: number) => {
     return new Date(year, month + 1, 0).getDate();
 };
 
-export default function SelectDate({ label, value, onChange, placeholder = "select date", error = false, errorMessage }: SelectDateProps) {
-    const errorId = `${useId()}-error`;
+/**
+ * A date field with a calendar pop-up. The pop-up is rendered at the page root (the
+ * panel's scrolling body would clip it) and placed by placePopover: inside the window
+ * and the panel the field is in. Focus moves into it, and back to the field on close.
+ */
+export default function SelectDate({ label, value, onChange, placeholder = "select date", error = false, errorMessage, errorId }: SelectDateProps) {
+    const ownErrorId = `${useId()}-error`;
+    const describedBy = errorId ?? (errorMessage ? ownErrorId : undefined);
     const [isOpen, setIsOpen] = useState(false);
     const [currentMonth, setCurrentMonth] = useState(new Date().getMonth());
     const [currentYear, setCurrentYear] = useState(new Date().getFullYear());
-    const dropdownRef = useRef<HTMLDivElement>(null);
+    const fieldRef = useRef<HTMLButtonElement>(null);
+    const popoverRef = useRef<HTMLDivElement>(null);
 
     // Set initial month/year from value if provided
     useEffect(() => {
@@ -39,7 +52,8 @@ export default function SelectDate({ label, value, onChange, placeholder = "sele
     // Close dropdown when clicking outside
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+            const target = event.target as Node;
+            if (!fieldRef.current?.contains(target) && !popoverRef.current?.contains(target)) {
                 setIsOpen(false);
             }
         };
@@ -53,18 +67,73 @@ export default function SelectDate({ label, value, onChange, placeholder = "sele
         };
     }, [isOpen]);
 
+    // Place the pop-up before it is painted, and again when its height (the month shown,
+    // the clear button), the window or the scroll position changes
+    useLayoutEffect(() => {
+        if (!isOpen) return;
+        const place = () => {
+            const field = fieldRef.current;
+            const popover = popoverRef.current;
+            if (!field || !popover) return;
+            popover.style.maxHeight = '';
+            const { left, top, maxHeight } = placePopover(
+                field.getBoundingClientRect(),
+                { width: popover.offsetWidth, height: popover.offsetHeight },
+                { width: window.innerWidth, height: window.innerHeight },
+                field.closest('aside')?.getBoundingClientRect(),
+            );
+            popover.style.left = `${left}px`;
+            popover.style.top = `${top}px`;
+            popover.style.maxHeight = `${maxHeight}px`;
+        };
+        place();
+        window.addEventListener('resize', place);
+        // Captured: scroll events of the panel's body don't bubble
+        window.addEventListener('scroll', place, true);
+        return () => {
+            window.removeEventListener('resize', place);
+            window.removeEventListener('scroll', place, true);
+        };
+    }, [isOpen, currentMonth, currentYear, value]);
+
+    useEffect(() => {
+        if (isOpen) popoverRef.current?.focus({ preventScroll: true });
+    }, [isOpen]);
+
+    /** Close and go back to the field (the pop-up is elsewhere in the page's tab order) */
+    const closeToField = () => {
+        setIsOpen(false);
+        fieldRef.current?.focus({ preventScroll: true });
+    };
+
+    /** Escape, or Tab past either end, goes back to the field */
+    const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+        if (e.key === 'Tab') {
+            const buttons = [...(popoverRef.current?.querySelectorAll('button') ?? [])];
+            const atEnd = e.shiftKey
+                ? document.activeElement === popoverRef.current || document.activeElement === buttons[0]
+                : document.activeElement === buttons[buttons.length - 1];
+            if (!atEnd) return;
+        } else if (e.key !== 'Escape') {
+            return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        closeToField();
+    };
+
     const handleDateSelect = (day: number) => {
         onChange({
             date: day,
             month: currentMonth,
             year: currentYear
         });
-        setIsOpen(false);
+        closeToField();
     };
 
     const handleClear = () => {
         onChange(null);
-        setIsOpen(false);
+        closeToField();
     };
 
     const goToPreviousMonth = () => {
@@ -83,11 +152,6 @@ export default function SelectDate({ label, value, onChange, placeholder = "sele
         } else {
             setCurrentMonth(currentMonth + 1);
         }
-    };
-
-    const formatDate = (date: ADate | null) => {
-        if (!date) return '';
-        return `${months[date.month]} ${date.date}, ${date.year}`;
     };
 
     const renderCalendar = () => {
@@ -132,31 +196,42 @@ export default function SelectDate({ label, value, onChange, placeholder = "sele
     };
 
     return (
-        <div className="flex flex-col relative" ref={dropdownRef}>
-            <label>{label}</label>
+        <div className="flex min-w-0 flex-col">
+            {label && <label>{label}</label>}
             <button
+                ref={fieldRef}
                 type="button"
+                aria-haspopup="dialog"
+                aria-expanded={isOpen}
                 aria-invalid={error || undefined}
-                aria-describedby={error && errorMessage ? errorId : undefined}
+                aria-describedby={error ? describedBy : undefined}
                 onClick={() => setIsOpen(!isOpen)}
-                className={`h-9 w-full bg-field border rounded-md px-3 text-sm text-left focus:outline-none  flex items-center justify-between ${
+                className={`h-9 w-full bg-field border rounded-md px-3 text-sm text-left focus:outline-none flex items-center justify-between gap-1 ${
                     error ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-gray-300 focus:border-primary'
                 } ${value ? 'text-field-ink' : 'text-placeholder'}`}
             >
-                <span>{value ? formatDate(value) : placeholder}</span>
-                <svg className="w-4 h-4 text-ink-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <span className="min-w-0 truncate">{value ? formatDate(value) : placeholder}</span>
+                <svg className="w-4 h-4 shrink-0 text-ink-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
             </button>
-            {error && <FieldError id={errorId} message={errorMessage} />}
+            {error && <FieldError id={ownErrorId} message={errorMessage} />}
 
-            {isOpen && (
-                <div className="absolute top-full left-0 mt-1 bg-white ink-popup border border-gray-300 rounded-lg shadow-lg z-50 p-3 w-64">
+            {isOpen && createPortal(
+                <div
+                    ref={popoverRef}
+                    role="dialog"
+                    aria-label={label || placeholder}
+                    tabIndex={-1}
+                    onKeyDown={handleKeyDown}
+                    className="fixed top-0 left-0 z-[60] w-max overflow-y-auto bg-white ink-popup border border-gray-300 rounded-lg shadow-lg p-3 focus:outline-none"
+                >
                     {/* Header with month/year navigation */}
                     <div className="flex items-center justify-between mb-3">
                         <button
                             type="button"
                             onClick={goToPreviousMonth}
+                            aria-label="previous month"
                             className="p-1 hover:bg-gray-100 rounded transition-colors"
                         >
                             <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -169,6 +244,7 @@ export default function SelectDate({ label, value, onChange, placeholder = "sele
                         <button
                             type="button"
                             onClick={goToNextMonth}
+                            aria-label="next month"
                             className="p-1 hover:bg-gray-100 rounded transition-colors"
                         >
                             <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -203,7 +279,8 @@ export default function SelectDate({ label, value, onChange, placeholder = "sele
                             </button>
                         </div>
                     )}
-                </div>
+                </div>,
+                document.body,
             )}
         </div>
     );

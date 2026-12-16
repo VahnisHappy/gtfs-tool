@@ -191,8 +191,8 @@ describe('calendar panel', () => {
         expect(title()).toBe('weekday (edit)');
         expect(field('service id').value).toBe('weekday');
         expect(pressed()).toEqual([false, true, true, true, true, true, false]);
-        expect(screen.getByRole('button', { name: 'January 1, 2026' })).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'December 31, 2026' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: '01 Jan 2026' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: '31 Dec 2026' })).toBeTruthy();
 
         await deleteThenCancel(user, 'delete calendar weekday', /calendar weekday/);
         expect(app().isCalendarDetailOpen).toBe(true);

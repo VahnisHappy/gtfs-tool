@@ -3,7 +3,8 @@ import { useForm, FormProvider, Controller } from "react-hook-form";
 import type { RootState } from "../../store";
 import { closeCalendarDetail } from "../../store/slices/appSlice";
 import { useEffect, useState } from "react";
-import type { Calendar, BooleanDays, ExceptionDate, ADate } from "../../types";
+import type { BaseSyntheticEvent } from "react";
+import type { Calendar, BooleanDays, ExceptionDate } from "../../types";
 import SelectDate from "../atoms/SelectDate";
 import { days } from "../../data";
 import CancelSaveButton from "../molecules/CancelSaveButton";
@@ -22,6 +23,7 @@ import { useDeleteFlow } from "../../hooks/useDeleteFlow";
 import { useGuardedPanel } from "../../hooks/unsavedChanges";
 import { calendarDeleteImpact } from "../../services/deleteImpact";
 import { detailTitle } from "../../services/panelTitle";
+import { aDateToString, stringToADate } from "../../services/dates";
 
 interface CalendarFormData {
     service_id: string;
@@ -43,6 +45,8 @@ export default function CalendarContentDetail() {
     const calendars = useSelector((state: RootState) => state.calendarState.data)
     const trips = useSelector((state: RootState) => state.tripState.data)
     const [exceptions, setExceptions] = useState<ExceptionDate[]>([])
+    /** Exception rows (by id) that show what they lack: changed, or there at a save attempt (a row added later starts clean) */
+    const [touchedExceptions, setTouchedExceptions] = useState<ReadonlySet<string>>(new Set())
     const [saveError, setSaveError] = useState<string | null>(null)
     // An error belongs to the calendar it was shown for
     useEffect(() => {
@@ -80,6 +84,7 @@ export default function CalendarContentDetail() {
     const serviceIdTaken = isNew && typedId !== '' && knownServiceIds.includes(typedId);
 
     useEffect(() => {
+        setTouchedExceptions(new Set());
         if (selectedCalendar && selectedCalendar.mode === 'edit') {
             // Convert date values to string format for date inputs
             const startDateStr = typeof selectedCalendar.startDate.value === 'string'
@@ -121,7 +126,8 @@ export default function CalendarContentDetail() {
 
     /**
      * Required: start and end dates (end not before start), and a day it runs: an operating
-     * weekday or an added exception date. Save is off until then; the hint lists what's missing
+     * weekday or an added exception date. Every exception needs a date (each only once) and a
+     * type. Save is off until then; the hint lists what's missing
      */
     const missing = calendarMissing({
         id: typedId,
@@ -170,13 +176,17 @@ export default function CalendarContentDetail() {
         setExceptions(exceptions.filter(ex => ex.id.value !== id))
     }
 
+    const touchExceptions = (ids: string[]) => setTouchedExceptions(touched => new Set([...touched, ...ids]))
+
     const handleExceptionDateChange = (id: string, date: string) => {
+        touchExceptions([id])
         setExceptions(exceptions.map(ex =>
             ex.id.value === id ? { ...ex, date: { value: date, error: undefined } } : ex
         ))
     }
 
     const handleExceptionTypeChange = (id: string, type: string) => {
+        touchExceptions([id])
         setExceptions(exceptions.map(ex =>
             ex.id.value === id ? { ...ex, type: { value: type, error: undefined } } : ex
         ))
@@ -281,6 +291,16 @@ export default function CalendarContentDetail() {
         }
     }
 
+    const saveBlocked = missing.length > 0 || serviceIdTaken;
+    /**
+     * Every way to save (the button, blocked or not, and Enter in a field): all fields and
+     * exception rows show their errors, and nothing is saved while something is missing
+     */
+    const attemptSave = (event?: BaseSyntheticEvent) => {
+        touchExceptions(exceptions.map(ex => ex.id.value));
+        return handleSubmit(saveBlocked ? () => undefined : onSubmit)(event);
+    };
+
     return (
         <FormProvider {...methods}>
             <RightPanel
@@ -289,17 +309,17 @@ export default function CalendarContentDetail() {
                 title={detailTitle('calendar', selectedCalendar?.mode, typedId)}
                 onClose={requestClose}
                 closeLabel="Close calendar panel"
-                onSubmit={handleSubmit(onSubmit)}
+                onSubmit={attemptSave}
                 footer={<>
                         <ErrorMessage message={saveError} className="mx-4" />
 
                         <CancelSaveButton
                             onCancel={requestClose}
-                            onSave={handleSubmit(onSubmit)}
-                            disabled={missing.length > 0 || serviceIdTaken}
+                            onSave={attemptSave}
+                            disabled={saveBlocked}
                             incomplete={missing}
                             // A blocked save is a save attempt: every field shows its error (nothing is saved)
-                            onBlockedSave={handleSubmit(() => undefined)}
+                            onBlockedSave={attemptSave}
                             onDelete={originalServiceId !== null ? deletion.open : undefined}
                             deleteLabel={`delete ${calendarLabel}`}
                         />
@@ -377,18 +397,10 @@ export default function CalendarContentDetail() {
                                             // Picking a date is changing and leaving the field
                                             error={!!error && (isTouched || saveTried)}
                                             errorMessage={fieldErrorText(error, 'start date')}
-                                            value={(() => {
-                                                const str = field.value;
-                                                if (!str) return null;
-                                                const [y, m, d] = str.split('-').map(Number);
-                                                return (!y || isNaN(m) || !d) ? null : { date: d, month: m - 1, year: y };
-                                            })()}
-                                            onChange={(aDate: ADate | null) => {
+                                            value={stringToADate(field.value)}
+                                            onChange={(aDate) => {
                                                 field.onBlur();
-                                                if (!aDate) { field.onChange(''); return; }
-                                                const mm = String(aDate.month + 1).padStart(2, '0');
-                                                const dd = String(aDate.date).padStart(2, '0');
-                                                field.onChange(`${aDate.year}-${mm}-${dd}`);
+                                                field.onChange(aDateToString(aDate));
                                             }}
                                             placeholder="select start date"
                                         />
@@ -407,18 +419,10 @@ export default function CalendarContentDetail() {
                                             // Picking a date is changing and leaving the field
                                             error={!!error && (isTouched || saveTried)}
                                             errorMessage={fieldErrorText(error, 'end date')}
-                                            value={(() => {
-                                                const str = field.value;
-                                                if (!str) return null;
-                                                const [y, m, d] = str.split('-').map(Number);
-                                                return (!y || isNaN(m) || !d) ? null : { date: d, month: m - 1, year: y };
-                                            })()}
-                                            onChange={(aDate: ADate | null) => {
+                                            value={stringToADate(field.value)}
+                                            onChange={(aDate) => {
                                                 field.onBlur();
-                                                if (!aDate) { field.onChange(''); return; }
-                                                const mm = String(aDate.month + 1).padStart(2, '0');
-                                                const dd = String(aDate.date).padStart(2, '0');
-                                                field.onChange(`${aDate.year}-${mm}-${dd}`);
+                                                field.onChange(aDateToString(aDate));
                                             }}
                                             placeholder="select end date"
                                         />
@@ -429,6 +433,7 @@ export default function CalendarContentDetail() {
                             {/* Exception Section */}
                             <ExceptionSection
                                 exceptions={exceptions}
+                                touchedIds={touchedExceptions}
                                 onAddException={handleAddException}
                                 onRemoveException={handleRemoveException}
                                 onDateChange={handleExceptionDateChange}

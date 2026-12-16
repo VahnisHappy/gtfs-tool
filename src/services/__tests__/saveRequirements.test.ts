@@ -46,8 +46,17 @@ describe('calendar', () => {
         expect(calendarMissing({ id: 'x', ...dates, days: noDays, exceptions: [] })).toEqual(['an operating day or added date']);
         // A removed date (type 2), or an added one without a date, doesn't count
         expect(calendarMissing({ id: 'x', ...dates, days: noDays, exceptions: [{ date: '2026-05-01', type: '2' }, { date: null, type: '1' }] }))
-            .toEqual(['an operating day or added date']);
+            .toEqual(['an operating day or added date', 'a date for every exception']);
         expect(calendarMissing({ id: 'x', ...dates, days: noDays, exceptions: [{ date: '2026-05-01', type: '1' }] })).toEqual([]);
+    });
+
+    it('needs a date and a type for every exception, each date once', () => {
+        const weekday = { id: 'x', startDate: '2026-01-01', endDate: '2026-12-31', days: [0, 1, 0, 0, 0, 0, 0] };
+        expect(calendarMissing({ ...weekday, exceptions: [{ date: '', type: '2' }, { date: '2026-05-01', type: '' }] }))
+            .toEqual(['a date for every exception', 'service added or removed for every exception']);
+        expect(calendarMissing({ ...weekday, exceptions: [{ date: '2026-05-01', type: '1' }, { date: '2026-05-01', type: '2' }] }))
+            .toEqual(['exception dates listed only once']);
+        expect(calendarMissing({ ...weekday, exceptions: [{ date: '2026-05-01', type: '1' }, { date: '2026-05-02', type: '2' }] })).toEqual([]);
     });
 });
 

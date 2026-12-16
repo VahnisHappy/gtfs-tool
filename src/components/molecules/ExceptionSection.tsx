@@ -1,22 +1,18 @@
-import type { ADate, ExceptionDate } from "../../types";
+import type { ExceptionDate } from "../../types";
 import SelectDate from "../atoms/SelectDate";
+import FieldError from "../atoms/FieldError";
+import { aDateToString, stringToADate } from "../../services/dates";
+import { exceptionProblems } from "../../services/saveRequirements";
 
-function stringToADate(str: string | null): ADate | null {
-    if (!str) return null;
-    const [year, month, day] = str.split('-').map(Number);
-    if (!year || isNaN(month) || !day) return null;
-    return { date: day, month: month - 1, year };
-}
-
-function aDateToString(d: ADate | null): string {
-    if (!d) return '';
-    const mm = String(d.month + 1).padStart(2, '0');
-    const dd = String(d.date).padStart(2, '0');
-    return `${d.year}-${mm}-${dd}`;
-}
+const TYPES = [
+    { value: '1', label: 'service added' },
+    { value: '2', label: 'service removed' },
+] as const;
 
 interface ExceptionSectionProps {
     exceptions: ExceptionDate[];
+    /** Rows (by id) that were changed or went through a save attempt: these say what they lack */
+    touchedIds: ReadonlySet<string>;
     onAddException: () => void;
     onRemoveException: (id: string) => void;
     onDateChange: (id: string, date: string) => void;
@@ -25,11 +21,13 @@ interface ExceptionSectionProps {
 
 export default function ExceptionSection({
     exceptions,
+    touchedIds,
     onAddException,
     onRemoveException,
     onDateChange,
     onTypeChange
 }: ExceptionSectionProps) {
+    const problems = exceptionProblems(exceptions.map(e => ({ date: e.date.value, type: e.type.value })));
     return (
         <div className="border-t pt-3">
             <h4>exception</h4>
@@ -49,54 +47,64 @@ export default function ExceptionSection({
             )}
 
             <div className="space-y-2">
-                {exceptions.map((exception) => (
-                    <div key={exception.id.value} className="flex flex-col gap-1.5 p-2 rounded-md border border-glass-rule group relative">
-                        <div className="flex items-center gap-2">
-                            <div className="flex-1">
-                                <SelectDate
-                                    label=""
-                                    value={stringToADate(typeof exception.date.value === 'string' ? exception.date.value : null)}
-                                    onChange={(aDate) => onDateChange(exception.id.value, aDateToString(aDate))}
-                                    placeholder="select date"
-                                />
+                {exceptions.map((exception, index) => {
+                    const id = exception.id.value;
+                    const { noDate, noType, duplicate } = problems[index];
+                    const touched = touchedIds.has(id);
+                    // A repeated date says so at once; a missing one waits for a touch or a save attempt
+                    const dateError = duplicate ? 'this date is already listed' : noDate && touched ? 'pick a date' : undefined;
+                    const typeError = noType && touched ? 'choose service added or removed' : undefined;
+                    const dateErrorId = `exception-${id}-date-error`;
+                    const typeErrorId = `exception-${id}-type-error`;
+                    return (
+                        <div key={id} className="flex flex-col gap-1.5 p-2 rounded-md border border-glass-rule group relative">
+                            <div className="flex items-center gap-2">
+                                <div className="min-w-0 flex-1">
+                                    <SelectDate
+                                        label=""
+                                        value={stringToADate(exception.date.value)}
+                                        onChange={(aDate) => onDateChange(id, aDateToString(aDate))}
+                                        placeholder="select date"
+                                        error={!!dateError}
+                                        errorId={dateErrorId}
+                                    />
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => onRemoveException(id)}
+                                    className="invisible group-hover:visible group-focus-within:visible focus-visible:visible p-1 text-ink-muted hover:text-danger-ink transition-all flex-shrink-0"
+                                    title="Remove exception"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                                    </svg>
+                                </button>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => onRemoveException(exception.id.value)}
-                                className="invisible group-hover:visible group-focus-within:visible focus-visible:visible p-1 text-ink-muted hover:text-danger-ink transition-all flex-shrink-0"
-                                title="Remove exception"
-                            >
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                    <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                                </svg>
-                            </button>
+                            <div role="group" aria-label="exception type" className="flex divide-x divide-glass-rule rounded border border-glass-rule overflow-hidden">
+                                {TYPES.map(({ value, label }) => {
+                                    const selected = exception.type.value === value;
+                                    return (
+                                        <button
+                                            key={value}
+                                            type="button"
+                                            aria-pressed={selected}
+                                            aria-describedby={typeError ? typeErrorId : undefined}
+                                            onClick={() => onTypeChange(id, value)}
+                                            className={`flex-1 px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-edge ${selected
+                                                ? 'bg-primary text-white'
+                                                : 'bg-panel-tint text-ink-muted hover:bg-panel-hover'
+                                                }`}
+                                        >
+                                            {label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            <FieldError id={dateErrorId} message={dateError} />
+                            <FieldError id={typeErrorId} message={typeError} />
                         </div>
-                        <div className="flex rounded border border-glass-rule overflow-hidden">
-                            <button
-                                type="button"
-                                onClick={() => onTypeChange(exception.id.value, '1')}
-                                className={`flex-1 px-3 py-1.5 text-xs font-medium transition-colors ${exception.type.value === '1'
-                                        ? 'bg-primary text-white'
-                                        : 'bg-panel-tint text-ink-muted hover:bg-panel-hover'
-                                    }`}
-                                style={{ border: 'none', borderRight: '1px solid #D1D5DB' }}
-                            >
-                                service added
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => onTypeChange(exception.id.value, '2')}
-                                className={`flex-1 px-3 py-1.5 text-xs font-medium transition-colors ${exception.type.value === '2'
-                                        ? 'bg-[#00BFA5] text-white'
-                                        : 'bg-panel-tint text-ink-muted hover:bg-panel-hover'
-                                    }`}
-                                style={{ border: 'none' }}
-                            >
-                                service removed
-                            </button>
-                        </div>
-                    </div>
-                ))}
+                    );
+                })}
             </div>
         </div>
     );

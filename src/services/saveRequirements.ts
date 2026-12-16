@@ -27,6 +27,18 @@ export function routeMissing(form: { id: string | undefined, name: string | unde
     return missing;
 }
 
+type ExceptionInput = { date: string | null | undefined, type: string | undefined };
+
+/** What is wrong with each exception row, in order: no date, no type, or a date an earlier row already has */
+export function exceptionProblems(exceptions: readonly ExceptionInput[]): { noDate: boolean, noType: boolean, duplicate: boolean }[] {
+    const seen = new Set<string>();
+    return exceptions.map(({ date, type }) => {
+        const duplicate = !!date && seen.has(date);
+        if (date) seen.add(date);
+        return { noDate: !date, noType: type !== '1' && type !== '2', duplicate };
+    });
+}
+
 /** Dates as YYYY-MM-DD ('' = none) */
 export function calendarMissing(form: {
     id: string | undefined,
@@ -34,7 +46,7 @@ export function calendarMissing(form: {
     endDate: string | undefined,
     days: readonly (number | boolean | undefined)[],
     /** Exception dates: type "1" (service added) with a date counts as a day the service runs */
-    exceptions: readonly { date: string | null | undefined, type: string | undefined }[],
+    exceptions: readonly ExceptionInput[],
 }): string[] {
     const missing: string[] = [];
     if (!form.id?.trim()) missing.push('service id');
@@ -44,6 +56,10 @@ export function calendarMissing(form: {
     const runsOnADay = form.days.some(d => d === true || d === 1);
     const addedDate = form.exceptions.some(e => !!e.date && e.type === '1');
     if (!runsOnADay && !addedDate) missing.push('an operating day or added date');
+    const problems = exceptionProblems(form.exceptions);
+    if (problems.some(p => p.noDate)) missing.push('a date for every exception');
+    if (problems.some(p => p.noType)) missing.push('service added or removed for every exception');
+    if (problems.some(p => p.duplicate)) missing.push('exception dates listed only once');
     return missing;
 }
 
