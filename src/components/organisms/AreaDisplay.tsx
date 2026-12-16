@@ -8,7 +8,8 @@ import { poiColorExpression } from '../../services/poiCategories';
 import AreaDrawLayer from './AreaDrawLayer';
 import { areaDotsVisible } from '../../services/areaDisplay';
 import { filterPOIsNearPath } from '../../services/routeArea';
-import { SCAN_CORRIDOR_METERS, poiKey } from '../../services/scanArea';
+import { poiKey } from '../../factory';
+import { SCAN_CORRIDOR_METERS } from '../../services/scanArea';
 import { useCorridorPath } from '../../hooks/useCorridorPath';
 
 /** From this zoom on, each dot gets its place's name beside it */

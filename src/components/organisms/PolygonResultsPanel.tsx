@@ -47,7 +47,7 @@ import PlannerSettingsStep from '../molecules/PlannerSettingsStep';
 import PlannerWhySection from '../molecules/PlannerWhySection';
 import { areaCategoryCounts, categoryCoverage } from '../../services/areaDisplay';
 import { SCAN_CORRIDOR_METERS } from '../../services/scanArea';
-import { DEFAULT_CANDIDATE_METHOD } from '../../constants/plannerMethod';
+import { APP_PLAN_SETTINGS, DEFAULT_CANDIDATE_METHOD } from '../../constants/plannerMethod';
 import { routeThrough, suggestRoutes } from '../../services/routeSuggestion';
 import RouteReviewPanel from '../molecules/RouteReviewPanel';
 
@@ -266,6 +266,7 @@ export default function PolygonResultsPanel() {
                 route, pois: selectedPOIs,
                 method: candidateMethod, priorityCategories, allCategories,
                 seed, customStationCount,
+                ...APP_PLAN_SETTINGS,
             });
             dispatch(setStationPlanRoutePath(result.route.path));
             dispatch(setStationCount(result.stationCount));
@@ -288,6 +289,7 @@ export default function PolygonResultsPanel() {
                         pointA, pointB, pois: selectedPOIs, routePath: path,
                         pullRadius: radius,
                         maxStations: 50,
+                        minStopSpacing: APP_PLAN_SETTINGS.minStopSpacing,
                         coverageTarget: target,
                     });
                     const sCount = sResult.optimalP;
@@ -336,7 +338,7 @@ export default function PolygonResultsPanel() {
 
     const handleExportComparison = () => {
         if (!lastRun) return;
-        const data = buildComparisonExport(lastRun.result, lastRun.method);
+        const data = buildComparisonExport(lastRun.result, lastRun.method, { withInputs: true });
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');

@@ -22,6 +22,7 @@ import {
     runStationPlan,
 } from '../stationPlanRunner';
 import type { PlanRunInput } from '../stationPlanRunner';
+import { APP_PLAN_SETTINGS } from '../../constants/plannerMethod';
 
 const shape: Point[] = [
     { lat: 1.30, lng: 103.80 }, { lat: 1.31, lng: 103.81 }, { lat: 1.32, lng: 103.80 }, { lat: 1.30, lng: 103.79 },
@@ -273,6 +274,32 @@ describe('buildComparisonExport', () => {
             coverageTarget: null, coverageTargetReached: null,
             stationCountMode: 'fixed', requestedStationCount: 4, gravityPotentialRadius: null,
         });
+    });
+
+    it('app settings: s_min and the potential radius reach the planner and the export', async () => {
+        expect(APP_PLAN_SETTINGS).toEqual({ minStopSpacing: 150, gravityRadius: 700 });
+        const run = await runStationPlan(input({ method: 'gravity-sa', ...APP_PLAN_SETTINGS }));
+        expect(vi.mocked(planner.findOptimalStationCountGravitySa).mock.calls[0][0]).toMatchObject({ minStopSpacing: 150, maxPOIDist: 700 });
+        expect(buildComparisonExport(run, 'gravity-sa').gravityPotentialRadius).toBe(700);
+
+        await runStationPlan(input({ method: 'gravity-sa', customStationCount: 3, ...APP_PLAN_SETTINGS }));
+        expect(vi.mocked(planner.planStationsGravitySa).mock.calls[0][0]).toMatchObject({ minStopSpacing: 150, maxPOIDist: 700 });
+    });
+
+    it('without them (batch runs) the planner keeps its own defaults', async () => {
+        await runStationPlan(input({ method: 'gravity-sa' }));
+        const opts = vi.mocked(planner.findOptimalStationCountGravitySa).mock.calls[0][0];
+        expect(opts.minStopSpacing).toBeUndefined();
+        expect(opts.maxPOIDist).toBeUndefined();
+    });
+
+    it('withInputs adds the route path and the POI keys, in the order used', async () => {
+        const keyed: POI[] = [{ ...pois[0], id: '123', osmType: 'way' }, { ...pois[0], id: '123', osmType: 'node' }];
+        const run = await runStationPlan(input({ route: adjusted, pois: keyed }));
+        const data = buildComparisonExport(run, 'grid-sa', { withInputs: true });
+        expect(data.routePath).toEqual([[1.30, 103.80], [1.305, 103.82], [1.31, 103.83]]);
+        expect(data.poiKeys).toEqual(['way/123', 'node/123']);
+        expect(buildComparisonExport(run, 'grid-sa')).not.toHaveProperty('poiKeys');
     });
 
     it('records the starred categories, the φ applied to each and the POIs per category', async () => {

@@ -15,6 +15,7 @@
  * reported back so a run can be replayed and exported.
  */
 
+import { poiKey } from '../factory';
 import type { CandidateMethod, ImportedRoute, PlannedStation, PlanRoute, Point, POI, RouteSource } from '../types';
 import {
     SIC_BETA,
@@ -53,6 +54,10 @@ export type PlanOnRouteOptions = {
     strictNetwork?: boolean,
     /** Per POI: counts toward the count search's coverage denominator (see StationCountOptions.coverable) */
     coverable?: readonly boolean[],
+    /** Minimum along-route stop spacing s_min in meters (default MIN_STOP_SPACING_M) */
+    minStopSpacing?: number,
+    /** Gravity-SA: radius of the candidate potential in meters (default GRAVITY_POTENTIAL_RADIUS_M) */
+    gravityRadius?: number,
 }
 
 export type PlanOnRouteResult = {
@@ -86,6 +91,8 @@ export async function planOnRoute(options: PlanOnRouteOptions): Promise<PlanOnRo
         seed,
         beta: options.beta,
         strictNetwork: options.strictNetwork,
+        minStopSpacing: options.minStopSpacing,
+        maxPOIDist: options.gravityRadius, // read by Gravity-SA only
     };
     const countOpts = { ...planOpts, coverable: options.coverable };
 
@@ -131,6 +138,10 @@ export type PlanRunInput = {
     beta?: number,
     strictNetwork?: boolean,
     coverable?: readonly boolean[],
+    /** Minimum along-route stop spacing s_min in meters (default MIN_STOP_SPACING_M) */
+    minStopSpacing?: number,
+    /** Gravity-SA: radius of the candidate potential in meters (default GRAVITY_POTENTIAL_RADIUS_M) */
+    gravityRadius?: number,
 }
 
 export type PlanRunResult = {
@@ -164,6 +175,8 @@ export async function runStationPlan(input: PlanRunInput): Promise<PlanRunResult
         beta: input.beta,
         strictNetwork: input.strictNetwork,
         coverable: input.coverable,
+        minStopSpacing: input.minStopSpacing,
+        gravityRadius: input.gravityRadius,
     });
     return { input, route, count, stationCount, plan, ...(input.beta !== undefined ? { beta: input.beta } : {}) };
 }
@@ -263,9 +276,20 @@ export type ComparisonExport = {
     totalCells: number,
     /** Model stops in route order, [lat, lon] */
     stops: [number, number][],
+    /** The path the run planned along, in travel order, [lat, lon] (withInputs only) */
+    routePath?: [number, number][],
+    /** The POIs the run computed with, in the order used, as OSM "type/id", e.g. "node/123" (withInputs only) */
+    poiKeys?: string[],
 }
 
-export function buildComparisonExport(run: PlanRunResult, method: CandidateMethod): ComparisonExport {
+/**
+ * A run's settings and result, as JSON. withInputs adds the route path and the
+ * POI keys: the app's export has them; batch run files don't, as the batch
+ * keeps its routes and POI snapshots as files.
+ */
+export function buildComparisonExport(
+    run: PlanRunResult, method: CandidateMethod, { withInputs = false }: { withInputs?: boolean } = {},
+): ComparisonExport {
     const { diagnostics } = run.plan;
     const { input } = run;
     const importedRoute = run.route.imported;
@@ -293,7 +317,7 @@ export function buildComparisonExport(run: PlanRunResult, method: CandidateMetho
         beta: run.beta ?? SIC_BETA,
         D0: SIC_D0,
         pullRadius: input.pullRadius ?? UI_PULL_RADIUS,
-        gravityPotentialRadius: method === 'gravity-sa' ? GRAVITY_POTENTIAL_RADIUS_M : null,
+        gravityPotentialRadius: method === 'gravity-sa' ? input.gravityRadius ?? GRAVITY_POTENTIAL_RADIUS_M : null,
         priorityCategories: [...input.priorityCategories],
         phiByCategory: Object.fromEntries(input.allCategories.map(c => [c, priorityPhi(c, input.priorityCategories, input.allCategories)])),
         poiCountByCategory,
@@ -319,6 +343,7 @@ export function buildComparisonExport(run: PlanRunResult, method: CandidateMetho
         skippedCellCount: diagnostics.skippedCellCount,
         totalCells: diagnostics.totalCells,
         stops,
+        ...(withInputs ? { routePath: run.route.path.map(latLon), poiKeys: input.pois.map(poiKey) } : {}),
     };
 }
 

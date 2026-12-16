@@ -92,6 +92,11 @@ export function poiToPoint(poi: POI): Point {
     return { lat: poi.coordinates[1], lng: poi.coordinates[0] };
 }
 
+/** A POI's OSM "type/id", also the fetch's de-duplication key (a node and a way may share an id) */
+export function poiKey(poi: POI): string {
+    return `${poi.osmType ?? 'poi'}/${poi.id}`;
+}
+
 /**
  * Compute cumulative distances along a path of points
  */

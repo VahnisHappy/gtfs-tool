@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Point, POI } from '../../types';
 import { scanPOIs } from '../scanArea';
 import { filterPOIsNearPath } from '../routeArea';
-import { SCAN_CORRIDOR_METERS, poiKey } from '../scanArea';
+import { poiKey } from '../../factory';
+import { SCAN_CORRIDOR_METERS } from '../scanArea';
 import { corridorLeavesArea, corridorPOIs, effectiveCorridorGeoJSON } from '../corridorCoverage';
 import type { ScannedArea } from '../corridorCoverage';
 

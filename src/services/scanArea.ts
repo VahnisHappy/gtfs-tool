@@ -72,11 +72,6 @@ export function scanFailure(err: unknown, abortReason?: ScanAbortReason): ScanFa
     return { kind: 'failed', message: err instanceof Error && err.message ? err.message : 'Failed to search for POIs' };
 }
 
-/** The batch fetch's de-duplication key: OSM type and id (a node and a way may share an id) */
-export function poiKey(poi: POI): string {
-    return `${poi.osmType ?? 'poi'}/${poi.id}`;
-}
-
 /** The POIs in the chosen categories */
 export function poisInCategories(pois: POI[], categories: ReadonlySet<string>): POI[] {
     return pois.filter(poi => categories.has(poi.categoryLabel));
