@@ -61,8 +61,9 @@ export type PoiCategory = {
     /** Stored on every POI (categoryLabel) and in the frozen batch snapshots: never rename */
     id: string,
     label: string,
+    /** At least 3:1 contrast on white (tested) */
     color: string,
-    /** Color in the dark theme, only where `color` is too dark to see there */
+    /** Color in the dark theme, only where it differs from `color` */
     darkColor?: string,
     weight: number,
 };
@@ -78,9 +79,9 @@ export type PoiCategory = {
 export const poi_categories: PoiCategory[] = [
     { id: 'sustenance', label: 'sustenance', color: '#e76f51', weight: 1.0 },
     { id: 'education', label: 'education', color: '#219ebc', weight: 1.0 },
-    { id: 'transportation', label: 'transportation', color: '#ffd60a', weight: 1.0 },
+    { id: 'transportation', label: 'transportation', color: '#b07d00', darkColor: '#ffd60a', weight: 1.0 },
     { id: 'financial', label: 'financial', color: '#2a9d8f', weight: 1.0 },
-    { id: 'healthcare', label: 'healthcare', color: '#80b918', weight: 1.0 },
+    { id: 'healthcare', label: 'healthcare', color: '#5f8f0f', darkColor: '#80b918', weight: 1.0 },
     { id: 'entertainment', label: 'entertainment, arts & culture', color: '#6d28d9', darkColor: '#a78bfa', weight: 1.0 },
     { id: 'public service', label: 'public service', color: '#607D8B', weight: 1.0 },
 ];

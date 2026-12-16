@@ -6,7 +6,19 @@ import { OSM_TAG_TO_CATEGORY } from '../poiSearch';
 // Every source file except the tests, as text
 const sources = import.meta.glob('/src/**/*.{ts,tsx,css}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
+/** WCAG contrast of a #rrggbb color on white */
+function contrastOnWhite(hex: string): number {
+    const [r, g, b] = [1, 3, 5]
+        .map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+}
+
 describe('poi_categories', () => {
+    it.each(poi_categories)('$id: its light-theme color has 3:1 contrast on white', ({ color }) => {
+        expect(contrastOnWhite(color)).toBeGreaterThanOrEqual(3);
+    });
+
     it('has every category the OSM tags map to, each id once', () => {
         const ids = poi_categories.map(c => c.id);
         expect(new Set(ids).size).toBe(ids.length);
