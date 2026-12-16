@@ -1,5 +1,17 @@
 /**
- * Headless batch runner for the thesis experiments (Node only).
+ * LEGACY EXPERIMENT: not the thesis runner. The thesis results come from
+ * positional.ts (`npm run batch -- --experiment positional`).
+ *
+ * The plans made here use the planner's shared defaults, not the thesis values:
+ *   - minimum stop spacing 300 m (MIN_STOP_SPACING_M); thesis baseline 150 m
+ *   - Gravity-SA potential radius 1000 m (GRAVITY_POTENTIAL_RADIUS_M); thesis 700 m
+ * Don't change these numbers or compare results/ with the thesis results.
+ *
+ * Still in use, so don't delete this file: `--prefetch` (freezes the POI
+ * snapshots the thesis runs read) and the route-zip helpers that positional.ts
+ * imports (isCopyRoute, listRouteZips, routeCityOf, routeNameOf).
+ *
+ * Headless batch runner (Node only).
  *
  * For every one-trip GTFS route in <root>/routes/*.zip:
  *   1. POIs inside a poiAreaBufferM buffer of the trip's shape, fetched once
