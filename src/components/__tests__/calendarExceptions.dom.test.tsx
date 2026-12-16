@@ -114,6 +114,18 @@ describe('exception rows', () => {
         expect(update).not.toHaveBeenCalled();
     });
 
+    it('every row has a visible remove button, which removes that row only', async () => {
+        const user = openWeekday();
+        await addRow(user);
+        const remove = screen.getAllByRole('button', { name: 'remove exception date' });
+        expect(remove).toHaveLength(2);
+        // Not only on hover
+        remove.forEach(button => expect(button.closest('.invisible')).toBeNull());
+        await user.click(remove[1]);
+        expect(rows().map(row => row.date().textContent)).toEqual(['15 Jan 2026']);
+        expect(saveOff()).toBe(false);
+    });
+
     it('the same date twice blocks save and says so under the second row', async () => {
         const user = openWeekday();
         await addRow(user);

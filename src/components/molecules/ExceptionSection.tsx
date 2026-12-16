@@ -1,6 +1,7 @@
 import type { ExceptionDate } from "../../types";
 import SelectDate from "../atoms/SelectDate";
 import FieldError from "../atoms/FieldError";
+import Tooltip from "../atoms/Tooltip";
 import { aDateToString, stringToADate } from "../../services/dates";
 import { exceptionProblems } from "../../services/saveRequirements";
 
@@ -30,17 +31,19 @@ export default function ExceptionSection({
     const problems = exceptionProblems(exceptions.map(e => ({ date: e.date.value, type: e.type.value })));
     return (
         <div className="border-t pt-3">
-            <h4>exception</h4>
-            <button
-                type="button"
-                onClick={onAddException}
-                className="mb-4 inline-flex h-9 items-center gap-1.5 rounded-md border border-glass-rule px-4 text-sm text-ink-soft transition-colors hover:bg-glass-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-accent-edge"
-            >
-                <svg aria-hidden="true" viewBox="0 0 256 256" className="size-4" fill="currentColor">
-                    <path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z" />
-                </svg>
-                add exception date
-            </button>
+            <div className="mb-2 flex items-center justify-between gap-2">
+                <h4 className="mb-0!">exception</h4>
+                <button
+                    type="button"
+                    onClick={onAddException}
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-glass-rule px-3 text-sm text-ink-soft transition-colors hover:bg-glass-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-accent-edge"
+                >
+                    <svg aria-hidden="true" viewBox="0 0 256 256" className="size-3.5" fill="currentColor">
+                        <path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z" />
+                    </svg>
+                    add exception date
+                </button>
+            </div>
 
             {exceptions.length === 0 && (
                 <p className="text-xs text-ink-muted italic py-2">no exception dates</p>
@@ -57,7 +60,7 @@ export default function ExceptionSection({
                     const dateErrorId = `exception-${id}-date-error`;
                     const typeErrorId = `exception-${id}-type-error`;
                     return (
-                        <div key={id} className="flex flex-col gap-1.5 p-2 rounded-md border border-glass-rule group relative">
+                        <div key={id} className="flex flex-col gap-1.5 p-2 rounded-md border border-glass-rule">
                             <div className="flex items-center gap-2">
                                 <div className="min-w-0 flex-1">
                                     <SelectDate
@@ -69,16 +72,18 @@ export default function ExceptionSection({
                                         errorId={dateErrorId}
                                     />
                                 </div>
-                                <button
-                                    type="button"
-                                    onClick={() => onRemoveException(id)}
-                                    className="invisible group-hover:visible group-focus-within:visible focus-visible:visible p-1 text-ink-muted hover:text-danger-ink transition-all flex-shrink-0"
-                                    title="Remove exception"
-                                >
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                        <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                                    </svg>
-                                </button>
+                                <Tooltip id={`exception-${id}-remove`} text="remove exception date" placement="below-end" className="shrink-0">
+                                    <button
+                                        type="button"
+                                        onClick={() => onRemoveException(id)}
+                                        aria-label="remove exception date"
+                                        className="flex size-8 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-panel-hover hover:text-danger-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge"
+                                    >
+                                        <svg aria-hidden="true" className="size-4" viewBox="0 0 20 20" fill="currentColor">
+                                            <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                                        </svg>
+                                    </button>
+                                </Tooltip>
                             </div>
                             <div role="group" aria-label="exception type" className="flex divide-x divide-glass-rule rounded border border-glass-rule overflow-hidden">
                                 {TYPES.map(({ value, label }) => {
