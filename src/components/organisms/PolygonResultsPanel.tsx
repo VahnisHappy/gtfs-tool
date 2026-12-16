@@ -12,7 +12,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { DARK_MAP_STYLE, poi_categories } from '../../data';
 import { findOptimalStationCountGridSa } from '../../services/stationPlanner';
 import { haversine } from '../../factory';
-import type { CandidateMethod, PlannedStation, PlanRoute, POI, RouteOption } from '../../types';
+import type { CandidateMethod, PlannedStation, PlanRoute, RouteOption } from '../../types';
 import { poisInCategories, scanPOIs } from '../../services/scanArea';
 import type { ScanSource } from '../../services/scanArea';
 import { corridorLeavesArea, corridorPOIs } from '../../services/corridorCoverage';
@@ -45,7 +45,7 @@ import PlannerRouteStep from '../molecules/PlannerRouteStep';
 import PlannerAreaPoisStep from '../molecules/PlannerAreaPoisStep';
 import PlannerSettingsStep from '../molecules/PlannerSettingsStep';
 import PlannerWhySection from '../molecules/PlannerWhySection';
-import { areaCategoryCounts } from '../../services/areaDisplay';
+import { areaCategoryCounts, categoryCoverage } from '../../services/areaDisplay';
 import { SCAN_CORRIDOR_METERS } from '../../services/scanArea';
 import { DEFAULT_CANDIDATE_METHOD } from '../../constants/plannerMethod';
 import { routeThrough, suggestRoutes } from '../../services/routeSuggestion';
@@ -237,25 +237,6 @@ export default function PolygonResultsPanel() {
     /** Step 2 boundary: the route is accepted */
     const handleAcceptRoute = () => dispatch(acceptRoute());
 
-    /** Per-category share of POIs within the walking radius of any planned station */
-    const coverageFor = (pois: POI[], stations: PlannedStation[], allCategories: string[], priorityCategories: string[]) =>
-        allCategories.map(category => {
-            const catPOIs = pois.filter(p => p.categoryLabel === category);
-            const covered = catPOIs.filter(poi =>
-                stations.some(s => {
-                    const poiPoint = { lat: poi.coordinates[1], lng: poi.coordinates[0] };
-                    return haversine(s.position, poiPoint) <= UI_PULL_RADIUS;
-                })
-            );
-            return {
-                category,
-                total: catPOIs.length,
-                covered: covered.length,
-                coverageRate: catPOIs.length > 0 ? Math.round((covered.length / catPOIs.length) * 100) : 0,
-                isPriority: priorityCategories.includes(category),
-            };
-        }).filter(c => c.total > 0);
-
     /** Step 3 → 4 boundary: "plan" with the planning POIs (the chosen categories within 700 m of the route) */
     const handlePlan = async () => {
         const selectedPOIs = planPOIs;
@@ -270,10 +251,8 @@ export default function PolygonResultsPanel() {
             setCalculating(false);
             return;
         }
-        const validPriorityCategories = priorityCategoryIds.filter(c => allCategories.includes(c));
-        const priorityCategories = validPriorityCategories.length > 0
-            ? validPriorityCategories
-            : allCategories; // fallback: treat all as equal
+        // The starred categories; none = every category counts the same (φ = 1)
+        const priorityCategories = priorityCategoryIds.filter(c => allCategories.includes(c));
 
         // One seed for the count search and the placement, reported so the run can be replayed
         const seed = crypto.getRandomValues(new Uint32Array(1))[0];
@@ -293,7 +272,7 @@ export default function PolygonResultsPanel() {
             console.log('[StationPlanner] diagnostics', result.plan.diagnostics, 'elbow scores', result.count?.scores);
             dispatch(setPlannedStations(result.plan.stations));
             setLastRun({ result, method: candidateMethod });
-            dispatch(setCoverageReport(coverageFor(selectedPOIs, result.plan.stations, allCategories, priorityCategories)));
+            dispatch(setCoverageReport(categoryCoverage(selectedPOIs, result.plan.stations, priorityCategories, UI_PULL_RADIUS)));
 
             // ── Sensitivity Analysis (thesis experiment, dev only) ──
             // Off unless VITE_ENABLE_SENSITIVITY=true. The candidate grid doesn't depend

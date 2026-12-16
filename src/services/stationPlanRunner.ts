@@ -24,6 +24,8 @@ import {
     planStationsGravitySa,
 } from './stationPlanner';
 import type { CountMethod, CountResult, MethodUsed, PlanResult } from './stationPlanner';
+import { GRAVITY_POTENTIAL_RADIUS_M } from './gravitySaPlanner';
+import { SIC_ALPHA, SIC_D0, priorityPhi } from './stationPlannerCore';
 import { SAME_LOCATION_RADIUS_M, countStopLocations } from './stopProjection';
 
 /** Walking radius the UI plans with (also sets the imported-route POI buffer) */
@@ -119,6 +121,7 @@ export type PlanRunInput = {
     route: PlanRoute,
     pois: POI[],
     method: CandidateMethod,
+    /** Categories that get φ = 1.5 (none, or all of allCategories: φ = 1 for every one) */
     priorityCategories: string[],
     allCategories: string[],
     seed: number,
@@ -131,6 +134,8 @@ export type PlanRunInput = {
 }
 
 export type PlanRunResult = {
+    /** What the run was asked to do, for the comparison export */
+    input: PlanRunInput,
     /** The route the plan ran on (exactly the path the planner received) */
     route: PlanRoute,
     /** Count search result; null when the count was fixed by the user */
@@ -160,7 +165,7 @@ export async function runStationPlan(input: PlanRunInput): Promise<PlanRunResult
         strictNetwork: input.strictNetwork,
         coverable: input.coverable,
     });
-    return { route, count, stationCount, plan, ...(input.beta !== undefined ? { beta: input.beta } : {}) };
+    return { input, route, count, stationCount, plan, ...(input.beta !== undefined ? { beta: input.beta } : {}) };
 }
 
 /** Status line for a run's route */
@@ -202,8 +207,26 @@ export type ComparisonExport = {
     /** Candidates actually used: 'gravity-sa', 'gravity-sa+fill' (peaks topped up to N), or 'grid-sa' (< 2 peaks) */
     method_used: MethodUsed,
     seed: number,
+    /** Attractiveness exponent α */
+    alpha: number,
     beta: number,
+    /** Reference distance D0 of the distance decay (m) */
+    D0: number,
+    /** Walking radius of the objective and the coverage (m) */
+    pullRadius: number,
+    /** Gravity-SA only: POIs within this straight-line distance (m) shape the candidate potential */
+    gravityPotentialRadius: number | null,
+    /** Priority category ids: those the user starred ([] = none); batch runs pass every category */
+    priorityCategories: string[],
+    /** φ(c) applied per category id: 1.5 for priority ones, all 1 when none or every one is priority */
+    phiByCategory: Record<string, number>,
+    /** POIs the run planned with, per category id */
+    poiCountByCategory: Record<string, number>,
     objective: string,
+    /** 'auto': the count search chose the station count; 'fixed': the user set it */
+    stationCountMode: 'auto' | 'fixed',
+    /** The station count the user asked for (null with the count search) */
+    requestedStationCount: number | null,
     /** Share of coverable demand the count search targets (null with a fixed count) */
     coverageTarget: number | null,
     /** optimalP reached coverageTarget (null with a fixed count) */
@@ -225,7 +248,7 @@ export type ComparisonExport = {
     fillCount: number | null,
     /** Gravity-SA only: fewer than 2 peaks, so the Grid-SA candidates were used */
     gravityPeakFallback: boolean,
-    /** Minimum along-route gap enforced between stops (m) */
+    /** s_min: minimum along-route gap enforced between stops (m) */
     minStopSpacing: number,
     /** Smallest along-route gap between consecutive placed stops (m; null for < 2 stops) */
     achievedMinSpacing: number | null,
@@ -244,7 +267,10 @@ export type ComparisonExport = {
 
 export function buildComparisonExport(run: PlanRunResult, method: CandidateMethod): ComparisonExport {
     const { diagnostics } = run.plan;
+    const { input } = run;
     const importedRoute = run.route.imported;
+    const poiCountByCategory: Record<string, number> = {};
+    for (const poi of input.pois) poiCountByCategory[poi.categoryLabel] = (poiCountByCategory[poi.categoryLabel] ?? 0) + 1;
     const latLon = (p: Point) => [p.lat, p.lng] as [number, number];
     // Stations are numbered in candidate order, which is route order for both methods
     const stops = [...run.plan.stations]
@@ -263,8 +289,17 @@ export function buildComparisonExport(run: PlanRunResult, method: CandidateMetho
         method,
         method_used: diagnostics.methodUsed,
         seed: diagnostics.seed,
+        alpha: SIC_ALPHA,
         beta: run.beta ?? SIC_BETA,
+        D0: SIC_D0,
+        pullRadius: input.pullRadius ?? UI_PULL_RADIUS,
+        gravityPotentialRadius: method === 'gravity-sa' ? GRAVITY_POTENTIAL_RADIUS_M : null,
+        priorityCategories: [...input.priorityCategories],
+        phiByCategory: Object.fromEntries(input.allCategories.map(c => [c, priorityPhi(c, input.priorityCategories, input.allCategories)])),
+        poiCountByCategory,
         objective: diagnostics.objective,
+        stationCountMode: run.count ? 'auto' : 'fixed',
+        requestedStationCount: input.customStationCount,
         coverageTarget: run.count?.diagnostics.coverageTarget ?? null,
         coverageTargetReached: run.count?.diagnostics.coverageTargetReached ?? null,
         optimalP: run.count?.optimalP ?? null,

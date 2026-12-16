@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Route, RouteVariant, Stop } from '../../types';
 import { chooseRouteShape, existingRouteReference, plannableRoutes } from '../gtfsRouteReference';
 import { backendRouteToRoute } from '../routeMapper';
-import { buildComparisonExport } from '../stationPlanRunner';
+import { buildComparisonExport, importedPlanRoute } from '../stationPlanRunner';
 import type { PlanRunResult } from '../stationPlanRunner';
 
 function stop(id: string, lat: number, lng: number): Stop {
@@ -102,8 +102,10 @@ describe('lat/lon order', () => {
         expect(mapped.variants?.[0].path[2]).toEqual({ lat: 1.32, lng: 103.82 });
 
         const { route: ref } = existingRouteReference(mapped, stops, null);
+        const planRoute = importedPlanRoute(ref);
         const run = {
-            route: { path: ref.shape, source: 'imported', viaPoints: [], imported: ref }, count: null, stationCount: 1,
+            input: { route: planRoute, pois: [], method: 'grid-sa', priorityCategories: [], allCategories: [], seed: 1, customStationCount: 1 },
+            route: planRoute, count: null, stationCount: 1,
             plan: {
                 stations: [{ position: { lat: 1.31, lng: 103.81 }, index: 1, nearbyPOIs: [] }],
                 diagnostics: {

@@ -221,8 +221,17 @@ describe('buildComparisonExport', () => {
             method: 'gravity-sa',
             method_used: 'gravity-sa',
             seed: 1234,
+            alpha: 1,
             beta: 2,
+            D0: 100,
+            pullRadius: 500,
+            gravityPotentialRadius: 1000,
+            priorityCategories: ['food'],
+            phiByCategory: { food: 1 }, // the only category: nothing to prefer
+            poiCountByCategory: { food: 1 },
             objective: 'accessibility',
+            stationCountMode: 'auto',
+            requestedStationCount: null,
             coverageTarget: 0.9,
             coverageTargetReached: true,
             optimalP: 2,
@@ -262,6 +271,22 @@ describe('buildComparisonExport', () => {
         expect(buildComparisonExport(run, 'grid-sa')).toMatchObject({
             optimalP: null, scores: null, coverages: null, maxStations: null, countMethod: null,
             coverageTarget: null, coverageTargetReached: null,
+            stationCountMode: 'fixed', requestedStationCount: 4, gravityPotentialRadius: null,
         });
+    });
+
+    it('records the starred categories, the φ applied to each and the POIs per category', async () => {
+        const mixed = ['food', 'park', 'food', 'school'].map((categoryLabel, i): POI => ({ ...pois[0], id: String(i), categoryLabel }));
+        const exportWith = async (priorityCategories: string[]) => buildComparisonExport(
+            await runStationPlan(input({ pois: mixed, allCategories: ['food', 'park', 'school'], priorityCategories })), 'grid-sa');
+
+        expect(await exportWith(['park'])).toMatchObject({
+            priorityCategories: ['park'],
+            phiByCategory: { food: 1, park: 1.5, school: 1 },
+            poiCountByCategory: { food: 2, park: 1, school: 1 },
+        });
+        expect(await exportWith([])).toMatchObject({ priorityCategories: [], phiByCategory: { food: 1, park: 1, school: 1 } });
+        // Everything starred is the same as nothing starred
+        expect((await exportWith(['food', 'park', 'school'])).phiByCategory).toEqual({ food: 1, park: 1, school: 1 });
     });
 });

@@ -65,7 +65,6 @@ export type PoiCategory = {
     color: string,
     /** Color in the dark theme, only where it differs from `color` */
     darkColor?: string,
-    weight: number,
 };
 
 /**
@@ -75,15 +74,18 @@ export type PoiCategory = {
  *
  * The only place for a category's label and colors: the map dots, chips and
  * lists read them through services/poiCategories.ts.
+ *
+ * Categories have no weight here: the planner's priority factor φ(c) for starred
+ * categories is applied in services/stationPlannerCore.ts (priorityPhi).
  */
 export const poi_categories: PoiCategory[] = [
-    { id: 'sustenance', label: 'sustenance', color: '#e76f51', weight: 1.0 },
-    { id: 'education', label: 'education', color: '#219ebc', weight: 1.0 },
-    { id: 'transportation', label: 'transportation', color: '#b07d00', darkColor: '#ffd60a', weight: 1.0 },
-    { id: 'financial', label: 'financial', color: '#2a9d8f', weight: 1.0 },
-    { id: 'healthcare', label: 'healthcare', color: '#5f8f0f', darkColor: '#80b918', weight: 1.0 },
-    { id: 'entertainment', label: 'entertainment, arts & culture', color: '#6d28d9', darkColor: '#a78bfa', weight: 1.0 },
-    { id: 'public service', label: 'public service', color: '#607D8B', weight: 1.0 },
+    { id: 'sustenance', label: 'sustenance', color: '#e76f51' },
+    { id: 'education', label: 'education', color: '#219ebc' },
+    { id: 'transportation', label: 'transportation', color: '#b07d00', darkColor: '#ffd60a' },
+    { id: 'financial', label: 'financial', color: '#2a9d8f' },
+    { id: 'healthcare', label: 'healthcare', color: '#5f8f0f', darkColor: '#80b918' },
+    { id: 'entertainment', label: 'entertainment, arts & culture', color: '#6d28d9', darkColor: '#a78bfa' },
+    { id: 'public service', label: 'public service', color: '#607D8B' },
 ];
 
 /** Color of a POI whose category is not in poi_categories */

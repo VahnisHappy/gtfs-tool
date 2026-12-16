@@ -462,12 +462,30 @@ export async function timedAsync<T>(phase: string, run: () => Promise<T>): Promi
 // Station attractiveness (wj)
 // ---------------------------------------------------------------------------
 
+/** φ(c) of a priority (starred) category; every other category has 1.0 */
+export const PRIORITY_PHI = 1.5;
+
+/**
+ * Priority factor φ(c) in station attractiveness. 1.0 for every category
+ * when all of them are priority: there is nothing to prefer then.
+ */
+export function priorityPhi(category: string, priorityCategories?: readonly string[], allCategories?: readonly string[]): number {
+    return priorityCategories && allCategories
+        && priorityCategories.length < allCategories.length
+        && priorityCategories.includes(category)
+        ? PRIORITY_PHI : 1.0;
+}
+
 /**
  * Precompute station attractiveness (wj) for ALL candidates at once.
  * Uses walking distances from the precomputed matrix instead of haversine.
  * Called ONCE before SA — result is reused across all SA iterations.
  *
- * poi.weight carries the per-category weight (user-adjustable via UI).
+ * Each POI in reach contributes poi.weight · φ(c) · (1 − dij / pullRadius).
+ * poi.weight is a fixed 1.0 for every fetched POI (services/poiSearch.ts);
+ * only the batch's residential cells have other weights (batch/residential.ts).
+ * φ(c) is 1.5 for a category the user starred and 1.0 otherwise (priorityPhi);
+ * batch runs pass every category as priority, so φ = 1 everywhere there.
  *
  * CATEGORY COUNT COMPRESSION: raw contributions are summed PER CATEGORY
  * first, then each category's subtotal is passed through log(1+x) before
@@ -499,11 +517,8 @@ function precomputeAttractiveness(
             const dist = distMatrix[candidateIdx][poiIdx];
             if (dist <= pullRadius) {
                 const poi = pois[poiIdx];
-                const priorityBoost = (priorityCategories && allCategories
-                    && priorityCategories.length < allCategories.length
-                    && priorityCategories.includes(poi.categoryLabel))
-                    ? 1.5 : 1.0;
-                const contribution = poi.weight * priorityBoost * (1 - dist / pullRadius);
+                const phi = priorityPhi(poi.categoryLabel, priorityCategories, allCategories);
+                const contribution = poi.weight * phi * (1 - dist / pullRadius);
                 categorySubtotals[poi.categoryLabel] =
                     (categorySubtotals[poi.categoryLabel] ?? 0) + contribution;
             }

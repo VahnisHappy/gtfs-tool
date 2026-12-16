@@ -33,6 +33,9 @@ import type {
 /** Fill positions keep at least this distance (along the route, m) from every peak */
 export const FILL_MIN_PEAK_DIST_M = 75;
 
+/** POIs farther than this (straight line, m) from a route point don't add to its potential */
+export const GRAVITY_POTENTIAL_RADIUS_M = 1000;
+
 export interface GravitySaOptions {
     /** Potential sampling interval along the route in meters (default 20) */
     sampleInterval?: number;
@@ -63,7 +66,7 @@ export function computeGravityPotential(
     point: Point,
     pois: POI[],
     beta: number = SIC_BETA,
-    maxDist: number = 1000,
+    maxDist: number = GRAVITY_POTENTIAL_RADIUS_M,
 ): number {
     let potential = 0;
     for (const poi of pois) {
@@ -92,7 +95,7 @@ export function findGravityPeaks(
         sampleInterval = 20,
         peakMinDist = 150,
         beta = SIC_BETA,
-        maxPOIDist = 1000,
+        maxPOIDist = GRAVITY_POTENTIAL_RADIUS_M,
         maxCandidates = DEFAULT_MAX_CANDIDATES,
     }: {
         sampleInterval?: number;

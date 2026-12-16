@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaCategoryCounts, areaDotsVisible, corridorPathOf } from '../areaDisplay';
+import { areaCategoryCounts, areaDotsVisible, categoryCoverage, corridorPathOf } from '../areaDisplay';
 import type { POI } from '../../types';
 
 const path1 = [{ lat: 1, lng: 1 }, { lat: 2, lng: 2 }];
@@ -30,5 +30,21 @@ describe('areaCategoryCounts', () => {
         const poi = (id: string, categoryLabel: string): POI => ({ id, name: id, categoryLabel, coordinates: [0, 0], weight: 1 });
         expect(areaCategoryCounts([poi('1', 'education'), poi('2', 'sustenance'), poi('3', 'sustenance'), poi('4', 'amenity')]))
             .toEqual([{ category: 'sustenance', count: 2 }, { category: 'amenity', count: 1 }, { category: 'education', count: 1 }]);
+    });
+});
+
+describe('categoryCoverage', () => {
+    const poi = (id: string, categoryLabel: string, lat: number): POI => ({ id, name: id, categoryLabel, coordinates: [0, lat], weight: 1 });
+    const pois = [poi('1', 'education', 0.001), poi('2', 'education', 0.02), poi('3', 'sustenance', 0.001)];
+    const stations = [{ position: { lat: 0, lng: 0 } }];
+
+    it('marks only the starred categories as priority', () => {
+        expect(categoryCoverage(pois, stations, ['education'], 500)).toEqual([
+            { category: 'education', total: 2, covered: 1, coverageRate: 50, isPriority: true },
+            { category: 'sustenance', total: 1, covered: 1, coverageRate: 100, isPriority: false },
+        ]);
+    });
+    it('marks none when nothing is starred', () => {
+        expect(categoryCoverage(pois, stations, [], 500).map(c => c.isPriority)).toEqual([false, false]);
     });
 });

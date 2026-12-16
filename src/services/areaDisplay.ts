@@ -1,5 +1,6 @@
-import type { AreaStep } from '../store/states';
-import type { Point, POI, RouteReview } from '../types';
+import { haversine, poiToPoint } from '../factory';
+import type { AreaStep, CoverageEntry } from '../store/states';
+import type { PlannedStation, Point, POI, RouteReview } from '../types';
 
 /**
  * The route the 700 m corridor is drawn and checked around, from the route
@@ -29,4 +30,24 @@ export function areaCategoryCounts(pois: POI[]): { category: string, count: numb
     for (const poi of pois) counts.set(poi.categoryLabel, (counts.get(poi.categoryLabel) ?? 0) + 1);
     return [...counts].map(([category, count]) => ({ category, count }))
         .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category));
+}
+
+/**
+ * Per category, the share of its places within `radius` (straight line, m) of
+ * any planned station. isPriority marks only the categories the user starred.
+ */
+export function categoryCoverage(
+    pois: POI[], stations: Pick<PlannedStation, 'position'>[], starred: readonly string[], radius: number,
+): CoverageEntry[] {
+    return [...new Set(pois.map(p => p.categoryLabel))].map(category => {
+        const places = pois.filter(p => p.categoryLabel === category);
+        const covered = places.filter(poi => stations.some(s => haversine(s.position, poiToPoint(poi)) <= radius)).length;
+        return {
+            category,
+            total: places.length,
+            covered,
+            coverageRate: Math.round((covered / places.length) * 100),
+            isPriority: starred.includes(category),
+        };
+    });
 }
