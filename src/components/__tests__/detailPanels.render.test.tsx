@@ -210,7 +210,7 @@ describe('trip panel', () => {
         expect(field('trip id').value).toBe('');
         expect(screen.getByRole('button', { name: 'select route' })).toBeTruthy();
         // Select placeholders name what to pick, in the muted placeholder colour
-        const calendarSelect = screen.getByRole('button', { name: 'select calendar' });
+        const calendarSelect = screen.getByRole('button', { name: 'select service' });
         expect(calendarSelect.querySelector('.text-placeholder')).toBeTruthy();
         expect(screen.queryByRole('button', { name: /^delete/ })).toBeNull();
 

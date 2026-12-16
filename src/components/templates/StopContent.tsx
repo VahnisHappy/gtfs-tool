@@ -5,6 +5,7 @@ import { openStopDetail } from "../../store/slices/appSlice";
 import { StopActions } from "../../store/actions";
 import ButtonAction from "../atoms/ButtonAction";
 import StopCard from "../molecules/StopCard";
+import ListCount from "../molecules/ListCount";
 import ScrollArea from "../molecules/ScrollArea";
 import PlanStationsLink from "../molecules/PlanStationsLink";
 import { indexesSortedById } from "../../services/naturalSort";
@@ -58,9 +59,7 @@ export default function StopContent() {
                         </div>
                     )}
                 </div>
-                <div className="shrink-0 py-2">
-                    <h3 className="text-sm font-semibold text-ink">stop list ({stops.length})</h3>
-                </div>
+                <ListCount count={stops.length} noun="stop" />
                 <ScrollArea>
                     {displayOrder.length === 0 ? (
                         <div className="flex flex-col items-center gap-3 px-4 py-4 text-center">

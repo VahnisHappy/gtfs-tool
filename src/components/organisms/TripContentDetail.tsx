@@ -292,8 +292,8 @@ export default function TripContentDetail() {
                             name="serviceId"
                             label="service id"
                             options={serviceOptions}
-                            placeholder="select calendar"
-                            rules={{ required: true }}
+                            placeholder="select service"
+                            rules={{ required: 'select a service' }}
                         />
                     </div>
 

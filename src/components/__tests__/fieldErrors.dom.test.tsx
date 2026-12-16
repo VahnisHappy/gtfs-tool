@@ -168,7 +168,7 @@ describe('a new trip', () => {
     it('a save attempt shows the missing route, calendar, id and stop times', async () => {
         const user = show(<TripContentDetail />);
         await user.click(save());
-        expect(redErrors()).toEqual(['route id is required', 'service id is required', 'trip id is required', 'add times for the first and last stop']);
+        expect(redErrors()).toEqual(['route id is required', 'select a service', 'trip id is required', 'add times for the first and last stop']);
     });
 });
 

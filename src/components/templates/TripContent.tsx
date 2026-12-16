@@ -5,6 +5,7 @@ import { openTripDetail } from "../../store/slices/appSlice";
 import ButtonAction from "../atoms/ButtonAction";
 import TripCard from "../molecules/TripCard";
 import { useUnsavedChanges } from "../../hooks/unsavedChanges";
+import ListCount from "../molecules/ListCount";
 import ScrollArea from "../molecules/ScrollArea";
 import { indexesSortedById } from "../../services/naturalSort";
 
@@ -48,9 +49,7 @@ export default function TripContent() {
                     <ButtonAction label="new trip" onClick={handleNewTrip} fullWidth />
                 </div>
 
-            <div className="shrink-0 py-2">
-                <h3 className="text-sm font-semibold text-ink">trip list ({trips.length})</h3>
-            </div>
+            <ListCount count={trips.length} noun="trip" />
             <ScrollArea>
                     {displayOrder.length === 0 ? (
                         <p className="text-ink-muted text-sm px-4 py-4 text-center">no trips available. click "new trip" to create one.</p>

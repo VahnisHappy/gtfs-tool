@@ -5,6 +5,7 @@ import { RouteActions, AppActions } from "../../store/actions"
 import ButtonAction from "../atoms/ButtonAction"
 import { useMemo, useRef } from "react"
 import RouteCard from "../molecules/RouteCard"
+import ListCount from "../molecules/ListCount"
 import ScrollArea from "../molecules/ScrollArea"
 import { indexesSortedById } from "../../services/naturalSort";
 import { useUnsavedChanges } from "../../hooks/unsavedChanges"
@@ -59,9 +60,7 @@ export default function RouteContent() {
                 <div className="shrink-0 pb-2 border-b border-glass-rule">
                     <ButtonAction label="new route" onClick={handleNewRoute} fullWidth />
                 </div>
-                <div className="shrink-0 py-2">
-                    <h3 className="text-sm font-semibold text-ink">route list ({routes.length})</h3>
-                </div>
+                <ListCount count={routes.length} noun="route" />
                 <ScrollArea>
                     {displayOrder.length === 0 ? (
                         <p className="text-ink-muted text-sm px-4 py-4 text-center">no route created yet. click "new route" and select at least 2 stops to add one.</p>

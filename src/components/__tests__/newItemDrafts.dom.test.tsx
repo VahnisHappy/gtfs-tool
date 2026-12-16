@@ -54,8 +54,8 @@ const trip: Trip = { id: { value: 'T1' }, routeId: 'R1', serviceId: 'weekday', s
 
 const user = () => userEvent.setup();
 const show = (ui: ReactElement) => render(<Provider store={store}><UnsavedChangesProvider>{ui}</UnsavedChangesProvider></Provider>);
-/** The list header, e.g. "route list (1)" */
-const header = (kind: string) => screen.getByRole('heading', { name: new RegExp(`^${kind} list \\(`) }).textContent;
+/** The list header, e.g. "1 route"; null for an empty list (no header) */
+const header = (kind: string) => screen.queryByRole('heading', { name: new RegExp(`^\\d+ ${kind}s?$`) })?.textContent ?? null;
 const save = () => screen.getByRole('button', { name: 'save' });
 const saveOff = () => save().getAttribute('aria-disabled') === 'true';
 const hint = () => screen.queryByText(/^incomplete:/)?.textContent ?? null;
@@ -102,13 +102,13 @@ describe('stops', () => {
     it('opening, placing and cancelling a new stop leave the count; saving adds one', async () => {
         const u = user();
         show(<><StopContent /><StopContentDetail /><MapClicks /></>);
-        expect(header('stop')).toBe('stop list (2)');
+        expect(header('stop')).toBe('2 stops');
 
         await u.click(screen.getByRole('button', { name: 'new stop' }));
         act(() => clickMap({ lat: 13.72, lng: 100.52 }));
-        expect(header('stop')).toBe('stop list (2)');
+        expect(header('stop')).toBe('2 stops');
         await cancelPanel(u, 'Close stop panel');
-        expect(header('stop')).toBe('stop list (2)');
+        expect(header('stop')).toBe('2 stops');
 
         vi.spyOn(stopsApi, 'create').mockResolvedValue({} as never);
         vi.spyOn(stopsApi, 'getById').mockImplementation(notFound);
@@ -121,7 +121,7 @@ describe('stops', () => {
         expect(hint()).toBeNull();
         expect(saveOff()).toBe(false);
         await u.click(save());
-        expect(header('stop')).toBe('stop list (3)');
+        expect(header('stop')).toBe('3 stops');
     });
 
     it('editing uses the same rule: an emptied name turns save off', async () => {
@@ -139,13 +139,13 @@ describe('routes', () => {
     it('opening and cancelling a new route leave the count; saving adds one', async () => {
         const u = user();
         show(<><RouteContent /><RouteContentDetail /></>);
-        expect(header('route')).toBe('route list (1)');
+        expect(header('route')).toBe('1 route');
 
         await u.click(screen.getByRole('button', { name: 'new route' }));
-        expect(header('route')).toBe('route list (1)');
+        expect(header('route')).toBe('1 route');
         act(() => { store.dispatch(RouteActions.addStopToRoute('siam')); });
         await cancelPanel(u, 'Close route panel');
-        expect(header('route')).toBe('route list (1)');
+        expect(header('route')).toBe('1 route');
         expect(store.getState().routeState.draft).toBeNull();
 
         vi.spyOn(routesApi, 'create').mockResolvedValue({} as never);
@@ -161,7 +161,7 @@ describe('routes', () => {
         expect(hint()).toBeNull();
         expect(saveOff()).toBe(false);
         await u.click(save());
-        expect(header('route')).toBe('route list (2)');
+        expect(header('route')).toBe('2 routes');
         expect(store.getState().routeState.data.map(r => r.id.value)).toEqual(['R1', 'R2']);
     });
 });
@@ -171,12 +171,13 @@ describe('calendars', () => {
         const u = user();
         store.dispatch(calendarSlice.actions.setCalendar([]));
         show(<><CalendarContent /><CalendarContentDetail /></>);
-        expect(header('calendar')).toBe('calendar list (0)');
+        expect(header('calendar')).toBeNull();
+        expect(screen.getByText(/^no calendars yet/)).toBeTruthy();
 
         await u.click(screen.getByRole('button', { name: 'new calendar' }));
-        expect(header('calendar')).toBe('calendar list (0)');
+        expect(header('calendar')).toBeNull();
         await cancelPanel(u, 'Close calendar panel');
-        expect(header('calendar')).toBe('calendar list (0)');
+        expect(header('calendar')).toBeNull();
 
         vi.spyOn(calendarsApi, 'create').mockResolvedValue({} as never);
         vi.spyOn(calendarsApi, 'getById').mockImplementation(notFound);
@@ -197,7 +198,7 @@ describe('calendars', () => {
         expect(hint()).toBeNull();
         expect(saveOff()).toBe(false);
         await u.click(save());
-        expect(header('calendar')).toBe('calendar list (1)');
+        expect(header('calendar')).toBe('1 calendar');
     });
 });
 
@@ -205,12 +206,12 @@ describe('trips', () => {
     it('opening and cancelling a new trip leave the count; saving adds one', async () => {
         const u = user();
         show(<><TripContent /><TripContentDetail /></>);
-        expect(header('trip')).toBe('trip list (1)');
+        expect(header('trip')).toBe('1 trip');
 
         await u.click(screen.getByRole('button', { name: 'new trip' }));
-        expect(header('trip')).toBe('trip list (1)');
+        expect(header('trip')).toBe('1 trip');
         await cancelPanel(u, 'Close trip panel');
-        expect(header('trip')).toBe('trip list (1)');
+        expect(header('trip')).toBe('1 trip');
 
         await u.click(screen.getByRole('button', { name: 'new trip' }));
         expect(hint()).toBe('incomplete: trip id, route, calendar, first and last stop times');
@@ -221,7 +222,7 @@ describe('trips', () => {
 
         await u.click(screen.getByRole('button', { name: 'select route' }));
         await u.click(screen.getByText('R1', { selector: 'li' }));
-        await u.click(screen.getByRole('button', { name: 'select calendar' }));
+        await u.click(screen.getByRole('button', { name: 'select service' }));
         await u.click(screen.getByText('weekday', { selector: 'li' }));
         expect(hint()).toBe('incomplete: first and last stop times');
 
@@ -239,6 +240,6 @@ describe('trips', () => {
         expect(addTrip).toHaveBeenCalledTimes(1);
         expect(addTrip).toHaveBeenCalledWith(expect.objectContaining({ trip_id: 'T2', trip_short_name: 'Morning express' }));
         expect(store.getState().tripState.data[1]).toMatchObject({ id: { value: 'T2' }, shortName: 'Morning express' });
-        expect(header('trip')).toBe('trip list (2)');
+        expect(header('trip')).toBe('2 trips');
     });
 });

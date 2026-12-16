@@ -4,6 +4,7 @@ import ButtonAction from "../atoms/ButtonAction"
 import { openCalendarDetail } from "../../store/slices/appSlice"
 import { useMemo, useRef } from "react"
 import CalendarCard from "../molecules/CalendarCard"
+import ListCount from "../molecules/ListCount"
 import ScrollArea from "../molecules/ScrollArea"
 import { indexesSortedById } from "../../services/naturalSort";
 import { useUnsavedChanges } from "../../hooks/unsavedChanges"
@@ -51,9 +52,7 @@ export default function CalendarContent() {
                     <div className="shrink-0 pb-2 border-b border-glass-rule">
                         <ButtonAction label="new calendar" onClick={handleNewCalendar} fullWidth />
                     </div>
-                <div className="shrink-0 py-2">
-                    <h3 className="text-sm font-semibold text-ink">calendar list ({calendars.length})</h3>
-                </div>
+                <ListCount count={calendars.length} noun="calendar" />
                 <ScrollArea>
                         {displayOrder.length === 0 ? (
                             <p className="text-ink-muted text-sm px-4 py-4 text-center">no calendars yet. click "new calendar" to create one.</p>
