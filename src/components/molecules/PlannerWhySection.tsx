@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import type { CandidateMethod, PlannedStation } from '../../types';
 import type { CoverageEntry } from '../../store/states';
 import type { PlanRunResult } from '../../services/stationPlanRunner';
+import { poiCategoryLabel } from '../../services/poiCategories';
 import { routeStatusLabel } from '../../services/stationPlanRunner';
 
 interface Props {
@@ -107,7 +108,7 @@ export default function PlannerWhySection({ stations, run, coverage, radius, onE
                             {coverage.map(entry => (
                                 <li key={entry.category}>
                                     <div className="mb-0.5 flex justify-between text-xs text-ink-muted">
-                                        <span>{entry.category}{entry.isPriority && ' ★'}</span>
+                                        <span>{poiCategoryLabel(entry.category)}{entry.isPriority && ' ★'}</span>
                                         <span className="font-medium">{entry.covered}/{entry.total} ({entry.coverageRate}%)</span>
                                     </div>
                                     {/* The bar's width is an SVG attribute, so no inline style is needed */}
@@ -132,8 +133,9 @@ export default function PlannerWhySection({ stations, run, coverage, radius, onE
                                     {station.nearbyPOIs.length > 0 ? (
                                         <ul className="pl-3">
                                             {station.nearbyPOIs.slice(0, 3).map((poi, j) => (
-                                                <li key={j} className="truncate text-xs text-ink-muted">
-                                                    {poi.category.split(' ')[0]} {poi.name} ({poi.distance}m)
+                                                <li key={j} className="flex gap-1 text-xs text-ink-muted">
+                                                    <span className="truncate">{poiCategoryLabel(poi.category)} {poi.name}</span>
+                                                    <span className="shrink-0">({poi.distance}m)</span>
                                                 </li>
                                             ))}
                                         </ul>

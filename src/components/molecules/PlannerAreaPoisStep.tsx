@@ -1,7 +1,7 @@
 import type { AreaStep } from '../../store/states';
 import type { ScanStatus } from '../../hooks/usePoiScan';
 import type { ScanFailure } from '../../services/scanArea';
-import { POI_CATEGORIES } from '../../services/poiSearch';
+import { poiCategoryColor, poiCategoryLabel } from '../../services/poiCategories';
 import PlannerAreaStep from './PlannerAreaStep';
 import ScanProgress from './ScanProgress';
 
@@ -20,6 +20,8 @@ interface Props {
     selected: string[];
     /** Categories marked as priority (star) */
     priority: string[];
+    /** Dark theme: the categories' dark colors */
+    dark: boolean;
     /** Start drawing (the first time) */
     onDraw: () => void;
     /** Finish the area and scan its POIs */
@@ -55,7 +57,7 @@ function StarIcon({ filled }: { filled: boolean }) {
  * priority category).
  */
 export default function PlannerAreaPoisStep({
-    step, pointCount, loaded, status, failure, startedAt, counts, selected, priority,
+    step, pointCount, loaded, status, failure, startedAt, counts, selected, priority, dark,
     onDraw, onScan, onClearCorners, onRedraw, onCancel, onRetry, onSelectedChange, onTogglePriority,
 }: Props) {
     const total = counts.reduce((sum, c) => sum + c.count, 0);
@@ -120,8 +122,8 @@ export default function PlannerAreaPoisStep({
                     {counts.length > 0 && (
                         <ul aria-label="POI categories" className="mb-2 flex flex-wrap gap-1.5">
                             {counts.map(({ category, count }) => {
-                                const cat = POI_CATEGORIES.find(c => c.id === category);
-                                const label = cat?.label ?? category;
+                                const color = poiCategoryColor(category, dark);
+                                const label = poiCategoryLabel(category);
                                 const on = selected.includes(category);
                                 const starred = priority.includes(category);
                                 return (
@@ -138,7 +140,7 @@ export default function PlannerAreaPoisStep({
                                             className={`flex items-center gap-1.5 rounded-full py-1 pl-2.5 ${on ? 'pr-1 font-medium' : 'pr-2.5 hover:bg-glass-hover'} ${focusRing}`}
                                         >
                                             <svg aria-hidden="true" viewBox="0 0 10 10" className="size-2.5 shrink-0">
-                                                <circle cx="5" cy="5" r="4.5" fill={on ? cat?.color ?? '#999999' : 'none'} stroke={cat?.color ?? '#999999'} />
+                                                <circle cx="5" cy="5" r="4.5" fill={on ? color : 'none'} stroke={color} />
                                             </svg>
                                             {label}
                                             <span className="tabular-nums text-ink-muted">{count}</span>

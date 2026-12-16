@@ -4,7 +4,7 @@ import { Source, Layer } from 'react-map-gl/mapbox';
 import type { ExpressionSpecification } from 'mapbox-gl';
 import type { RootState } from '../../store';
 import { DARK_MAP_STYLE } from '../../data';
-import { POI_CATEGORIES } from '../../services/poiSearch';
+import { poiColorExpression } from '../../services/poiCategories';
 import AreaDrawLayer from './AreaDrawLayer';
 import { areaDotsVisible } from '../../services/areaDisplay';
 import { filterPOIsNearPath } from '../../services/routeArea';
@@ -41,7 +41,6 @@ export default function AreaDisplay() {
                 properties: {
                     name: poi.name,
                     category: poi.categoryLabel,
-                    color: POI_CATEGORIES.find(c => c.id === poi.categoryLabel)?.color ?? '#999999',
                     inCorridor: inCorridor ? inCorridor.has(poiKey(poi)) : true,
                 },
             })),
@@ -74,7 +73,7 @@ export default function AreaDisplay() {
                         paint={{
                             // ~3 px at zoom 12 up to ~7 px at zoom 17
                             'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 3, 17, 7],
-                            'circle-color': ['get', 'color'],
+                            'circle-color': poiColorExpression(dark),
                             'circle-opacity': opacity,
                             // A thin white rim keeps overlapping dots apart
                             'circle-stroke-color': '#ffffff',

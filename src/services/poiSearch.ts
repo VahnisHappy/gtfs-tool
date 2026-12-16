@@ -13,16 +13,11 @@
 
 import { poiApi } from './api';
 import type { OsmElementType, OverpassPOI, SearchPoisResponse } from './api';
-import { poi_categories } from '../data';
 import type { Point, POI } from '../types';
-
-export const POI_CATEGORIES = poi_categories;
-
-export type POICategory = typeof POI_CATEGORIES[number]['id'];
 
 /**
  * Maps OSM key+value pairs to frontend category labels.
- * The key is `"osmKey=osmValue"`, the value is the POI_CATEGORIES id.
+ * The key is `"osmKey=osmValue"`, the value is a poi_categories id (data/index.ts).
  *
  * Categories follow the amenity groups of the OSM wiki's Map features page
  * (https://wiki.openstreetmap.org/wiki/Map_features#Amenity). Only values
@@ -33,7 +28,7 @@ export type POICategory = typeof POI_CATEGORIES[number]['id'];
  * reason for a trip, and would fill the backend's 1000-POI Overpass limit.
  * Adult venues (brothel, love_hotel, stripclub, swingerclub) are also left out.
  */
-const OSM_TAG_TO_CATEGORY: Record<string, string> = {
+export const OSM_TAG_TO_CATEGORY: Record<string, string> = {
     // Sustenance
     'amenity=bar': 'sustenance',
     'amenity=biergarten': 'sustenance',

@@ -236,7 +236,7 @@ export type ImportedRoute = {
 export type POI = {
     id: string,
     name: string,
-    categoryLabel: string, // POI_CATEGORIES id
+    categoryLabel: string, // poi_categories id (data/index.ts)
     coordinates: [number, number], // [lon, lat]
     weight: number, // demand weight (SIC αi) and input to stop attractiveness
     osmType?: 'node' | 'way' | 'relation', // set by the batch fetch (searchPOIsComplete)
