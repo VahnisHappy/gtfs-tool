@@ -68,7 +68,9 @@ export default function CancelSaveButton({
             type="button"
             onClick={onDelete}
             aria-label={deleteLabel}
-            className={`h-9 px-4 text-sm font-medium text-red-700 bg-white border border-red-300 rounded-md transition-colors hover:bg-red-700 hover:border-red-700 hover:text-white ${focusRing}`}
+            // Quiet until the dialog asks. The reds are the closest to red-600 / red-400 that keep
+            // WCAG AA (4.5:1) on each grey: red-600 has 4.3 on gray-100, red-400 3.6 on gray-700
+            className="h-9 px-6 text-sm rounded-md transition-colors bg-gray-100 text-red-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-red-400 dark:hover:bg-gray-700 dark:hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge"
           >
             delete
           </button>

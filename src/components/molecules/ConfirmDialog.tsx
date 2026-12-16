@@ -53,7 +53,7 @@ export default function ConfirmDialog({
                         onClick={onConfirm}
                         disabled={busy}
                         className={`rounded-md px-4 py-2 text-sm font-medium text-white disabled:opacity-60 ${focusRing} ${
-                            tone === 'danger' ? 'bg-red-700 hover:bg-red-800' : 'bg-primary hover:bg-primary-hover'
+                            tone === 'danger' ? 'bg-red-600 hover:bg-red-700' : 'bg-primary hover:bg-primary-hover'
                         }`}
                     >
                         {busy ? busyLabel : confirmLabel}
