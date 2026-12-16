@@ -1,111 +1,35 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import NumberInput from '../atoms/NumberInput';
-import { getToken } from '../../services/authService';
-import { useSelector } from 'react-redux';
-import type { RootState } from '../../store';
-
-interface StopForCalculation {
-    stopId: string;
-    stopSequence: number;
-}
-
-interface CalculatedStopTime {
-    stop_sequence: number;
-    stop_id: string;
-    stop_name: string;
-    arrival_time: string;
-    departure_time: string;
-    shape_dist_traveled: number;
-    calculated_distance_meters: number;
-    calculated_travel_time_seconds: number;
-}
+import ConfirmDialog from './ConfirmDialog';
+import { normalizeTime } from '../../services/gtfsTime';
+import type { AutoTimesInput } from '../../services/autoStopTimes';
 
 interface AutoCalculateSectionProps {
-    stops: StopForCalculation[];
-    onCalculated: (times: CalculatedStopTime[]) => void;
-    disabled?: boolean;
+    /** Some stop has a time already: asks before overwriting */
+    hasTimes: boolean;
+    /** Calculates and fills in the times; throws an Error with the reason when it can't */
+    onCalculate: (input: AutoTimesInput) => void;
 }
 
-export default function AutoCalculateSection({
-    stops,
-    onCalculated,
-    disabled = false
-}: AutoCalculateSectionProps) {
-    const [hours, setHours] = useState('08');
-    const [minutes, setMinutes] = useState('00');
-    const [period, setPeriod] = useState<'AM' | 'PM'>('AM');
+/** The "auto calculate times" button and its dialog: start time, average speed, dwell time */
+export default function AutoCalculateSection({ hasTimes, onCalculate }: AutoCalculateSectionProps) {
+    const [startTime, setStartTime] = useState('08:00:00');
     const [averageSpeed, setAverageSpeed] = useState(40);
     const [dwellTime, setDwellTime] = useState(30);
-    const [isCalculating, setIsCalculating] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [isOpen, setIsOpen] = useState(false);
-    const activeAgencyId = useSelector((state: RootState) => state.agencyState.activeAgencyId);
+    const [askOverwrite, setAskOverwrite] = useState(false);
+    const startTimeId = useId();
 
-    // Convert 12-hour to 24-hour format for GTFS
-    const getStartTime24 = (): string => {
-        let h = parseInt(hours, 10) || 0;
-        if (period === 'AM') {
-            if (h === 12) h = 0;
-        } else {
-            if (h !== 12) h += 12;
-        }
-        const m = parseInt(minutes, 10) || 0;
-        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`;
-    };
-
-    const changeHours = (val: string) => {
-        const cleaned = val.replace(/\D/g, '').slice(0, 2);
-        const num = parseInt(cleaned, 10);
-        if (cleaned === '' || (num >= 0 && num <= 12)) setHours(cleaned);
-    }
-
-    const changeMinutes = (val: string) => {
-        const num = parseInt(val, 10);
-        if (val === '' || (num >= 0 && num <= 59)) setMinutes(val);
-    }
-
-    const handleCalculate = async () => {
-        if (stops.length < 2) {
-            setError('At least 2 stops are required');
-            return;
-        }
-
-        setIsCalculating(true);
-        setError(null);
-
+    const calculate = () => {
+        setAskOverwrite(false);
         try {
-            const token = getToken();
-            const response = await fetch('http://localhost:3000/trips/calculate-stop-times', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
-                    ...(activeAgencyId ? { 'x-agency-id': activeAgencyId } : {}),
-                },
-                body: JSON.stringify({
-                    stops: stops.map((stop, index) => ({
-                        stop_id: stop.stopId,
-                        stop_sequence: index + 1,
-                    })),
-                    start_time: getStartTime24(),
-                    average_speed: averageSpeed,
-                    speed_unit: 'kph',
-                    dwell_time_seconds: dwellTime,
-                }),
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.message || 'Failed to calculate times');
-            }
-
-            const calculatedTimes = await response.json();
-            onCalculated(calculatedTimes);
+            onCalculate({ startTime, speedKph: averageSpeed, dwellSeconds: dwellTime });
             setError(null);
+            setIsOpen(false);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to calculate times');
-        } finally {
-            setIsCalculating(false);
+            // The dialog stays open with the reason
+            setError(err instanceof Error ? err.message : 'failed to calculate times');
         }
     };
 
@@ -114,10 +38,10 @@ export default function AutoCalculateSection({
             {/* Trigger Button */}
             <button
                 type="button"
-                onClick={() => setIsOpen(true)}
-                className="text-xs px-3 py-1 bg-[#ff7a2f] text-white rounded-md hover:bg-[#f0691a] disabled:opacity-50 disabled:cursor-not-allowed"
+                onClick={() => { setError(null); setIsOpen(true); }}
+                className="inline-flex h-8 shrink-0 items-center rounded-md border border-glass-rule px-3 text-sm text-ink-soft transition-colors hover:bg-glass-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-accent-edge"
             >
-                <span className="text-sm font-medium text-white">auto calculate times</span>
+                auto calculate times
             </button>
 
             {/* Modal Overlay */}
@@ -147,58 +71,19 @@ export default function AutoCalculateSection({
                         <div className="p-4 space-y-4">
                             {/* Start Time */}
                             <div>
-                                <label> start time </label>
-                                <div className="flex items-center gap-2">
-                                    <input type="text" inputMode="numeric" maxLength={2} value={hours}
-                                        onChange={(e) => { changeHours(e.target.value); }}
-                                        onBlur={() => {
-                                            const num = parseInt(hours, 10);
-                                            if (isNaN(num) || num < 1) setHours('12');
-                                            else setHours(String(num).padStart(2, '0'));
-                                        }}
-                                        placeholder="hh"
-                                        className="text-center placeholder:text-placeholder"
-                                        style={{ width: '40px', minWidth: '40px', padding: '6px 4px', flexShrink: 0 }}
-                                    />
-                                    <span className="text-lg font-semibold text-gray-400">:</span>
-                                    <input type="text" inputMode="numeric" maxLength={2} value={minutes}
-                                        onChange={(e) => { changeMinutes(e.target.value); }}
-                                        onBlur={() => {
-                                            const num = parseInt(minutes, 10);
-                                            if (isNaN(num)) setMinutes('00');
-                                            else setMinutes(String(Math.min(num, 59)).padStart(2, '0'));
-                                        }}
-                                        placeholder="mm"
-                                        className="text-center placeholder:text-placeholder"
-                                        style={{ width: '40px', minWidth: '40px', padding: '6px 4px', flexShrink: 0 }}
-                                    />
-                                    <div className="flex rounded-md border border-gray-300 overflow-hidden">
-                                        <button
-                                            type="button"
-                                            onClick={() => setPeriod('AM')}
-                                            className={`px-3 py-1.5 text-xs font-medium transition-colors ${
-                                                period === 'AM'
-                                                    ? 'bg-primary text-white'
-                                                    : 'bg-white text-gray-600 hover:bg-gray-50'
-                                            }`}
-                                            style={{ border: 'none', width: 'auto' }}
-                                        >
-                                            AM
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setPeriod('PM')}
-                                            className={`px-3 py-1.5 text-xs font-medium transition-colors border-l border-gray-300 ${
-                                                period === 'PM'
-                                                    ? 'bg-primary text-white'
-                                                    : 'bg-white text-gray-600 hover:bg-gray-50'
-                                            }`}
-                                            style={{ border: 'none', borderLeft: '1px solid #D1D5DB', width: 'auto' }}
-                                        >
-                                            PM
-                                        </button>
-                                    </div>
-                                </div>
+                                <label htmlFor={startTimeId}>start time</label>
+                                <input
+                                    id={startTimeId}
+                                    type="text"
+                                    value={startTime}
+                                    onChange={e => setStartTime(e.target.value)}
+                                    onBlur={() => setStartTime(normalizeTime(startTime) ?? startTime)}
+                                    placeholder="hh:mm:ss"
+                                    maxLength={9}
+                                    autoComplete="off"
+                                    className="border border-gray-300 bg-field tabular-nums ink-field placeholder:text-placeholder focus:border-primary"
+                                />
+                                <p className="text-xs text-gray-500 mt-1">24 h; past midnight goes on from 24:00:00</p>
                             </div>
 
                             {/* Average Speed */}
@@ -233,10 +118,6 @@ export default function AutoCalculateSection({
                                     <p className="text-sm text-red-600">{error}</p>
                                 </div>
                             )}
-
-                            {stops.length < 2 && (
-                                <p className="text-xs text-gray-500 text-center">add at least 2 stops to calculate times</p>
-                            )}
                         </div>
 
                         {/* Footer */}
@@ -250,29 +131,24 @@ export default function AutoCalculateSection({
                             </button>
                             <button
                                 type="button"
-                                onClick={() => {
-                                    handleCalculate();
-                                    if (!error) setIsOpen(false);
-                                }}
-                                disabled={disabled || isCalculating || stops.length < 2}
-                                className="flex-1 py-2 px-4 bg-primary text-white rounded-md hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+                                onClick={() => { if (hasTimes) setAskOverwrite(true); else calculate(); }}
+                                className="flex-1 py-2 px-4 bg-primary text-white rounded-md hover:bg-primary-hover transition-colors"
                             >
-                                {isCalculating ? (
-                                    <>
-                                        <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                        </svg>
-                                        calculating...
-                                    </>
-                                ) : (
-                                    'calculate'
-                                )}
+                                calculate
                             </button>
                         </div>
                     </div>
                 </div>
             )}
+            <ConfirmDialog
+                isOpen={askOverwrite}
+                title="overwrite existing times?"
+                confirmLabel="overwrite"
+                onConfirm={calculate}
+                onCancel={() => setAskOverwrite(false)}
+            >
+                <p>All arrival and departure times of this trip are replaced.</p>
+            </ConfirmDialog>
         </>
     );
 }

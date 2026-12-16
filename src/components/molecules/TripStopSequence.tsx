@@ -1,126 +1,110 @@
 import { useId, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '../../store';
+import { AppActions, RouteActions } from '../../store/actions';
+import { openRouteDetail } from '../../store/slices/appSlice';
+import { useEditorNavigation } from '../../hooks/editorNavigation';
+import { calculateStopTimes } from '../../services/autoStopTimes';
+import type { AutoTimesInput } from '../../services/autoStopTimes';
+import { stopTimeProblems, tripSummary } from '../../services/tripStopTimes';
+import type { TripStopSequenceItem } from '../../services/tripStopTimes';
 import StopTimeItem from './StopTimeItem';
 import AutoCalculateSection from './AutoCalculateSection';
 import FieldError from '../atoms/FieldError';
 
-interface StopTimeData {
-    arrivalTime: string;
-    departureTime: string;
-    stopHeadsign?: string;
-    pickupType?: string;
-    dropOffType?: string;
-    shapeDistTraveled?: string;
-    timepoint?: string;
+interface TripStopSequenceProps {
+    /** route_id of the trip's route ('' = none chosen) */
+    routeId: string;
+    /** E.g. missing first/last times, in red under the list */
+    error?: string;
 }
 
-interface CalculatedStopTime {
-    stop_sequence: number;
-    stop_id: string;
-    stop_name: string;
-    arrival_time: string;
-    departure_time: string;
-    shape_dist_traveled: number;
-    calculated_distance_meters: number;
-    calculated_travel_time_seconds: number;
-}
+/**
+ * The trip's stops as a strip map in the route's colour, with their times to type in
+ * the rows and a live summary above. The order is the route's (a link opens it). A
+ * row's errors show once its times were changed and left, or after a save attempt.
+ */
+export default function TripStopSequence({ routeId, error }: TripStopSequenceProps) {
+    const { watch, setValue, formState } = useFormContext();
+    const dispatch = useDispatch();
+    const { switchTab } = useEditorNavigation();
+    const baseId = useId();
+    const stops = useSelector((state: RootState) => state.stopState.data);
+    const routes = useSelector((state: RootState) => state.routeState.data);
+    const [touchedRows, setTouchedRows] = useState<ReadonlySet<number>>(new Set());
 
-interface StopSequenceItem {
-    stopId: string;
-    stopName: string;
-    stopTime?: StopTimeData;
-}
+    const sequence: TripStopSequenceItem[] = watch('stopSequence') || [];
+    const routeIndex = routes.findIndex(r => r.id.value === routeId);
+    const route = routeIndex >= 0 ? routes[routeIndex] : undefined;
+    const saveTried = formState.submitCount > 0;
+    const problems = stopTimeProblems(sequence)
+        .map(row => row.filter(p => saveTried || p.rows.some(r => touchedRows.has(r))));
 
-/** The trip's stops with their times; `error` (e.g. missing first/last times) shows in red under it */
-export default function TripStopSequence({ error }: { error?: string }) {
-    const { watch, setValue } = useFormContext();
-    const errorId = `${useId()}-error`;
-    const stops = useSelector((state: RootState) => state.stopState?.data || []);
-    
-    const [calculatedTimesKey, setCalculatedTimesKey] = useState(0);
-    
-    const stopSequence: StopSequenceItem[] = watch('stopSequence') || [];
+    const openRoute = () => switchTab('routes', () => {
+        if (!route) return;
+        dispatch(RouteActions.startEditingRoute(routeIndex));
+        dispatch(AppActions.setMode('draw'));
+        dispatch(openRouteDetail({ mode: 'edit', ...route, routeIndex }));
+    });
 
-    const handleCalculatedTimes = (calculatedTimes: CalculatedStopTime[]) => {
-        const updatedSequence = stopSequence.map((stop) => {
-            const calculated = calculatedTimes.find(ct => ct.stop_id === stop.stopId);
-            if (calculated) {
-                return {
-                    ...stop,
-                    stopTime: {
-                        arrivalTime: calculated.arrival_time,
-                        departureTime: calculated.departure_time,
-                        shapeDistTraveled: String(Math.round(calculated.shape_dist_traveled)),
-                    }
-                };
-            }
-            return stop;
-        });
-        setValue('stopSequence', updatedSequence, { shouldDirty: true });
-        setCalculatedTimesKey(prev => prev + 1);
-    };
-
-    const handleStopTimeChange = (index: number, arrivalTime: string, departureTime: string) => {
-        const updatedSequence = stopSequence.map((stop, i) => {
-            if (i === index) {
-                return {
-                    ...stop,
-                    stopTime: {
-                        ...stop.stopTime,
-                        arrivalTime,
-                        departureTime
-                    }
-                };
-            }
-            return stop;
-        });
-        setValue('stopSequence', updatedSequence, { shouldDirty: true });
+    /** Fill every stop's times, by position (a loop visits a stop twice); throws what the dialog shows */
+    const calculate = (input: AutoTimesInput) => {
+        if (!route) throw new Error('choose a route first');
+        const byId = new Map(stops.map(s => [s.id.value, { lat: s.lat, lng: s.lng }]));
+        const times = calculateStopTimes(sequence.map(s => ({ stopId: s.stopId, point: byId.get(s.stopId) ?? null })), route, input);
+        setValue('stopSequence', sequence.map((s, i) => ({ ...s, stopTime: { ...s.stopTime, ...times[i] } })), { shouldDirty: true });
     };
 
     return (
-        <div className="space-y-2 border-t pt-4">
-            <div className="flex justify-between items-center mb-2">
-                <h3 className="text-sm font-semibold text-ink">stop sequence ({stopSequence.length})</h3>
-                {stopSequence.length >= 2 && (
-                <AutoCalculateSection
-                    stops={stopSequence.map(s => ({ stopId: s.stopId, stopSequence: 0 }))}
-                    onCalculated={handleCalculatedTimes}
-                    disabled={stopSequence.length < 2}
-                />
-            )}
+        <section aria-labelledby={`${baseId}-title`} className="border-t border-glass-rule pt-4">
+            <div className="mb-2 flex items-center justify-between gap-2">
+                <h4 id={`${baseId}-title`} className="mb-0! text-sm font-semibold text-ink">stop sequence</h4>
+                {sequence.length >= 2 && (
+                    <AutoCalculateSection
+                        hasTimes={sequence.some(s => s.stopTime?.arrivalTime || s.stopTime?.departureTime)}
+                        onCalculate={calculate}
+                    />
+                )}
             </div>
-            
-            {stops.length === 0 ? (
-                <div className="p-4 rounded-xs border border-glass-rule">
-                    <p className="text-sm text-ink-muted text-center">no stops available</p>
-                </div>
-            ) : stopSequence.length === 0 ? (
-                <div className="p-4 rounded-xs border border-glass-rule">
-                    <p className="text-sm text-ink-muted text-center">no stops in sequence. please select route.</p>
-                </div>
+
+            {sequence.length === 0 ? (
+                <p className="text-sm italic text-ink-muted">
+                    {routeId ? 'this route has no stops.' : 'no stops yet. select a route.'}
+                </p>
             ) : (
-                <div className="p-2 border border-glass-rule rounded-xs space-y-2">
-                    {/* <div className="bg-panel-tint px-3 py-2 flex justify-between items-center">
-                        <span className="text-xs font-medium text-ink-muted">search stop ({stopSequence.length} stops)</span>
-                    </div> */}
-                    <div className="max-h-96 overflow-y-auto">
-                        {stopSequence.map((stop, index) => (
+                <>
+                    <p className="text-xs tabular-nums text-ink-soft">{tripSummary(sequence)}</p>
+                    {routeId && (
+                        <p className="mt-0.5 mb-2 text-xs text-ink-muted">
+                            stops from{' '}
+                            {route ? (
+                                <button
+                                    type="button"
+                                    onClick={openRoute}
+                                    className="rounded-sm text-primary-ink underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge"
+                                >
+                                    {routeId}
+                                </button>
+                            ) : routeId}
+                        </p>
+                    )}
+                    <ol aria-label="stops in order" className="-mx-1">
+                        {sequence.map((stop, index) => (
                             <StopTimeItem
-                                key={`${stop.stopId}-${index}-${calculatedTimesKey}`}
-                                stopId={stop.stopId}
-                                stopName={stop.stopName}
-                                sequence={index + 1}
-                                stopTime={stop.stopTime}
-                                onTimeChange={(arrival, departure) => handleStopTimeChange(index, arrival, departure)}
+                                key={`${stop.stopId}-${index}`}
+                                stop={stop}
+                                index={index}
+                                count={sequence.length}
+                                color={route?.color || '#00a8e8'}
+                                problems={problems[index]}
+                                onTouched={() => setTouchedRows(rows => new Set([...rows, index]))}
                             />
                         ))}
-                    </div>
-                </div>
-                
+                    </ol>
+                </>
             )}
-            <FieldError id={errorId} section message={error} />
-        </div>
+            <FieldError id={`${baseId}-error`} section message={error} />
+        </section>
     );
 }

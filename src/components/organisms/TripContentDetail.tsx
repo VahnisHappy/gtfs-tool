@@ -12,7 +12,8 @@ import { useForm, FormProvider } from "react-hook-form";
 import type { Trip, StopTime, Time } from "../../types";
 import { useAddTripMutation, useDeleteTripMutation, useUpdateTripMutation } from "../../services/gtfsApi";
 import FormInput from "../molecules/FormInput";
-import { routeStopSequence, tripStopTimesPayload } from "../../services/tripStopTimes";
+import { routeStopSequence, tripStopSequence, tripStopTimesPayload } from "../../services/tripStopTimes";
+import type { TripStopSequenceItem } from "../../services/tripStopTimes";
 import { ID_FALLBACK_PREFIX, ID_LOCKED_HINT, ID_RULES, suggestId } from "../../services/uniqueIds";
 import ErrorMessage from "../molecules/ErrorMessage";
 import RightPanel from './RightPanel';
@@ -20,17 +21,6 @@ import DeleteDialog from "./DeleteDialog";
 import { useDeleteFlow } from "../../hooks/useDeleteFlow";
 import { useGuardedPanel } from "../../hooks/unsavedChanges";
 import { detailTitle } from "../../services/panelTitle";
-
-interface StopTimeData {
-    arrivalTime: string;
-    departureTime: string;
-}
-
-interface StopSequenceItem {
-    stopId: string;
-    stopName: string;
-    stopTime?: StopTimeData;
-}
 
 interface TripFormData {
     /** route_id of the trip's route ('' = none chosen) */
@@ -40,7 +30,7 @@ interface TripFormData {
     tripId: string;
     /** GTFS trip_short_name (optional) */
     tripName: string;
-    stopSequence: StopSequenceItem[];
+    stopSequence: TripStopSequenceItem[];
     headsign: string;
     direction: string;
     blockId: string;
@@ -103,24 +93,22 @@ export default function TripContentDetail() {
     const timesError = methods.formState.submitCount > 0 && missing.some(m => m.endsWith('stop times'))
         ? 'add times for the first and last stop' : undefined;
 
-    // Auto-populate stop sequence when route is selected (only for new trips, not edit mode)
+    // The stops come from the chosen route. A saved trip keeps its own stops and times until
+    // another route is chosen (and gets them back with its own route)
+    const sequenceRouteId = useRef('');
     useEffect(() => {
-        // Skip if in edit mode - the edit mode useEffect handles populating stop sequence
-        if (isEditMode) return;
-        
+        const routeChanged = sequenceRouteId.current !== routeId;
+        sequenceRouteId.current = routeId;
+        if (isEditMode) {
+            if (!routeChanged || !selectedTrip) return;
+            if (routeId === (selectedTrip.routeId ?? '')) {
+                setValue('stopSequence', tripStopSequence(selectedTrip, stops), { shouldDirty: true });
+                return;
+            }
+        }
         const route = routeId ? routes.find(r => r.id.value === routeId) : undefined;
         setValue('stopSequence', route ? routeStopSequence(route, stops) : []);
-    }, [routeId, routes, stops, setValue, isEditMode]);
-
-
-    // Helper to format Time object to HH:MM:SS string
-    const formatTime = (time: Time | null | undefined): string => {
-        if (!time) return '';
-        const h = String(time.hour).padStart(2, '0');
-        const m = String(time.minute).padStart(2, '0');
-        const s = String(time.second || 0).padStart(2, '0');
-        return `${h}:${m}:${s}`;
-    };
+    }, [routeId, routes, stops, setValue, isEditMode, selectedTrip]);
 
     // Load the selected trip into the form once each time its panel opens (as the form's
     // starting values, so an unchanged trip is not "dirty"); a new trip starts empty. Done on
@@ -133,29 +121,13 @@ export default function TripContentDetail() {
         if (isOpen && isEditMode && selectedTrip) {
             // Optional fields are not stored in Trip type, so we leave them empty for edit
             // They would need to be fetched from the backend if we want to populate them
-            let sequence: StopSequenceItem[] = [];
-
-            // Build stop sequence from trip's stopTimes
-            if (selectedTrip.stopTimes && selectedTrip.stopTimes.length > 0) {
-                sequence = selectedTrip.stopTimes.map((st: StopTime) => {
-                    const stop = stops.find(s => s.id.value === st.stopId);
-                    return {
-                        stopId: st.stopId,
-                        stopName: stop?.name.value || '',
-                        stopTime: {
-                            arrivalTime: formatTime(st.arrivalTime?.value),
-                            departureTime: formatTime(st.departureTime?.value)
-                        }
-                    };
-                });
-            }
             reset({
                 ...EMPTY_TRIP_FORM,
                 tripId: selectedTrip.id?.value || '',
                 tripName: selectedTrip.shortName ?? '',
                 routeId: selectedTrip.routeId ?? '',
                 serviceId: selectedTrip.serviceId ?? '',
-                stopSequence: sequence,
+                stopSequence: tripStopSequence(selectedTrip, stops),
             });
         } else if (isOpen) {
             reset(EMPTY_TRIP_FORM);
@@ -197,6 +169,11 @@ export default function TripContentDetail() {
         };
     };
 
+    const toStopTime = ({ stopId, stopTime }: TripStopSequenceItem): StopTime => {
+        const { arrivalTime = '', departureTime = '', ...options } = stopTime ?? {};
+        return { ...options, stopId, arrivalTime: { value: parseTimeString(arrivalTime) }, departureTime: { value: parseTimeString(departureTime) } };
+    };
+
     const onSubmit = async (data: TripFormData) => {
         setSaveError(null);
         // The id as typed (required: save is off while it's empty or taken)
@@ -235,11 +212,7 @@ export default function TripContentDetail() {
                 // Update in Redux store
                 const tripIndex = selectedTrip.tripIndex;
                 if (tripIndex !== undefined) {
-                    const stopTimesData: StopTime[] = data.stopSequence.map((s) => ({
-                        arrivalTime: { value: parseTimeString(s.stopTime?.arrivalTime || '') },
-                        departureTime: { value: parseTimeString(s.stopTime?.departureTime || '') },
-                        stopId: s.stopId
-                    }));
+                    const stopTimesData: StopTime[] = data.stopSequence.map(toStopTime);
                     const tripData: Trip = {
                         id: { value: tripIdToSave },
                         routeId: data.routeId || null,
@@ -254,11 +227,7 @@ export default function TripContentDetail() {
                 console.log('Trip saved successfully:', result);
                 
                 // Convert API response to local format for Redux
-                const stopTimesData: StopTime[] = data.stopSequence.map((s) => ({
-                    arrivalTime: { value: parseTimeString(s.stopTime?.arrivalTime || '') },
-                    departureTime: { value: parseTimeString(s.stopTime?.departureTime || '') },
-                    stopId: s.stopId
-                }));
+                const stopTimesData: StopTime[] = data.stopSequence.map(toStopTime);
 
                 const tripData: Trip = {
                     id: { value: tripIdToSave },
@@ -282,6 +251,10 @@ export default function TripContentDetail() {
         }
     };
 
+    const saveBlocked = missing.length > 0 || idTaken;
+    /** Every way to save: blocked, it only shows every field's error */
+    const attemptSave = handleSubmit(saveBlocked ? () => undefined : onSubmit);
+
     return (
         <FormProvider {...methods}>
             <RightPanel
@@ -290,16 +263,16 @@ export default function TripContentDetail() {
                 title={detailTitle('trip', selectedTrip?.mode, watch('tripName') || watch('tripId'))}
                 onClose={requestClose}
                 closeLabel="Close trip panel"
-                onSubmit={handleSubmit(onSubmit)}
+                onSubmit={attemptSave}
                 footer={<>
                     <ErrorMessage message={saveError} className="mx-4" />
                     <CancelSaveButton
                         onCancel={requestClose}
-                        onSave={handleSubmit(onSubmit)}
-                        disabled={missing.length > 0 || idTaken}
+                        onSave={attemptSave}
+                        disabled={saveBlocked}
                         incomplete={missing}
                         // A blocked save is a save attempt: every field shows its error (nothing is saved)
-                        onBlockedSave={handleSubmit(() => undefined)}
+                        onBlockedSave={attemptSave}
                         onDelete={isEditMode ? deletion.open : undefined}
                         deleteLabel={`delete ${tripLabel}`}
                     />
@@ -339,7 +312,8 @@ export default function TripContentDetail() {
         
                     <TripOptional />
 
-                    <TripStopSequence error={timesError} />
+                    {/* Another trip or route starts over: rows collapsed, no errors shown */}
+                    <TripStopSequence key={`${formKey}:${routeId}`} routeId={routeId} error={timesError} />
                 </div>
             </RightPanel>
         </FormProvider>

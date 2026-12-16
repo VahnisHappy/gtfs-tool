@@ -121,11 +121,20 @@ export type Time = {
     second: number
 }
 
+/** Optional stop_times fields, as form values ('' or missing = not set) */
+export type StopTimeOptions = {
+    stopHeadsign?: string,
+    pickupType?: string,
+    dropOffType?: string,
+    shapeDistTraveled?: string,
+    timepoint?: string,
+}
+
 export type StopTime = {
     arrivalTime: Field<Time | null>,
     departureTime: Field<Time | null>,
     stopId: string,
-}
+} & StopTimeOptions
 
 export type Trip = {
     id: Field<string>,

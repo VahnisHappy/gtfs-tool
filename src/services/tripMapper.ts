@@ -3,7 +3,7 @@
  * trips: references by id (route_id, service_id, stop_id), stop_times in
  * stop_sequence order, trip_short_name as the trip's name.
  */
-import type { Trip, StopTime, Time } from '../types';
+import type { Trip, StopTime, StopTimeOptions, Time } from '../types';
 
 export interface BackendTrip {
   trip_id: string;
@@ -41,12 +41,27 @@ const parseTimeString = (timeStr: string): Time | null => {
   };
 };
 
+type BackendStopTime = NonNullable<BackendTrip['stop_times']>[number];
+
+/** The optional fields that are set (null in the database = not set) */
+function stopTimeOptions(st: BackendStopTime): StopTimeOptions {
+  const options = {
+    stopHeadsign: st.stop_headsign,
+    pickupType: st.pickup_type,
+    dropOffType: st.drop_off_type,
+    shapeDistTraveled: st.shape_dist_traveled,
+    timepoint: st.timepoint,
+  };
+  return Object.fromEntries(Object.entries(options).filter(([, v]) => v !== null && v !== undefined).map(([k, v]) => [k, String(v)]));
+}
+
 export function backendTripToTrip(backendTrip: BackendTrip): Trip {
   const sortedStopTimes = [...(backendTrip.stop_times || [])].sort((a, b) => a.stop_sequence - b.stop_sequence);
   const stopTimes: StopTime[] = sortedStopTimes.map(st => ({
     arrivalTime: { value: parseTimeString(st.arrival_time) },
     departureTime: { value: parseTimeString(st.departure_time) },
     stopId: st.stop_id,
+    ...stopTimeOptions(st),
   }));
   return {
     id: { value: backendTrip.trip_id },

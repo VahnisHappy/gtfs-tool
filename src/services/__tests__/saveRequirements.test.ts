@@ -71,6 +71,9 @@ describe('trip', () => {
         // Middle stops may stay empty; hours past 24 are fine (GTFS)
         expect(tripMissing({ id: 'x', routeId: 'R1', serviceId: 'weekday', stopSequence: sequence })).toEqual([]);
         expect(tripMissing({ id: 'x', routeId: 'R1', serviceId: 'weekday', stopSequence: [times('8:0', '08:00'), times('09:00', '09:00')] }))
-            .toEqual(['first stop times']);
+            .toEqual(['first stop times', 'stop times as HH:MM:SS']);
+        // No time before the one it follows
+        expect(tripMissing({ id: 'x', routeId: 'R1', serviceId: 'weekday', stopSequence: [times('09:00:00', '09:00:00'), times('08:59:59', '09:10:00')] }))
+            .toEqual(['stop times in order']);
     });
 });

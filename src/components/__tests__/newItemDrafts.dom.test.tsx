@@ -225,11 +225,9 @@ describe('trips', () => {
         await u.click(screen.getByText('weekday', { selector: 'li' }));
         expect(hint()).toBe('incomplete: first and last stop times');
 
-        // Open each stop of the sequence and give it its times
-        await u.click(screen.getByRole('button', { name: /siam/i }));
-        await u.click(screen.getByRole('button', { name: /chidlom/i }));
-        const [firstArrival, lastArrival] = screen.getAllByLabelText('arrival time');
-        const [firstDeparture, lastDeparture] = screen.getAllByLabelText('departure time');
+        // Each stop's times are inputs in its row
+        const [firstArrival, lastArrival] = screen.getAllByLabelText(/^arrival time/);
+        const [firstDeparture, lastDeparture] = screen.getAllByLabelText(/^departure time/);
         await u.type(firstArrival, '08:00:00');
         await u.type(firstDeparture, '08:01:00');
         expect(hint()).toBe('incomplete: last stop times');

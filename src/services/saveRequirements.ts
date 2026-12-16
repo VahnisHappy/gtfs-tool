@@ -7,6 +7,8 @@
 
 import { validPosition } from './stopPlacement';
 import { MIN_ROUTE_STOPS } from './stripMap';
+import { normalizeTime } from './gtfsTime';
+import { stopTimeProblems } from './tripStopTimes';
 
 export function stopMissing(form: { id: string | undefined, name: string | undefined, lat: number | null | undefined, lon: number | null | undefined }): string[] {
     const missing: string[] = [];
@@ -63,10 +65,8 @@ export function calendarMissing(form: {
     return missing;
 }
 
-/** A GTFS time, hours past 24 allowed: H:MM or H:MM:SS */
-const TIME = /^\d{1,3}:[0-5]\d(:[0-5]\d)?$/;
 const hasTimes = (stopTime: { arrivalTime?: string, departureTime?: string } | undefined) =>
-    TIME.test(stopTime?.arrivalTime?.trim() ?? '') && TIME.test(stopTime?.departureTime?.trim() ?? '');
+    normalizeTime(stopTime?.arrivalTime) !== null && normalizeTime(stopTime?.departureTime) !== null;
 
 export function tripMissing(form: {
     id: string | undefined,
@@ -88,5 +88,8 @@ export function tripMissing(form: {
         else if (!firstOk) missing.push('first stop times');
         else if (!lastOk) missing.push('last stop times');
     }
+    const problems = stopTimeProblems(sequence).flat();
+    if (problems.some(p => p.kind === 'format')) missing.push('stop times as HH:MM:SS');
+    if (problems.some(p => p.kind === 'order')) missing.push('stop times in order');
     return missing;
 }
