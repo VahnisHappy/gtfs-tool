@@ -81,7 +81,7 @@ const POSITIONAL_ORDER: readonly PositionalMethod[] = [...METHOD_IDS, 'real'];
 export type PositionalConfig = {
     seeds: number[],
     methods: PositionalMethod[],
-    /** s_min values for Grid-SA/Gravity-SA (Uniform ignores s_min) */
+    /** s_min values for Grid-SA/Gravity-SA (Uniform ignores s_min). Required */
     sMins: number[],
     /** 'poi': pois_poi.json; 'poi+res': pois_poi+res.json (POIs + residential cells, scripts/prefetchResidential.ts) */
     demandMode: 'poi' | 'poi+res',
@@ -91,8 +91,8 @@ export type PositionalConfig = {
     beta: number,
     /**
      * Gravity-SA only: POIs farther than this (straight line, m) do not
-     * contribute to the gravity potential that picks its candidates. The
-     * r1000 run (results_r1000.csv) used the planner default 1000.
+     * contribute to the gravity potential that picks its candidates. Required
+     * (thesis: 700); the r1000 run (results_r1000.csv) used the planner default 1000.
      */
     gravityRadiusM: number,
     /** POI snapshots under root, e.g. 'frozen_v2' (never fetched by this experiment) */
@@ -119,19 +119,44 @@ export type PositionalConfig = {
     residential?: { definition: string, aggregationM: number, weightScheme: string },
 }
 
-export const DEFAULT_POSITIONAL_CONFIG: PositionalConfig = {
+/**
+ * Defaults of the optional keys. sMins and gravityRadiusM have none: they decide
+ * the results, so every config must set them (loadPositionalConfig).
+ */
+export const DEFAULT_POSITIONAL_CONFIG: Omit<PositionalConfig, 'sMins' | 'gravityRadiusM'> = {
     seeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
     methods: [...POSITIONAL_ORDER],
-    sMins: [100, 150, 200, 250],
     demandMode: 'poi',
     countMode: 'match-real',
     pinTerminals: true,
     pullRadius: 500,
     beta: SIC_BETA,
-    gravityRadiusM: 1000,
     frozenDir: 'frozen_v2',
     resultsDir: 'results_positional',
 };
+
+const isPositive = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
+
+/**
+ * Read <root>/<configFile>. Throws when the file is missing, or when it doesn't
+ * set gravityRadiusM and sMins itself: a run never falls back to other values.
+ */
+export function loadPositionalConfig(root: string, configFile = 'config_positional.json'): PositionalConfig {
+    const path = join(root, configFile);
+    if (!existsSync(path)) throw new Error(`no config at ${path}`);
+    const config = JSON.parse(readFileSync(path, 'utf8')) as Partial<PositionalConfig>;
+    const { gravityRadiusM, sMins } = config;
+    const got = (v: unknown) => (v === undefined ? 'it is missing' : `got ${JSON.stringify(v)}`);
+    const problems: string[] = [];
+    if (!isPositive(gravityRadiusM)) {
+        problems.push(`"gravityRadiusM" must be a positive number of meters, e.g. 700 (${got(gravityRadiusM)})`);
+    }
+    if (!Array.isArray(sMins) || sMins.length === 0 || !sMins.every(isPositive)) {
+        problems.push(`"sMins" must be a list of positive s_min values in meters, e.g. [150] (${got(sMins)})`);
+    }
+    if (problems.length > 0) throw new Error(`${path}: ${problems.join('; ')}. There is no default.`);
+    return { ...DEFAULT_POSITIONAL_CONFIG, ...config } as PositionalConfig;
+}
 
 export type PositionalOptions = {
     root: string,
@@ -835,12 +860,7 @@ export async function runPositional(options: PositionalOptions): Promise<Positio
         throw new Error(`--rerun-csv needs a .csv file name other than results.csv (got "${rerunCsv}")`);
     }
     const configFile = options.configFile ?? 'config_positional.json';
-    const configPath = join(root, configFile);
-    if (options.configFile && !existsSync(configPath)) throw new Error(`no config at ${configPath}`);
-    const config: PositionalConfig = {
-        ...DEFAULT_POSITIONAL_CONFIG,
-        ...(existsSync(configPath) ? JSON.parse(readFileSync(configPath, 'utf8')) as Partial<PositionalConfig> : {}),
-    };
+    const config = loadPositionalConfig(root, configFile);
     if (options.betas) {
         if (!config.betas) throw new Error('--betas needs a β-sensitivity config (one with a "betas" list)');
         config.betas = options.betas;

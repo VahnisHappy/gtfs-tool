@@ -15,6 +15,7 @@
  * with `--rescore` it only adds z_eval and the real rows to finished runs (no SA);
  * with `--rerun-csv results_rerun.csv` only this invocation's rows are written there (results.csv untouched).
  * `--config config_beta.json` reads another config under <root> (default config_positional.json);
+ * the config must set gravityRadiusM and sMins (there is no default);
  * a config with a `betas` list runs the β-sensitivity experiment, `--betas 1,3` overrides that list.
  * `--route` takes one route or a comma-separated list.
  * `--prefetch --frozen-dir frozen_v2 --overpass-endpoint <url> --exclude-copies` freezes one
@@ -32,7 +33,7 @@ import { setMatrixStore } from '../services/walkingDistanceMatrix';
 import { createFsMatrixStore } from './fsMatrixStore';
 import { CSV_COLUMNS, rebuildResultsCsv, runBatch } from './batchRunner';
 import { CANDIDATE_METHODS, METHOD_IDS } from '../constants/methods';
-import { BETA_CSV_COLUMNS, DEFAULT_POSITIONAL_CONFIG, POSITIONAL_CSV_COLUMNS, runPositional } from './positional';
+import { BETA_CSV_COLUMNS, DEFAULT_POSITIONAL_CONFIG, POSITIONAL_CSV_COLUMNS, loadPositionalConfig, runPositional } from './positional';
 import type { PositionalMethod, PositionalOptions } from './positional';
 import type { BatchOptions } from './batchRunner';
 
@@ -150,6 +151,8 @@ export function defaultProgressLog(argv: string[], root: string, resultsDir: str
 export async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
     const flag = (name: string) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
     const root = resolve(process.cwd(), flag('--root') ?? 'experiments');
+    // A config without its required values fails here, before any folder or log is created
+    if (flag('--experiment') === 'positional') loadPositionalConfig(root, flag('--config'));
     const configInfo = positionalConfigInfo(root, flag('--config'));
     const progressLog = resolve(process.cwd(), flag('--progress-log') ?? defaultProgressLog(argv, root, configInfo.resultsDir));
     // Fail before any work if the log can't be written (e.g. an archived, read-only results folder)

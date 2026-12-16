@@ -17,6 +17,7 @@ import {
     runId,
     candidateSpacing,
     gapsBelow,
+    loadPositionalConfig,
     nearestDistances,
     nearestMetrics,
     positionalErrors,
@@ -31,7 +32,7 @@ import {
     uniformChainages,
 } from '../positional';
 import type { PositionalRow } from '../positional';
-import { parsePositionalArgs } from '../cli';
+import { main, parsePositionalArgs } from '../cli';
 import { listRouteZips, routeCityOf, routeNameOf } from '../batchRunner';
 
 // ---------------------------------------------------------------------------
@@ -402,7 +403,7 @@ describe('positional dry run', () => {
     it('--rescore adds z_eval and the real row to finished runs without touching their other values', async () => {
         const root = makeRoot();
         roots.push(root);
-        writeFileSync(join(root, 'config_positional.json'), JSON.stringify({ seeds: [1], sMins: [100], methods: ['uniform', 'grid-sa', 'gravity-sa'] }));
+        writeFileSync(join(root, 'config_positional.json'), JSON.stringify({ seeds: [1], sMins: [100], gravityRadiusM: 700, methods: ['uniform', 'grid-sa', 'gravity-sa'] }));
         const before = (await runPositional({ root, log: () => {} })).rows;
         // Runs finished before z_eval existed
         const runsDir = join(root, 'results_positional', 'runs');
@@ -468,6 +469,44 @@ describe('positional dry run', () => {
             .toMatchObject({ route: 'x', seeds: [1], sMins: [100, 250], methods: ['uniform', 'gravity-sa'] });
         expect(() => parsePositionalArgs(['--methods', 'random'], '/')).toThrow(/uniform, grid-sa, gravity-sa, real/);
         expect(parsePositionalArgs(['--rescore', '--methods', 'real'], '/')).toMatchObject({ rescore: true, methods: ['real'] });
+    });
+});
+
+describe('required config values', () => {
+    const rootWith = (config: Record<string, unknown> | null): string => {
+        const root = makeRoot();
+        roots.push(root);
+        if (config) writeFileSync(join(root, 'config_positional.json'), JSON.stringify(config));
+        else rmSync(join(root, 'config_positional.json'));
+        return root;
+    };
+
+    it.each([
+        ['no gravityRadiusM', { sMins: [150] }, /"gravityRadiusM" must be .*it is missing/],
+        ['no sMins', { gravityRadiusM: 700 }, /"sMins" must be .*it is missing/],
+        ['an empty sMins', { gravityRadiusM: 700, sMins: [] }, /"sMins" must be .*got \[\]/],
+        ['a null radius', { gravityRadiusM: null, sMins: [150] }, /"gravityRadiusM" must be .*got null/],
+        ['no config file', null, /no config at/],
+    ])('%s → a clear error, nothing written', async (_, config, message) => {
+        const root = rootWith(config);
+        await expect(runPositional({ root, log: () => {} })).rejects.toThrow(message);
+        await expect(main(['--experiment', 'positional', '--root', root])).rejects.toThrow(message);
+        expect(existsSync(join(root, 'results_positional'))).toBe(false);
+    });
+
+    it('names both values when both are missing; --s-min does not replace the config value', async () => {
+        const root = rootWith({ seeds: [1] });
+        await expect(runPositional({ root, sMins: [150], log: () => {} })).rejects.toThrow(/gravityRadiusM.*sMins/);
+    });
+
+    // config.json is the legacy batch's (batchRunner.ts), not a positional config
+    const committed = readdirSync('experiments').filter(f => /^config_.*\.json$/.test(f));
+    it('finds the committed experiment configs', () => expect(committed).toContain('config_positional_v2.json'));
+    it.each(committed)('%s sets both: 700 m and its own s_min list', file => {
+        const raw = JSON.parse(readFileSync(join('experiments', file), 'utf8'));
+        const config = loadPositionalConfig('experiments', file);
+        expect(config.gravityRadiusM).toBe(700);
+        expect(config.sMins).toEqual(raw.sMins);
     });
 });
 
