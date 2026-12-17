@@ -6,6 +6,7 @@ import { StopActions } from "../../store/actions";
 import ButtonAction from "../atoms/ButtonAction";
 import StopCard from "../molecules/StopCard";
 import ListCount from "../molecules/ListCount";
+import LoadFailed from "../molecules/LoadFailed";
 import ScrollArea from "../molecules/ScrollArea";
 import PlanStationsLink from "../molecules/PlanStationsLink";
 import { indexesSortedById } from "../../services/naturalSort";
@@ -17,6 +18,8 @@ export default function StopContent() {
     const selectedStopIndex = useSelector((state: RootState) => state.stopState.selectedIndex);
     const selectedStop = useSelector((state: RootState) => state.appState.selectedStop);
     const isStopDetailOpen = useSelector((state: RootState) => state.appState.isStopDetailOpen);
+    /** The stops couldn't be loaded: an empty list doesn't mean there are none */
+    const loadFailed = useSelector((state: RootState) => state.loadState.stops.error !== null);
     const dispatch = useDispatch();
     const stopListRef = useRef<HTMLDivElement>(null);
     // Sorted by id (the lists hold saved items only: a new one is in its panel until saved)
@@ -59,9 +62,10 @@ export default function StopContent() {
                         </div>
                     )}
                 </div>
+                <LoadFailed kind="stops" />
                 <ListCount count={stops.length} noun="stop" />
                 <ScrollArea>
-                    {displayOrder.length === 0 ? (
+                    {displayOrder.length === 0 ? !loadFailed && (
                         <div className="flex flex-col items-center gap-3 px-4 py-4 text-center">
                             <p className="text-ink-muted text-sm">no stops created yet.</p>
                             <p className="text-ink-muted text-sm">click "new stop" to create one.</p>

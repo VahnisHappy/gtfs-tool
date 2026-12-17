@@ -1,0 +1,149 @@
+// @vitest-environment jsdom
+/**
+ * A running plan in the planner panel: progress, cancel, and everything that
+ * ends it (closing, the route, the area, the settings). After that its result
+ * never shows. The Worker is a stand-in the test answers for.
+ */
+
+import '../../test/dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Provider } from 'react-redux';
+import store from '../../store';
+import {
+    acceptRoute, closePlanner, editRoute, finishArea, addAreaVertex, openPlanner, setAreaCategories, setAreaPOIs, setPlannedStations,
+    setPriorityCategoryIds, setRouteOptions, setStationPlanPointA, setStationPlanPointB, startArea,
+} from '../../store/slices/appSlice';
+import PolygonResultsPanel from '../organisms/PolygonResultsPanel';
+import type { POI } from '../../types';
+
+vi.mock('../../services/routeSuggestion', () => ({
+    suggestRoutes: vi.fn(() => new Promise(() => {})),
+    routeThrough: vi.fn(() => new Promise(() => {})),
+}));
+
+class FakeWorker {
+    static all: FakeWorker[] = [];
+    onmessage: ((event: { data: unknown }) => void) | null = null;
+    onerror = null;
+    terminate = vi.fn();
+    postMessage = vi.fn();
+    constructor() { FakeWorker.all.push(this); }
+    get request() { return this.postMessage.mock.calls[0][0]; }
+    send(message: object) { act(() => this.onmessage!({ data: { runId: this.request.runId, ...message } })); }
+    finish() {
+        const station = { position: { lat: 60.18, lng: 24.94 }, index: 1, nearbyPOIs: [] };
+        this.send({ type: 'done', result: { count: null, stationCount: 1, plan: { stations: [station], diagnostics: {} } } });
+    }
+}
+
+const A = { lat: 60.17, lng: 24.94 };
+const B = { lat: 60.19, lng: 24.94 };
+const pois: POI[] = ['food', 'education'].map((categoryLabel, i) => (
+    { id: String(i), name: categoryLabel, categoryLabel, coordinates: [24.941, 60.175 + i * 0.005], weight: 1 }
+));
+const stations = () => store.getState().appState.plannedStations;
+
+/** The planner with an area, its places and an accepted route; then "plan" */
+async function startPlanning() {
+    store.dispatch(openPlanner());
+    store.dispatch(startArea());
+    for (const [lat, lng] of [[60.16, 24.92], [60.2, 24.92], [60.2, 24.96], [60.16, 24.96]]) store.dispatch(addAreaVertex({ lat, lng }));
+    store.dispatch(finishArea());
+    store.dispatch(setAreaPOIs(pois));
+    store.dispatch(setStationPlanPointA(A));
+    store.dispatch(setStationPlanPointB(B));
+    store.dispatch(setRouteOptions([{ path: [A, B], distanceM: 2200, durationS: 300 }]));
+    store.dispatch(acceptRoute());
+    const user = userEvent.setup();
+    render(<Provider store={store}><PolygonResultsPanel /></Provider>);
+    await user.click(screen.getByRole('button', { name: 'plan (2 POIs)' }));
+    expect(FakeWorker.all).toHaveLength(1);
+    return { user, worker: FakeWorker.all[0] };
+}
+
+beforeEach(() => {
+    FakeWorker.all = [];
+    vi.stubGlobal('Worker', FakeWorker);
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+afterEach(() => {
+    cleanup();
+    store.dispatch(closePlanner());
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+});
+
+describe('a running plan', () => {
+    it('shows its step and elapsed time, then the stations', async () => {
+        const { worker } = await startPlanning();
+        expect(worker.request.input).toMatchObject({ minStopSpacing: 150, gravityRadius: 700, method: 'gravity-sa', customStationCount: null });
+        screen.getByText('preparing…');
+        screen.getByText('0:00');
+        worker.send({ type: 'progress', progress: { step: 'testing', stations: 5, run: 3, runs: 3 } });
+        screen.getByText('testing 5 stations… run 3/3');
+        worker.finish();
+        expect(stations()).toHaveLength(1);
+        expect(screen.queryByRole('button', { name: 'cancel' })).toBeNull();
+        expect(worker.terminate).toHaveBeenCalled();
+    });
+
+    it('cancel stops it; planning again works and the old result is ignored', async () => {
+        const { user, worker } = await startPlanning();
+        await user.click(screen.getByRole('button', { name: 'cancel' }));
+        expect(worker.terminate).toHaveBeenCalled();
+        await user.click(screen.getByRole('button', { name: 'plan (2 POIs)' }));
+        worker.finish();
+        expect(stations()).toEqual([]);
+        screen.getByText('preparing…'); // the new run goes on
+        FakeWorker.all[1].finish();
+        expect(stations()).toHaveLength(1);
+    });
+
+    it.each([
+        ['closing the planner', () => store.dispatch(closePlanner())],
+        ['a new route end', () => store.dispatch(setStationPlanPointB({ lat: 60.195, lng: 24.94 }))],
+        ['editing the route', () => store.dispatch(editRoute())],
+        ['redrawing the area', () => store.dispatch(startArea())],
+        ['other categories', () => store.dispatch(setAreaCategories(['food']))],
+        ['a priority category', () => store.dispatch(setPriorityCategoryIds(['food']))],
+    ])('%s stops it', async (_, change) => {
+        const { worker } = await startPlanning();
+        act(() => { change(); });
+        expect(worker.terminate).toHaveBeenCalled();
+        worker.finish();
+        expect(stations()).toEqual([]);
+    });
+
+    it('a changed setting stops it', async () => {
+        const { user, worker } = await startPlanning();
+        await user.type(screen.getByPlaceholderText('number of stations'), '7');
+        expect(worker.terminate).toHaveBeenCalled();
+        worker.finish();
+        expect(stations()).toEqual([]);
+
+        await user.click(screen.getByRole('button', { name: 'plan (2 POIs)' }));
+        expect(FakeWorker.all[1].request.input.customStationCount).toBe(7);
+        await user.click(screen.getByRole('button', { name: 'Grid-SA' }));
+        expect(FakeWorker.all[1].terminate).toHaveBeenCalled();
+    });
+
+    it('leaving the editor stops it', async () => {
+        const { worker } = await startPlanning();
+        cleanup();
+        expect(worker.terminate).toHaveBeenCalled();
+    });
+
+    it('a failed plan shows why, and an earlier plan can\'t be saved while a new one runs', async () => {
+        const { user, worker } = await startPlanning();
+        worker.send({ type: 'error', message: 'no distances' });
+        expect(screen.getByRole('alert').textContent).toBe('no distances');
+        act(() => { store.dispatch(setPlannedStations([{ position: A, index: 1, nearbyPOIs: [] }])); });
+        const save = () => screen.getByRole<HTMLButtonElement>('button', { name: 'save stops & route' });
+        expect(save().disabled).toBe(false);
+        await user.click(screen.getByRole('button', { name: 'plan (2 POIs)' }));
+        expect(save().disabled).toBe(true);
+    });
+});

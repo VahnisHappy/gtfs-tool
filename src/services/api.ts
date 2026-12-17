@@ -1,5 +1,6 @@
 import { getToken } from './authService';
 import type { Point } from '../types';
+import { projectDeleteFailure } from './projectDeleteFailure';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000';
 const OSRM_BASE_URL = import.meta.env.VITE_OSRM_BASE_URL || 'http://localhost:5000';
@@ -664,11 +665,18 @@ export const agencyApi = {
     return handleResponse<CreateAgencyPayload>(response);
   },
 
+  /** A failure is also kept for the dashboard to show (projectDeleteFailure) */
   async delete(id: string) {
-    const response = await authFetch(`${API_BASE_URL}/agencies/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    });
-    return handleResponse<void>(response);
+    projectDeleteFailure.set(null);
+    try {
+      const response = await authFetch(`${API_BASE_URL}/agencies/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      return await handleResponse<void>(response);
+    } catch (err) {
+      projectDeleteFailure.set({ agencyId: id, reason: errorReason(err) });
+      throw err;
+    }
   },
 };
 

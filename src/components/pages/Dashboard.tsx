@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import type { RootState } from "../../store";
 import ButtonAction from "../atoms/ButtonAction";
@@ -6,6 +6,8 @@ import ProjectModal from "../organisms/ProjectModal";
 import ProjectCard from "../molecules/ProjectCard";
 import { AgencyActions } from "../../store/actions";
 import { agencyApi } from "../../services/api";
+import { projectDeleteFailure } from "../../services/projectDeleteFailure";
+import ErrorMessage from "../molecules/ErrorMessage";
 import type { Agency } from "../../types";
 
 export default function Dashboard() {
@@ -13,6 +15,10 @@ export default function Dashboard() {
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [editAgency, setEditAgency] = useState<Agency | null>(null);
     const agencies = useSelector((state: RootState) => state.agencyState.data);
+
+    const deleteFailure = useSyncExternalStore(projectDeleteFailure.subscribe, projectDeleteFailure.get);
+    const undeleted = agencies.find(a => a.id.value === deleteFailure?.agencyId);
+    useEffect(() => () => projectDeleteFailure.set(null), []);
 
     useEffect(() => {
         const loadAgencies = async () => {
@@ -45,6 +51,11 @@ export default function Dashboard() {
                 </p>
                 <ButtonAction label="new project" onClick={() => setIsCreateOpen(true)} />
             </div>
+
+            <ErrorMessage
+                message={deleteFailure && `Couldn't delete ${undeleted ? `"${undeleted.name.value}"` : 'the project'}: ${deleteFailure.reason}. The project is still here.`}
+                className="mb-6"
+            />
 
             {agencies.length > 0 ? (
                 <div>

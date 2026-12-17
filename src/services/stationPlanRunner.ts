@@ -28,6 +28,7 @@ import type { CountMethod, CountResult, MethodUsed, PlanResult } from './station
 import { GRAVITY_POTENTIAL_RADIUS_M } from './gravitySaPlanner';
 import { SIC_ALPHA, SIC_D0, priorityPhi } from './stationPlannerCore';
 import { SAME_LOCATION_RADIUS_M, countStopLocations } from './stopProjection';
+import type { PlanProgress } from './planProgress';
 
 /** Walking radius the UI plans with (also sets the imported-route POI buffer) */
 export const UI_PULL_RADIUS = 500;
@@ -58,6 +59,8 @@ export type PlanOnRouteOptions = {
     minStopSpacing?: number,
     /** Gravity-SA: radius of the candidate potential in meters (default GRAVITY_POTENTIAL_RADIUS_M) */
     gravityRadius?: number,
+    /** Told what the run is doing, for display only (it has no effect on the plan) */
+    onProgress?: (progress: PlanProgress) => void,
 }
 
 export type PlanOnRouteResult = {
@@ -93,6 +96,7 @@ export async function planOnRoute(options: PlanOnRouteOptions): Promise<PlanOnRo
         strictNetwork: options.strictNetwork,
         minStopSpacing: options.minStopSpacing,
         maxPOIDist: options.gravityRadius, // read by Gravity-SA only
+        onProgress: options.onProgress,
     };
     const countOpts = { ...planOpts, coverable: options.coverable };
 
@@ -157,7 +161,7 @@ export type PlanRunResult = {
     beta?: number,
 }
 
-export async function runStationPlan(input: PlanRunInput): Promise<PlanRunResult> {
+export async function runStationPlan(input: PlanRunInput, onProgress?: (progress: PlanProgress) => void): Promise<PlanRunResult> {
     const { route } = input;
     if (route.path.length < 2) {
         const name = route.imported ? `Route ${route.imported.sourceName}` : `The ${route.source} route`;
@@ -177,6 +181,7 @@ export async function runStationPlan(input: PlanRunInput): Promise<PlanRunResult
         coverable: input.coverable,
         minStopSpacing: input.minStopSpacing,
         gravityRadius: input.gravityRadius,
+        onProgress,
     });
     return { input, route, count, stationCount, plan, ...(input.beta !== undefined ? { beta: input.beta } : {}) };
 }

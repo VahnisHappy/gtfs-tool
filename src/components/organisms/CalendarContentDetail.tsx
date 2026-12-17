@@ -227,12 +227,13 @@ export default function CalendarContentDetail() {
                 const originalServiceId = selectedCalendar.id.value;
                 await calendarsApi.update(originalServiceId, calendarApiData);
 
-                // Delete all existing exception dates for this service and recreate
+                // Delete all existing exception dates for this service and recreate. Having none is
+                // not an error for the API, so any error stops the save: going on would bring
+                // removed exceptions back
                 try {
                     await calendarDatesApi.deleteByServiceId(originalServiceId);
-                } catch (e) {
-                    // Ignore error if no exception dates exist
-                    console.log('No existing exception dates to delete');
+                } catch (err) {
+                    throw new Error(`its old exception dates couldn't be cleared (${errorReason(err)})`, { cause: err });
                 }
             } else {
                 // Create new calendar

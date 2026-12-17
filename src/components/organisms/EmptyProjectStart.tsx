@@ -19,7 +19,8 @@ const choiceClass = `flex w-full flex-col items-start gap-0.5 rounded-lg border 
  */
 export default function EmptyProjectStart() {
     const activeAgencyId = useSelector((state: RootState) => state.agencyState.activeAgencyId);
-    const loadedAgencyId = useSelector((state: RootState) => state.stopState.loadedAgencyId);
+    // Only a successful load can tell that there are no stops
+    const loadedAgencyId = useSelector(({ loadState: { stops } }: RootState) => (stops.status === 'loaded' ? stops.agencyId : null));
     const stopCount = useSelector((state: RootState) => state.stopState.data.length);
     const rightPanelOpen = useSelector((state: RootState) => isAnyDetailOpen(state.appState) || state.appState.isPolygonPanelOpen);
     const mapMode = useSelector((state: RootState) => state.appState.mode);

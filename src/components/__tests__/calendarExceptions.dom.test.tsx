@@ -193,3 +193,21 @@ describe('date picker', () => {
         expect.assertions(9);
     });
 });
+
+describe('clearing the old exception dates fails', () => {
+    it('stops the save and says so; nothing is written over them, and saving again works', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const user = openWeekday();
+        removeDates.mockRejectedValueOnce(new Error('database is down'));
+        await user.click(save());
+        expect((await screen.findByRole('alert')).textContent).toBe(
+            'Couldn\'t save the calendar: its old exception dates couldn\'t be cleared (database is down). Your changes are still here — try saving again.',
+        );
+        expect(createDate).not.toHaveBeenCalled();
+        expect(store.getState().appState.isCalendarDetailOpen).toBe(true);
+
+        await user.click(save());
+        await waitFor(() => expect(store.getState().appState.isCalendarDetailOpen).toBe(false));
+        expect(createDate).toHaveBeenCalledOnce();
+    });
+});

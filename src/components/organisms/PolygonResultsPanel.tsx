@@ -19,13 +19,14 @@ import { corridorLeavesArea, corridorPOIs } from '../../services/corridorCoverag
 import type { ScannedArea } from '../../services/corridorCoverage';
 import { usePoiScan } from '../../hooks/usePoiScan';
 import { useCorridorPath } from '../../hooks/useCorridorPath';
+import { usePlanRun } from '../../hooks/usePlanRun';
+import type { PlanRequest } from '../../hooks/usePlanRun';
 import { plannerStepStatuses } from '../../services/plannerSteps';
 import {
     UI_PULL_RADIUS,
     buildComparisonExport,
     comparisonExportFileName,
     importedPlanRoute,
-    runStationPlan,
 } from '../../services/stationPlanRunner';
 import type { PlanRunResult } from '../../services/stationPlanRunner';
 import { errorReason, stopsApi, routesApi } from '../../services/api';
@@ -44,6 +45,7 @@ import type { SavedNotice } from '../../services/plannerSavedNotice';
 import PlannerRouteStep from '../molecules/PlannerRouteStep';
 import PlannerAreaPoisStep from '../molecules/PlannerAreaPoisStep';
 import PlannerSettingsStep from '../molecules/PlannerSettingsStep';
+import PlanProgressRow from '../molecules/PlanProgressRow';
 import PlannerWhySection from '../molecules/PlannerWhySection';
 import { areaCategoryCounts, categoryCoverage } from '../../services/areaDisplay';
 import { SCAN_CORRIDOR_METERS } from '../../services/scanArea';
@@ -62,6 +64,60 @@ type PendingDiscard = { change: () => void, message: string };
 
 const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-accent-edge';
 const fieldClass = 'min-w-0 flex-1 rounded border border-glass-rule bg-field px-2 py-1.5 text-xs text-field-ink placeholder:text-placeholder focus:border-primary focus:outline-none';
+
+/**
+ * Sensitivity analysis (thesis experiment, dev only), logged to the console. It runs on the
+ * page, not in the worker. The candidate grid doesn't depend on the radius, so after the
+ * first combination every OSRM matrix comes from the cache (walkingDistanceMatrix.ts).
+ */
+async function logSensitivityAnalysis({ input: { pois }, route: { path } }: PlanRunResult) {
+    const sensitivityResults = [];
+    for (const radius of [400, 500, 600]) {
+        for (const target of [0.85, 0.90, 0.95]) {
+            // The count search's own best selection for its optimalP (as the plan button uses)
+            const sResult = await findOptimalStationCountGridSa({
+                pointA: path[0], pointB: path[path.length - 1], pois, routePath: path,
+                pullRadius: radius,
+                maxStations: 50,
+                minStopSpacing: APP_PLAN_SETTINGS.minStopSpacing,
+                coverageTarget: target,
+            });
+            const sCount = sResult.optimalP;
+            const sStations = sResult.placement.stations;
+
+            // Per-category coverage for this combination
+            const sCoverage = poi_categories.map(cat => {
+                const catPOIs = pois.filter(p => p.categoryLabel === cat.id);
+                const covered = catPOIs.filter(poi =>
+                    sStations.some(s => {
+                        const poiPoint = { lat: poi.coordinates[1], lng: poi.coordinates[0] };
+                        return haversine(s.position, poiPoint) <= radius;
+                    })
+                );
+                return {
+                    category: cat.label,
+                    total: catPOIs.length,
+                    covered: covered.length,
+                    rate: catPOIs.length > 0 ? Math.round(covered.length / catPOIs.length * 100) : 0,
+                };
+            }).filter(c => c.total > 0);
+
+            const avgCoverage = sCoverage.length > 0
+                ? Math.round(sCoverage.reduce((s, c) => s + c.rate, 0) / sCoverage.length)
+                : 0;
+
+            sensitivityResults.push({
+                pullRadius: radius,
+                coverageTarget: target,
+                stationCount: sCount,
+                avgCoverage: `${avgCoverage}%`,
+                perCategory: sCoverage.map(c => `${c.category}:${c.rate}%`).join(', '),
+            });
+        }
+    }
+    console.log('%c── SIC Sensitivity Analysis ──', 'font-weight:bold; color:#00A8E8');
+    console.table(sensitivityResults);
+}
 
 /**
  * The station planner, four steps:
@@ -98,10 +154,8 @@ export default function PolygonResultsPanel() {
     const routeReview = useSelector((state: RootState) => state.appState.routeReview);
     const corridorPath = useCorridorPath();
 
-    const [calculating, setCalculating] = useState(false);
     const [customStationCount, setCustomStationCount] = useState<number | null>(null);
     const [candidateMethod, setCandidateMethod] = useState<CandidateMethod>(DEFAULT_CANDIDATE_METHOD);
-    const [planError, setPlanError] = useState<string | null>(null);
     const [lastRun, setLastRun] = useState<LastRun | null>(null);
 
     // ── Suggested route: A and B set → OSRM suggestions → accept, or adjust with via points ──
@@ -237,104 +291,51 @@ export default function PolygonResultsPanel() {
     /** Step 2 boundary: the route is accepted */
     const handleAcceptRoute = () => dispatch(acceptRoute());
 
-    /** Step 3 → 4 boundary: "plan" with the planning POIs (the chosen categories within 700 m of the route) */
-    const handlePlan = async () => {
-        const selectedPOIs = planPOIs;
-        if (!pointA || !pointB || !selectedPOIs || selectedPOIs.length === 0) return;
-        setCalculating(true);
-        setPlanError(null);
+    /**
+     * What "plan" would run: the planning POIs (the chosen categories within 700 m of the
+     * route) with the current settings; null while there is nothing to plan. A running plan
+     * belongs to this request: any change to it stops that plan (usePlanRun).
+     */
+    const planRequest = useMemo<PlanRequest | null>(() => {
+        if (!isOpen || !pointA || !pointB || !planPOIs || planPOIs.length === 0) return null;
+        const allCategories = Array.from(new Set(planPOIs.map(p => p.categoryLabel)));
+        // Always an explicit route: the accepted A→B route (or an imported GTFS shape)
+        const route: PlanRoute = importedRoute
+            ? importedPlanRoute(importedRoute)
+            : { path: stationPlanRoutePath, source: viaPoints.length > 0 ? 'adjusted' : 'suggested', viaPoints, imported: null };
+        return {
+            route,
+            pois: planPOIs,
+            method: candidateMethod,
+            // The starred categories; none = every category counts the same (φ = 1)
+            priorityCategories: priorityCategoryIds.filter(c => allCategories.includes(c)),
+            allCategories,
+            customStationCount,
+            ...APP_PLAN_SETTINGS,
+        };
+    }, [isOpen, pointA, pointB, planPOIs, importedRoute, stationPlanRoutePath, viaPoints, candidateMethod, priorityCategoryIds, customStationCount]);
+    const planRun = usePlanRun(planRequest);
 
-        // Derive category arrays
-        const allCategories = Array.from(new Set(selectedPOIs.map(p => p.categoryLabel)));
-        if (allCategories.length === 0) {
-            console.warn('No POIs found in area');
-            setCalculating(false);
-            return;
-        }
-        // The starred categories; none = every category counts the same (φ = 1)
-        const priorityCategories = priorityCategoryIds.filter(c => allCategories.includes(c));
-
+    /** Step 3 → 4 boundary: "plan", in a worker */
+    const handlePlan = () => {
         // One seed for the count search and the placement, reported so the run can be replayed
         const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-
-        try {
-            // Always an explicit route: the accepted A→B route (or an imported GTFS shape)
-            const route: PlanRoute = importedRoute
-                ? importedPlanRoute(importedRoute)
-                : { path: stationPlanRoutePath, source: viaPoints.length > 0 ? 'adjusted' : 'suggested', viaPoints, imported: null };
-            const result = await runStationPlan({
-                route, pois: selectedPOIs,
-                method: candidateMethod, priorityCategories, allCategories,
-                seed, customStationCount,
-                ...APP_PLAN_SETTINGS,
-            });
+        planRun.start(seed, result => {
+            const { pois, method, priorityCategories } = result.input;
             dispatch(setStationPlanRoutePath(result.route.path));
             dispatch(setStationCount(result.stationCount));
             console.log('[StationPlanner] diagnostics', result.plan.diagnostics, 'elbow scores', result.count?.scores);
             dispatch(setPlannedStations(result.plan.stations));
-            setLastRun({ result, method: candidateMethod });
-            dispatch(setCoverageReport(categoryCoverage(selectedPOIs, result.plan.stations, priorityCategories, UI_PULL_RADIUS)));
-
-            // ── Sensitivity Analysis (thesis experiment, dev only) ──
-            // Off unless VITE_ENABLE_SENSITIVITY=true. The candidate grid doesn't depend
-            // on the radius, so after the first combination every OSRM matrix comes from
-            // the in-memory cache (walkingDistanceMatrix.ts) — no new requests.
-            if (import.meta.env.VITE_ENABLE_SENSITIVITY !== 'true') return;
-            const path = result.route.path;
-            const sensitivityResults = [];
-            for (const radius of [400, 500, 600]) {
-                for (const target of [0.85, 0.90, 0.95]) {
-                    // The count search's own best selection for its optimalP (as the plan button uses)
-                    const sResult = await findOptimalStationCountGridSa({
-                        pointA, pointB, pois: selectedPOIs, routePath: path,
-                        pullRadius: radius,
-                        maxStations: 50,
-                        minStopSpacing: APP_PLAN_SETTINGS.minStopSpacing,
-                        coverageTarget: target,
-                    });
-                    const sCount = sResult.optimalP;
-                    const sStations = sResult.placement.stations;
-
-                    // Per-category coverage for this combination
-                    const sCoverage = poi_categories.map(cat => {
-                        const catPOIs = selectedPOIs.filter(p => p.categoryLabel === cat.id);
-                        const covered = catPOIs.filter(poi =>
-                            sStations.some(s => {
-                                const poiPoint = { lat: poi.coordinates[1], lng: poi.coordinates[0] };
-                                return haversine(s.position, poiPoint) <= radius;
-                            })
-                        );
-                        return {
-                            category: cat.label,
-                            total: catPOIs.length,
-                            covered: covered.length,
-                            rate: catPOIs.length > 0 ? Math.round(covered.length / catPOIs.length * 100) : 0,
-                        };
-                    }).filter(c => c.total > 0);
-
-                    const avgCoverage = sCoverage.length > 0
-                        ? Math.round(sCoverage.reduce((s, c) => s + c.rate, 0) / sCoverage.length)
-                        : 0;
-
-                    sensitivityResults.push({
-                        pullRadius: radius,
-                        coverageTarget: target,
-                        stationCount: sCount,
-                        avgCoverage: `${avgCoverage}%`,
-                        perCategory: sCoverage.map(c => `${c.category}:${c.rate}%`).join(', '),
-                    });
-                }
+            setLastRun({ result, method });
+            dispatch(setCoverageReport(categoryCoverage(pois, result.plan.stations, priorityCategories, UI_PULL_RADIUS)));
+            // Thesis experiment, dev only: off unless VITE_ENABLE_SENSITIVITY=true
+            if (import.meta.env.VITE_ENABLE_SENSITIVITY === 'true') {
+                logSensitivityAnalysis(result).catch(err => console.error('Sensitivity analysis failed:', err));
             }
-            console.log('%c── SIC Sensitivity Analysis ──', 'font-weight:bold; color:#00A8E8');
-            console.table(sensitivityResults);
-            // ── End Sensitivity Analysis ──
-        } catch (err) {
-            console.error('Failed to calculate stations:', err);
-            setPlanError(err instanceof Error ? err.message : 'Station planning failed');
-        } finally {
-            setCalculating(false);
-        }
+        });
     };
+    /** Step 3: stop the running plan */
+    const handleCancelPlan = () => planRun.cancel();
 
     const handleExportComparison = () => {
         if (!lastRun) return;
@@ -475,7 +476,7 @@ export default function PolygonResultsPanel() {
     };
 
 
-    const canCalculate = !!(pointA && pointB && routeReady && planPOIs && planPOIs.length > 0 && !calculating);
+    const canCalculate = planRequest !== null && !planRun.running && !saving;
     const steps = plannerStepStatuses({ areaReady, routeReady, planned: hasPlan });
 
     // One summary line: stations, and the share of the planning places within walking reach
@@ -578,15 +579,18 @@ export default function PolygonResultsPanel() {
                             ? 'bg-primary text-white hover:bg-primary-hover'
                             : 'cursor-not-allowed bg-panel-hover text-ink-muted'}`}
                     >
-                        {calculating
+                        {planRun.running
                             ? (importedRoute !== null ? 'optimizing along GTFS route...' : 'optimizing...')
                             : `plan (${planPOIs?.length ?? 0} POI${planPOIs?.length !== 1 ? 's' : ''})`}
                     </button>
-                    {planError && (
-                        <div role="alert" className="mt-2 rounded border border-red-500/30 bg-red-500/10 p-3 text-sm text-danger-ink">
-                            {planError}
-                        </div>
+                    {planRun.running && (
+                        <PlanProgressRow
+                            progress={planRun.running.progress}
+                            startedAt={planRun.running.startedAt}
+                            onCancel={handleCancelPlan}
+                        />
                     )}
+                    <ErrorMessage message={planRun.error} className="mt-2" />
                 </PlannerStep>
             )}
 
@@ -698,7 +702,8 @@ export default function PolygonResultsPanel() {
                         <button
                             type="button"
                             onClick={handleSaveAllStops}
-                            disabled={saving}
+                            // While a new plan runs, the shown one is about to be replaced
+                            disabled={saving || planRun.running !== null}
                             className={`h-9 flex-1 rounded-md bg-primary text-sm font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-wait disabled:bg-primary-hover ${focusRing}`}
                         >
                             {saving ? 'saving...' : saveRoute ? 'save stops & route' : 'save as stops'}

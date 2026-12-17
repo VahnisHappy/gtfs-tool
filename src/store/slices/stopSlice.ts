@@ -16,10 +16,6 @@ const stopSlice = createSlice({
         setStops: (state, {payload}: PayloadAction<Stop[]>) => {
             state.data = payload;
         },
-        /** The load of a project's stops finished (successfully or not) */
-        setStopsLoaded: (state, {payload}: PayloadAction<string>) => {
-            state.loadedAgencyId = payload;
-        },
         addStop: (state, {payload}: PayloadAction<Stop>) => {
             state.data = [...state.data, payload];
         },

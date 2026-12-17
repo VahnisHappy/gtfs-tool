@@ -106,6 +106,8 @@ export interface DistanceMatrixOptions {
      * Ignored unless 0 < k < P.
      */
     splitColumnsAt?: number;
+    /** Requests finished (answered or given up on) of the total; not called for a cached matrix */
+    onProgress?: (done: number, total: number) => void;
 }
 
 /**
@@ -680,8 +682,13 @@ export async function fetchWalkingDistanceMatrix(
 
     // At most `concurrency` requests in flight; each worker takes the next chunk
     let next = 0;
+    let finished = 0;
+    options.onProgress?.(0, chunks.length);
     const worker = async () => {
-        while (next < chunks.length) await runChunk(next++);
+        while (next < chunks.length) {
+            await runChunk(next++);
+            options.onProgress?.(++finished, chunks.length);
+        }
     };
     await Promise.all(Array.from({ length: Math.max(1, Math.min(concurrency, chunks.length)) }, worker));
 

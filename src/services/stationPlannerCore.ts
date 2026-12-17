@@ -47,6 +47,7 @@ import type { CandidateMethod, PlannedStation, Point, POI } from '../types';
 import { cumulativeDistances, haversine, poiToPoint } from '../factory';
 import { fetchWalkingDistanceMatrix, residentialColumnSplit } from './walkingDistanceMatrix';
 import type { DistanceMatrix } from './walkingDistanceMatrix';
+import type { PlanProgress } from './planProgress';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -198,6 +199,8 @@ export interface PlanOptions {
     minStopSpacing?: number;
     /** Add OSRM snap offsets (coordinate → nearest walkable edge) to each cell (default true) */
     includeSnapDistance?: boolean;
+    /** Told what the run is doing, for display only (it has no effect on the plan) */
+    onProgress?: (progress: PlanProgress) => void;
 }
 
 export interface StationPlanOptions extends PlanOptions {
@@ -1163,7 +1166,7 @@ async function buildPrecomputedData(
     pullRadius: number,
     priorityCategories: string[] | undefined,
     allCategories: string[] | undefined,
-    network: { strictNetwork?: boolean; includeSnapDistance?: boolean },
+    network: { strictNetwork?: boolean; includeSnapDistance?: boolean; onProgress?: PlanOptions['onProgress'] },
 ): Promise<PrecomputedData> {
     // Walking distance ≥ straight-line distance, so pairs beyond the cutoff
     // (≥ pullRadius) can never be within pullRadius and aren't requested
@@ -1173,6 +1176,7 @@ async function buildPrecomputedData(
             cutoffMeters: Math.max(pullRadius, MATRIX_CUTOFF_FLOOR),
             includeSnapDistance: network.includeSnapDistance ?? true,
             splitColumnsAt: residentialColumnSplit(pois),
+            onProgress: (done, total) => network.onProgress?.({ step: 'distances', done, total }),
         }),
     );
 
@@ -1268,7 +1272,7 @@ async function precomputeFor(opts: PlanOptions, candidates: Point[]): Promise<Pr
     return buildPrecomputedData(
         candidates, opts.pois, opts.pullRadius ?? 500,
         opts.priorityCategories, opts.allCategories,
-        { strictNetwork: opts.strictNetwork, includeSnapDistance: opts.includeSnapDistance },
+        { strictNetwork: opts.strictNetwork, includeSnapDistance: opts.includeSnapDistance, onProgress: opts.onProgress },
     );
 }
 
@@ -1369,6 +1373,7 @@ export async function runPlacement(
     // Precompute walking distance matrix + attractiveness ONCE before SA
     const precomputed = await precomputeFor(opts, candidates);
 
+    opts.onProgress?.({ step: 'placing', stations: stationCount });
     // Find optimal station subset via SA, visiting only selections that keep the spacing
     const sa = timed(`final placement (p=${stationCount}, ${candidates.length} candidates)`, () => simulatedAnnealingSIC(
         candidates.length, stationCount, opts.pois, pullRadius, precomputed,
@@ -1478,6 +1483,7 @@ export async function runCountSearch(
         const pStartedAt = performance.now();
         let runBest: SAResult | null = null;
         for (let k = 0; k < nSeeds; k++) {
+            opts.onProgress?.({ step: 'testing', stations: p, run: k + 1, runs: nSeeds });
             const run = simulatedAnnealingSIC(
                 candidates.length, p, opts.pois, pullRadius, precomputed,
                 {
@@ -1517,6 +1523,7 @@ export async function runCountSearch(
     // if it scores higher AND, when the target was reached, still covers ≥ the target —
     // so a p chosen for reaching the target always reports reaching it.
     if (optimalRun && !noCoverage) {
+        opts.onProgress?.({ step: 'refining', stations: optimalP });
         const refined = simulatedAnnealingSIC(
             candidates.length, optimalP, opts.pois, pullRadius, precomputed,
             { seed, movesPerTemp: 100, coolingRate: 0.95, fixed, sic: sicParams(opts), spacing: { chainage, minSpacing } },

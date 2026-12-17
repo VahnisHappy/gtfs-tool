@@ -6,6 +6,7 @@ import ButtonAction from "../atoms/ButtonAction";
 import TripCard from "../molecules/TripCard";
 import { useUnsavedChanges } from "../../hooks/unsavedChanges";
 import ListCount from "../molecules/ListCount";
+import LoadFailed from "../molecules/LoadFailed";
 import ScrollArea from "../molecules/ScrollArea";
 import { indexesSortedById } from "../../services/naturalSort";
 
@@ -13,6 +14,8 @@ export default function TripContent() {
     const trips = useSelector((state: RootState) => state.tripState.data);
     const isTripDetailOpen = useSelector((state: RootState) => state.appState.isTripDetailOpen);
     const selectedTripDetail = useSelector((state: RootState) => state.appState.selectedTrip);
+    /** The trips couldn't be loaded: an empty list doesn't mean there are none */
+    const loadFailed = useSelector((state: RootState) => state.loadState.trips.error !== null);
     const dispatch = useDispatch();
     const { guard } = useUnsavedChanges();
     // Sorted by id (the lists hold saved items only: a new one is in its panel until saved)
@@ -49,9 +52,10 @@ export default function TripContent() {
                     <ButtonAction label="new trip" onClick={handleNewTrip} fullWidth />
                 </div>
 
+            <LoadFailed kind="trips" />
             <ListCount count={trips.length} noun="trip" />
             <ScrollArea>
-                    {displayOrder.length === 0 ? (
+                    {displayOrder.length === 0 ? !loadFailed && (
                         <p className="text-ink-muted text-sm px-4 py-4 text-center">no trips available. click "new trip" to create one.</p>
                     ) : (
                         <ul className="space-y-0">

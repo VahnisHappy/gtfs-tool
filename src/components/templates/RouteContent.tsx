@@ -6,12 +6,15 @@ import ButtonAction from "../atoms/ButtonAction"
 import { useMemo, useRef } from "react"
 import RouteCard from "../molecules/RouteCard"
 import ListCount from "../molecules/ListCount"
+import LoadFailed from "../molecules/LoadFailed"
 import ScrollArea from "../molecules/ScrollArea"
 import { indexesSortedById } from "../../services/naturalSort";
 import { useUnsavedChanges } from "../../hooks/unsavedChanges"
 
 export default function RouteContent() {
     const routes = useSelector((state: RootState) => state.routeState.data)
+    /** The routes couldn't be loaded: an empty list doesn't mean there are none */
+    const loadFailed = useSelector((state: RootState) => state.loadState.routes.error !== null)
     const dispatch = useDispatch()
     const isRouteDetailOpen = useSelector((state: RootState) => state.appState.isRouteDetailOpen)
     const selectedRoute = useSelector((state: RootState) => state.appState.selectedRoute);
@@ -60,9 +63,10 @@ export default function RouteContent() {
                 <div className="shrink-0 pb-2 border-b border-glass-rule">
                     <ButtonAction label="new route" onClick={handleNewRoute} fullWidth />
                 </div>
+                <LoadFailed kind="routes" />
                 <ListCount count={routes.length} noun="route" />
                 <ScrollArea>
-                    {displayOrder.length === 0 ? (
+                    {displayOrder.length === 0 ? !loadFailed && (
                         <p className="text-ink-muted text-sm px-4 py-4 text-center">no route created yet. click "new route" and select at least 2 stops to add one.</p>
                     ) : (
                         <ul className="space-y-0">

@@ -6,6 +6,7 @@ import mapSlice from './slices/mapSlice';
 import calendarSlice from './slices/calendarSlice';
 import tripSlice from './slices/tripSlice';
 import agencySlice from './slices/agencySlice';
+import loadSlice from './slices/loadSlice';
 import { gtfsApi } from '../services/gtfsApi';
 
 const store = configureStore({
@@ -17,6 +18,7 @@ const store = configureStore({
     mapState: mapSlice.reducer,
     tripState: tripSlice.reducer,
     agencyState: agencySlice.reducer,
+    loadState: loadSlice.reducer,
     [gtfsApi.reducerPath]: gtfsApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>

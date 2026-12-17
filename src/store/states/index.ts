@@ -76,10 +76,21 @@ export type AreaStep = 'pending' | 'drawing' | 'drawn';
 
 export type StopState = {
     data: Stop[],
-    selectedIndex: number | null,
-    /** The project whose stops have been loaded (until then an empty list means "not loaded yet") */
-    loadedAgencyId?: string | null
+    selectedIndex: number | null
 }
+
+export type LoadKind = 'stops' | 'routes' | 'calendars' | 'trips';
+
+/** How loading each kind of a project's data went (until 'loaded', an empty list doesn't mean there is none) */
+export type LoadState = Record<LoadKind, {
+    /** The project the rest is about */
+    agencyId: string | null,
+    status: 'idle' | 'loading' | 'loaded' | 'failed',
+    /** Why the last load failed; kept while retrying */
+    error: string | null,
+    /** Goes up with each retry */
+    request: number,
+}>
 
 export type RouteState = {
     /** Saved routes only (the lists and their counts) */
