@@ -2,7 +2,7 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useSelector } from 'react-redux';
 import { Layer, Source, useMap } from 'react-map-gl/mapbox';
 import type { RootState } from '../../store';
-import { DARK_MAP_STYLE, MAP_LABEL_STYLE } from '../../data';
+import { MAP_STYLES, MAP_LABEL_STYLE } from '../../data';
 import { MAP_LABELS_FROM_ZOOM, mapLabelFeatures, plannedStationNames, stopDrag } from '../../services/mapLabels';
 import { keepLayerOnTop } from '../../services/keepLayerOnTop';
 import type { LayerOrderMap } from '../../services/keepLayerOnTop';
@@ -21,7 +21,7 @@ export default function MapLabelsDisplay() {
     const editingIndex = useSelector((state: RootState) =>
         state.appState.isStopDetailOpen ? state.appState.selectedStop?.stopIndex ?? null : null);
     const stations = useSelector((state: RootState) => state.appState.plannedStations);
-    const dark = useSelector((state: RootState) => state.mapState.mapStyle === DARK_MAP_STYLE);
+    const dark = useSelector((state: RootState) => state.mapState.mapStyle === MAP_STYLES.find(({ label }) => label === 'dark')?.id);
     const drag = useSyncExternalStore(stopDrag.subscribe, stopDrag.get);
     const stationNames = useSyncExternalStore(plannedStationNames.subscribe, plannedStationNames.get);
 

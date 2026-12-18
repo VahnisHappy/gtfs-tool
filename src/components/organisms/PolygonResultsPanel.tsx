@@ -9,7 +9,7 @@ import {
 } from '../../store/slices/appSlice';
 import { MapActions, StopActions, RouteActions } from '../../store/actions';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { DARK_MAP_STYLE, poi_categories } from '../../data';
+import { MAP_STYLES, poi_categories } from '../../data';
 import { findOptimalStationCountGridSa } from '../../services/stationPlanner';
 import { haversine } from '../../factory';
 import type { CandidateMethod, PlannedStation, PlanRoute, RouteOption } from '../../types';
@@ -146,7 +146,7 @@ export default function PolygonResultsPanel() {
     const areaPOIs = useSelector((state: RootState) => state.appState.areaPOIs);
     const areaLoaded = useSelector((state: RootState) => state.appState.areaLoaded);
     const areaCategories = useSelector((state: RootState) => state.appState.areaCategories);
-    const dark = useSelector((state: RootState) => state.mapState.mapStyle === DARK_MAP_STYLE);
+    const dark = useSelector((state: RootState) => state.mapState.mapStyle === MAP_STYLES.find(({ label }) => label === 'dark')?.id);
     const priorityCategoryIds = useSelector((state: RootState) => state.appState.priorityCategoryIds);
     const routeOptions = useSelector((state: RootState) => state.appState.routeOptions);
     const selectedRouteOption = useSelector((state: RootState) => state.appState.selectedRouteOption);

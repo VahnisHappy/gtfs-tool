@@ -80,28 +80,24 @@ export type PoiCategory = {
  */
 export const poi_categories: PoiCategory[] = [
     { id: 'sustenance', label: 'sustenance', color: '#e76f51' },
-    { id: 'education', label: 'education', color: '#219ebc' },
-    { id: 'transportation', label: 'transportation', color: '#b07d00', darkColor: '#ffd60a' },
+    { id: 'education', label: 'education', color: '#b07d00', darkColor: '#ffd60a' },
+    { id: 'transportation', label: 'transportation', color: '#219ebc' },
     { id: 'financial', label: 'financial', color: '#2a9d8f' },
     { id: 'healthcare', label: 'healthcare', color: '#5f8f0f', darkColor: '#80b918' },
     { id: 'entertainment', label: 'entertainment, arts & culture', color: '#6d28d9', darkColor: '#a78bfa' },
     { id: 'public service', label: 'public service', color: '#607D8B' },
 ];
 
-/** Color of a POI whose category is not in poi_categories */
 export const UNKNOWN_POI_COLOR = '#999999';
 
-/** The dark map style: choosing it switches the UI theme to dark (the `dark` class, App.tsx) */
-export const DARK_MAP_STYLE = 'mapbox://styles/mapbox/dark-v11';
 
 /** Map styles of the style switcher (MapDisplay) */
 export const MAP_STYLES = [
     { id: 'mapbox://styles/mapbox/streets-v12', label: 'streets' },
     { id: 'mapbox://styles/mapbox/light-v11', label: 'light', },
-    { id: DARK_MAP_STYLE, label: 'dark' },
+    { id: 'mapbox://styles/mapbox/dark-v11', label: 'dark' },
 ] as const;
 
-// mode mark will map to new stop in stop state
 
 /** Stop and station names on the map: dark text on a light halo, or the reverse on the dark style */
 export const MAP_LABEL_STYLE = {

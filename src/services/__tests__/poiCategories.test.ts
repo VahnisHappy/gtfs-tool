@@ -19,6 +19,11 @@ describe('poi_categories', () => {
         expect(contrastOnWhite(color)).toBeGreaterThanOrEqual(3);
     });
 
+    it.each([false, true])('gives no two categories the same color (dark: %s)', dark => {
+        const colors = poi_categories.map(c => (dark ? c.darkColor ?? c.color : c.color).toLowerCase());
+        expect(new Set(colors).size).toBe(colors.length);
+    });
+
     it('has every category the OSM tags map to, each id once', () => {
         const ids = poi_categories.map(c => c.id);
         expect(new Set(ids).size).toBe(ids.length);

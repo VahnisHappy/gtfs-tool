@@ -8,7 +8,7 @@ import { useLoadRoutes } from '../../../services/useLoadRoutes'
 import { useLoadCalendars } from '../../../services/useLoadCalendars'
 import { useLoadTrips } from '../../../services/useLoadTrips'
 import useDarkClass from '../../../hooks/useDarkClass'
-import { DARK_MAP_STYLE } from '../../../data'
+import { MAP_STYLES } from '../../../data'
 import UnsavedChangesProvider from '../../organisms/UnsavedChangesProvider'
 import EditorNavigationProvider from '../../organisms/EditorNavigationProvider'
 import EmptyProjectStart from '../../organisms/EmptyProjectStart'
@@ -22,7 +22,7 @@ export default function App() {
 
   // The dark map style switches the editor to its dark theme (the dashboard stays light)
   const mapStyle = useSelector((state: RootState) => state.mapState.mapStyle);
-  useDarkClass(mapStyle === DARK_MAP_STYLE);
+  useDarkClass(mapStyle === MAP_STYLES.find(({ label }) => label === 'dark')?.id);
 
   // The map fills the screen; the editor panel (Content) and the detail panels float over it.
   // Both sit inside the providers: the map's planner button and the planner use the same

@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 import { Source, Layer } from 'react-map-gl/mapbox';
 import type { ExpressionSpecification } from 'mapbox-gl';
 import type { RootState } from '../../store';
-import { DARK_MAP_STYLE } from '../../data';
+import { MAP_STYLES } from '../../data';
 import { poiColorExpression } from '../../services/poiCategories';
 import AreaDrawLayer from './AreaDrawLayer';
 import { areaDotsVisible } from '../../services/areaDisplay';
@@ -29,7 +29,7 @@ export default function AreaDisplay() {
     const vertices = useSelector((state: RootState) => state.appState.areaVertices);
     const pois = useSelector((state: RootState) => state.appState.areaPOIs);
     const categories = useSelector((state: RootState) => state.appState.areaCategories);
-    const dark = useSelector((state: RootState) => state.mapState.mapStyle === DARK_MAP_STYLE);
+    const dark = useSelector((state: RootState) => state.mapState.mapStyle === MAP_STYLES.find(({ label }) => label === 'dark')?.id);
     const corridorPath = useCorridorPath();
 
     const poiGeoJSON = useMemo(() => {
