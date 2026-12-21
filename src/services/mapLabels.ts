@@ -11,7 +11,7 @@ export const stopDrag = createViewStore<{ index: number } & Point>();
 export const plannedStationNames = createViewStore<string[]>();
 
 /** Distance from the point to the label, in ems of the 12 px text: clear of the dot */
-const OFFSET = { stop: 0.9, station: 1.2 } as const;
+const OFFSET = { stop: 0.9, selected: 1.2, station: 1.2 } as const;
 
 export type MapLabelProperties = {
     name: string,
@@ -44,7 +44,7 @@ export function mapLabelFeatures(s: {
         if (!name) return [];
         const selected = i === s.selectedIndex;
         const at = s.drag?.index === i ? s.drag : stop;
-        return [feature(at, { name, kind: 'stop', selected, sortKey: selected ? 0 : 1, offset: OFFSET.stop })];
+        return [feature(at, { name, kind: 'stop', selected, sortKey: selected ? 0 : 1, offset: selected ? OFFSET.selected : OFFSET.stop })];
     });
     const stations = s.stations.flatMap((station, i) => {
         const name = s.stationNames?.[i]?.trim();

@@ -111,6 +111,8 @@ export default function RightPanel({
   return (
     <aside
       ref={panelRef}
+      // While open: a selected stop under it is panned out (revealMarker.ts)
+      data-covers-map={isOpen ? 'panel' : undefined}
       aria-labelledby={label ? undefined : titleId}
       aria-label={label}
       // Out of reach while sliding out; hidden only once it is out of view

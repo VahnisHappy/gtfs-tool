@@ -13,6 +13,7 @@ import { MAP_STYLES } from "../../data"
 import { MAP_CONTROL } from "../atoms/glass"
 import { isAnyDetailOpen } from "../../store/slices/appSlice"
 import { followContainerSize } from "../../services/followContainerSize"
+import { mapCovers, revealShift } from "../../services/revealMarker"
 import { rightPanelOpen, zoomToBoundsPadding, zoomToPoint } from "../../services/mapFocus"
 import { CONTROL_ZONE_GAP, rightPanelBottom, shouldShiftBottomControls } from "../../services/rightPanelBounds"
 import { TOP_CONTROL_GAP, planButtonCompact } from "../../services/topControlsLayout"
@@ -108,7 +109,8 @@ export default function MapDisplay(props: MapDisplayProps) {
         }
     }, [mapLoaded])
 
-    // The map's padding stays 0: opening or closing a panel never moves the map. Zoom-to calls
+    // The map's padding stays 0: opening or closing a panel never moves the map (except to
+    // reveal the selected stop under it, below). Zoom-to calls
     // (below, and the search) keep their target clear of the panels themselves (mapFocus.ts).
 
     // Keep the map's canvas the size of its container
@@ -138,6 +140,27 @@ export default function MapDisplay(props: MapDisplayProps) {
         // Clear flyTo after animation
         dispatch(MapActions.actions.flyToLocation(null))
     }, [flyTo])
+
+    // A stop just selected, or whose panel just opened, that is under a side panel: pan just
+    // enough to reveal it (same zoom). One that is visible, or off screen, moves nothing.
+    const selectedStopIndex = useSelector((state: RootState) => state.stopState.selectedIndex ?? null)
+    const openStopIndex = useSelector((state: RootState) =>
+        state.appState.isStopDetailOpen ? state.appState.selectedStop?.stopIndex ?? null : null)
+    const revealed = useRef({ selected: selectedStopIndex, open: openStopIndex })
+    useEffect(() => {
+        const before = revealed.current
+        revealed.current = { selected: selectedStopIndex, open: openStopIndex }
+        const index = openStopIndex !== before.open && openStopIndex !== null ? openStopIndex
+            : selectedStopIndex !== before.selected ? selectedStopIndex : null
+        const map = mapRef.current
+        const container = containerRef.current
+        const stop = index === null ? undefined : store.getState().stopState.data[index]
+        if (!map || !container || !stop) return
+        const { panels, controls } = mapCovers(container)
+        const shift = revealShift(map.project([stop.lng, stop.lat]), panels, controls, { width: container.clientWidth, height: container.clientHeight })
+        // Panning by (x, y) moves what is on the map by (-x, -y)
+        if (shift) map.panBy([-shift.x, -shift.y], { duration: 300 })
+    }, [selectedStopIndex, openStopIndex, store])
 
     // Track when map is loaded
     const handleMapLoad = () => {
@@ -182,7 +205,7 @@ export default function MapDisplay(props: MapDisplayProps) {
             </Mapbox>
 
             {/* Top-right controls, 12 px apart, fixed in size (the search opens a popover below) */}
-            <div className={`absolute top-3 z-[1000] flex items-start gap-3 ${TOP_CONTROLS_RIGHT_CLASS[isRightPanelOpen ? 'open' : 'closed']}`}>
+            <div data-covers-map="control" className={`absolute top-3 z-[1000] flex items-start gap-3 ${TOP_CONTROLS_RIGHT_CLASS[isRightPanelOpen ? 'open' : 'closed']}`}>
                 <PlanStationsButton compact={planCompact} />
                 {mapLoaded && (
                     <SearchLocation
@@ -194,7 +217,7 @@ export default function MapDisplay(props: MapDisplayProps) {
 
             {/* Map style selector */}
             {/* Centred in the map area between the floating editor panel and an open right panel */}
-            <div ref={switcherRef} className={`absolute top-3 ${SWITCHER_CENTRE[isRightPanelOpen ? 'open' : 'closed']} z-10 flex -translate-x-1/2 items-center gap-1 px-1 ${MAP_CONTROL}`}>
+            <div ref={switcherRef} data-covers-map="control" className={`absolute top-3 ${SWITCHER_CENTRE[isRightPanelOpen ? 'open' : 'closed']} z-10 flex -translate-x-1/2 items-center gap-1 px-1 ${MAP_CONTROL}`}>
                 {MAP_STYLES.map((style) => (
                     <button
                         key={style.id}

@@ -56,7 +56,7 @@ export default function StopDisplay({ onClick }: StopDisplayProps) {
             <StopMarker
                 key={index}
                 stop={stop}
-                isSelected={selectedIndex === index || (highlighted !== null && stop.id.value === highlighted)}
+                isSelected={selectedIndex === index || editingStopIndex === index || (highlighted !== null && stop.id.value === highlighted)}
                 isDraggable={editingStopIndex === index}
                 isPlacing={placing}
                 onClick={() => onClick?.(index)}

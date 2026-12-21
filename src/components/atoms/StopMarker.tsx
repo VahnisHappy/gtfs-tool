@@ -49,15 +49,18 @@ export default function StopMarker({ stop, isSelected = false, isDraggable = fal
                 onClick={() => onClick?.(stop)}
                 // Anchored at its centre: a selected marker grows in place
                 anchor="center"
+                // Above the other stops, below the map's controls (z-index 2)
+                className={isSelected ? 'z-1' : ''}
             >
                 {/* A 24 x 24 px transparent hit area (easy to click and drag) around the small visible dot */}
                 <div className={`flex size-6 items-center justify-center ${isDraggable ? 'cursor-grab active:cursor-grabbing' : isPlacing ? 'cursor-crosshair' : 'cursor-pointer'}`}>
                     <div
-                        // One size, scaled around its centre (13 px selected, 9 px otherwise): growing never moves it
-                        className={`size-[13px] rounded-full transition-[transform,background-color] duration-200 motion-reduce:transition-none ${isSelected
-                            ? 'scale-100 border-[1.5px] border-[gray] bg-[#2FA6FF]'
-                            : 'scale-[0.6923] bg-[red]'
-                            } ${isDraggable ? 'shadow-[0_0_8px_rgba(47,166,255,0.5)]' : ''}`}
+                        // One size, scaled around its centre (18 px selected, 9 px otherwise): growing never moves it.
+                        // Selected: a white ring, with a dark edge so it also stands out on the light map
+                        className={`size-[18px] rounded-full transition-[transform,background-color] duration-200 motion-reduce:transition-none ${isSelected
+                            ? `scale-100 border-[3px] border-white bg-[#2FA6FF] ring-1 ring-black/50 ${isDraggable ? 'shadow-[0_0_8px_rgba(47,166,255,0.5)]' : 'shadow-md'}`
+                            : 'scale-50 bg-[red]'
+                            }`}
                     />
                 </div>
             </Marker>
