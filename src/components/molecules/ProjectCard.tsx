@@ -18,7 +18,7 @@ export default function ProjectCard({ agency, onEdit }: ProjectCardProps) {
   const contextMenuRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
-  const [importResult, setImportResult] = useState<string | null>(null);
+  const [importResult, setImportResult] = useState<{ status: 'success' | 'error'; message: string } | null>(null);
 
   const handleOpenProject = () => {
     dispatch(AgencyActions.setActiveAgency(agency.id.value));
@@ -65,11 +65,11 @@ export default function ProjectCard({ agency, onEdit }: ProjectCardProps) {
       if (imported.trips > 0) parts.push(`${imported.trips} trips`);
       if (imported.stopTimes > 0) parts.push(`${imported.stopTimes} stop times`);
       if (imported.shapes > 0) parts.push(`${imported.shapes} shapes`);
-      setImportResult(`✓ Imported ${parts.join(', ')}`);
+      setImportResult({ status: 'success', message: `✓ Imported ${parts.join(', ')}` });
       setTimeout(() => setImportResult(null), 5000);
     } catch (error: any) {
       console.error('Failed to import GTFS:', error);
-      setImportResult(`✗ ${error.message || 'Import failed'}`);
+      setImportResult({ status: 'error', message: `✗ ${error.message || 'Import failed'}` });
       setTimeout(() => setImportResult(null), 5000);
     } finally {
       setImporting(false);
@@ -146,11 +146,11 @@ export default function ProjectCard({ agency, onEdit }: ProjectCardProps) {
         {/* Import result toast */}
         {importResult && (
           <div className={`text-xs px-2 py-1.5 rounded mb-2 ${
-            importResult.startsWith('✓')
+            importResult.status === 'success'
               ? 'bg-green-50 text-green-700 border border-green-200'
               : 'bg-red-50 text-red-700 border border-red-200'
           }`}>
-            {importResult}
+            {importResult.message}
           </div>
         )}
 
