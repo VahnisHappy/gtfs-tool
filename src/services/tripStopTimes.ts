@@ -56,15 +56,16 @@ const optionalNumber = (value: string | undefined) => {
 };
 
 /**
- * stop_times for the trips API: stops with an arrival or departure time, in
- * order, numbered from 1; a missing arrival/departure time copies the other.
+ * stop_times for the trips API: every stop in order, numbered from 1. A missing
+ * arrival/departure time copies the other. A stop with neither keeps empty times
+ * and timepoint 0 (GTFS requires times where timepoint is 1).
  */
 export function tripStopTimesPayload(sequence: readonly TripStopSequenceItem[]): TripStopTimePayload[] {
     return sequence
-        .filter(s => s.stopId && (s.stopTime?.arrivalTime || s.stopTime?.departureTime))
+        .filter(s => s.stopId)
         .map(({ stopId, stopTime }, index) => {
-            const arrival = stopTime?.arrivalTime || stopTime?.departureTime || '';
-            const departure = stopTime?.departureTime || arrival;
+            const arrival = stopTime?.arrivalTime?.trim() || stopTime?.departureTime?.trim() || '';
+            const departure = stopTime?.departureTime?.trim() || arrival;
             return {
                 stop_sequence: index + 1,
                 stop_id: stopId,
@@ -74,7 +75,7 @@ export function tripStopTimesPayload(sequence: readonly TripStopSequenceItem[]):
                 pickup_type: optionalNumber(stopTime?.pickupType),
                 drop_off_type: optionalNumber(stopTime?.dropOffType),
                 shape_dist_traveled: optionalNumber(stopTime?.shapeDistTraveled),
-                timepoint: optionalNumber(stopTime?.timepoint),
+                timepoint: arrival ? optionalNumber(stopTime?.timepoint) : 0,
             };
         });
 }

@@ -58,4 +58,23 @@ describe('tripStopTimesPayload', () => {
             { stop_sequence: 2, stop_id: 's', arrival_time: '25:10:07', departure_time: '25:11:08', pickup_type: 1, drop_off_type: 0, shape_dist_traveled: 1.25 },
         ]);
     });
+
+    it('keeps the stops in between without times, as empty times that are not a timepoint', () => {
+        const exact = at(' ');
+        const rows = tripStopTimesPayload([
+            at('08:00:00'),
+            { stopId: 'untouched', stopName: '' },
+            { ...exact, stopTime: { ...exact.stopTime, timepoint: '1', pickupType: '1' } },
+            at('08:10:00', ''),
+            at('08:15:00'),
+        ]);
+        expect(rows.map(r => [r.stop_sequence, r.arrival_time, r.departure_time, r.timepoint])).toEqual([
+            [1, '08:00:00', '08:00:00', undefined],
+            [2, '', '', 0],
+            [3, '', '', 0],
+            [4, '08:10:00', '08:10:00', undefined],
+            [5, '08:15:00', '08:15:00', undefined],
+        ]);
+        expect(rows[2].pickup_type).toBe(1);
+    });
 });
