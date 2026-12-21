@@ -196,6 +196,6 @@ describe('field errors', () => {
         expect(id.className).not.toContain('border-dashed');
         expect(id.className).toContain('bg-field-readonly');
         expect(id.className).toContain('text-ink-muted');
-        expect(screen.getByText("ID can't be changed after creation")).toBeTruthy();
+        expect(screen.getByText("can't be changed")).toBeTruthy();
     });
 });

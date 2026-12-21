@@ -12,7 +12,7 @@ import FieldError from '../atoms/FieldError';
 import { errorReason, routesApi, stopsApi } from '../../services/api';
 import { reshapeRoutesForMovedStop } from '../../services/routeShape';
 import RouteShapeWarning from '../molecules/RouteShapeWarning';
-import { ID_LOCKED_HINT, ID_RULES, duplicateIdMessage, idInUse } from '../../services/uniqueIds';
+import { ID_RULES, duplicateIdMessage, idInUse } from '../../services/uniqueIds';
 import ErrorMessage from '../molecules/ErrorMessage';
 import { roundCoord } from '../../factory';
 import { FormProvider, useForm } from 'react-hook-form';
@@ -375,7 +375,7 @@ export default function StopContentDetail() {
 
           <div className="grid grid-cols-2 gap-3">
             {selectedStop?.mode === 'edit' ? (
-              <FormInput name="stop_id" label="stop id" placeholder="stop id" rules={{ required: true }} readOnly hint={ID_LOCKED_HINT} />
+              <FormInput name="stop_id" label="stop id" placeholder="stop id" rules={{ required: true }} readOnly hint="can't be changed" />
             ) : (
               // Required; the suggested id is only its placeholder (an example)
               <FormInput name="stop_id" label="stop id" placeholder={suggestedId || 'stop id'} errorWhileTyping
