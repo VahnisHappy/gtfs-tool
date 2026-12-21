@@ -70,7 +70,7 @@ export default function CancelSaveButton({
             aria-label={deleteLabel}
             // Quiet until the dialog asks. The reds are the closest to red-600 / red-400 that keep
             // WCAG AA (4.5:1) on each grey: red-600 has 4.3 on gray-100, red-400 3.6 on gray-700
-            className="h-9 px-6 text-sm rounded-md transition-colors bg-gray-100 text-red-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-red-400 dark:hover:bg-gray-700 dark:hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge"
+            className="h-9 px-6 text-sm rounded-md transition-colors bg-gray-100 text-red-700 border border-glass-rule hover:bg-gray-200 dark:bg-gray-800 dark:text-red-400 dark:hover:bg-gray-700 dark:hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge"
           >
             delete
           </button>

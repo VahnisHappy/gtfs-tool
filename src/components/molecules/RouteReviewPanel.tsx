@@ -98,7 +98,7 @@ export default function RouteReviewPanel({
 
             {review === 'accepted' && (
                 <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs text-green-700 dark:text-green-300">
+                    <p className="text-xs text-ink-soft">
                        {viaCount > 0 ? `adjusted route (${viaCount} via point${viaCount !== 1 ? 's' : ''})` : 'suggested route'} accepted
                     </p>
                     <button onClick={onEdit} className="text-xs text-ink-muted hover:text-ink underline">change</button>
