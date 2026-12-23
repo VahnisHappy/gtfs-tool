@@ -1,5 +1,5 @@
-/** How long the planner's saved notice stays, unless closed first */
-export const SAVED_NOTICE_MS = 4000;
+/** How long the planner's saved notice stays */
+export const SAVED_NOTICE_MS = 6000;
 
 /** What the planner's last successful save stored: the stations (as stops), and whether the route too */
 export type SavedNotice = { kind: 'stops' | 'stops-and-route'; stations: number };

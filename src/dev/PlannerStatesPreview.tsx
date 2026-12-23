@@ -67,7 +67,7 @@ export default function PlannerStatesPreview() {
                 </div>
             </header>
 
-            <Group title="saved notice (does not hide here; the app hides it after 4 s)">
+            <Group title="saved notice (does not hide here; the app hides it after 6 s)">
                 <State label="17 stations and route">
                     <PlannerSavedNotice notice={{ kind: 'stops-and-route', stations: 17 }} onDismiss={noop} autoHide={false} />
                     <div className="h-3" />
