@@ -90,7 +90,7 @@ export default function RoutePlannerForm({
                     }`}
             >
                 {calculating
-                    ? 'Fetching route & optimizing...'
+                    ? 'Fetching route & planning...'
                     : `Plan Stations (${selectedPOICount} POI${selectedPOICount !== 1 ? 's' : ''})`}
             </button>
         </>

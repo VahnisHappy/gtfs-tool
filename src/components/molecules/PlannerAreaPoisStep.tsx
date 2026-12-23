@@ -39,7 +39,6 @@ interface Props {
 const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-accent-edge';
 const linkClass = `rounded text-xs font-medium text-primary-ink underline-offset-2 hover:underline ${focusRing}`;
 
-/** Phosphor "Star" (fill / regular) */
 function StarIcon({ filled }: { filled: boolean }) {
     return (
         <svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor" className="size-3.5">
@@ -108,7 +107,7 @@ export default function PlannerAreaPoisStep({
                     <div className="mb-2 flex items-baseline justify-between gap-2">
                         <p aria-live="polite" className="text-xs text-ink-muted">
                             {total > 0
-                                ? `${counted} of ${total} place${total !== 1 ? 's' : ''} count`
+                                ? `${counted} of ${total} place${total !== 1 ? 's' : ''}`
                                 : 'no important places found in this area'}
                         </p>
                         {counts.length > 1 && (

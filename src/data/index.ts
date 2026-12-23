@@ -67,17 +67,6 @@ export type PoiCategory = {
     darkColor?: string,
 };
 
-/**
- * POI categories: the amenity groups of the OSM wiki's Map features page
- * (https://wiki.openstreetmap.org/wiki/Map_features#Amenity). Which OSM tags
- * belong to each is in OSM_TAG_TO_CATEGORY (services/poiSearch.ts).
- *
- * The only place for a category's label and colors: the map dots, chips and
- * lists read them through services/poiCategories.ts.
- *
- * Categories have no weight here: the planner's priority factor φ(c) for starred
- * categories is applied in services/stationPlannerCore.ts (priorityPhi).
- */
 export const poi_categories: PoiCategory[] = [
     { id: 'sustenance', label: 'sustenance', color: '#e76f51' },
     { id: 'education', label: 'education', color: '#b07d00', darkColor: '#ffd60a' },
@@ -91,7 +80,6 @@ export const poi_categories: PoiCategory[] = [
 export const UNKNOWN_POI_COLOR = '#999999';
 
 
-/** Map styles of the style switcher (MapDisplay) */
 export const MAP_STYLES = [
     { id: 'mapbox://styles/mapbox/streets-v12', label: 'streets' },
     { id: 'mapbox://styles/mapbox/light-v11', label: 'light', },

@@ -580,7 +580,7 @@ export default function PolygonResultsPanel() {
                             : 'cursor-not-allowed bg-panel-hover text-ink-muted'}`}
                     >
                         {planRun.running
-                            ? (importedRoute !== null ? 'optimizing along GTFS route...' : 'optimizing...')
+                            ? (importedRoute !== null ? 'planning along GTFS route...' : 'planning...')
                             : `plan (${planPOIs?.length ?? 0} POI${planPOIs?.length !== 1 ? 's' : ''})`}
                     </button>
                     {planRun.running && (
