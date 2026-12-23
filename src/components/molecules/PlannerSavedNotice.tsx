@@ -8,14 +8,15 @@ const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible
  * A short banner after the planner saved: what was saved, with a close
  * button. It goes after SAVED_NOTICE_MS; a new save (a new notice object)
  * starts the time again. The live region stays mounted so the text is
- * announced when it appears.
+ * announced when it appears. `autoHide={false}`: it stays until closed (the
+ * dev preview of the planner's states only).
  */
-export default function PlannerSavedNotice({ notice, onDismiss }: { notice: SavedNotice | null, onDismiss: () => void }) {
+export default function PlannerSavedNotice({ notice, onDismiss, autoHide = true }: { notice: SavedNotice | null, onDismiss: () => void, autoHide?: boolean }) {
     useEffect(() => {
-        if (!notice) return;
+        if (!notice || !autoHide) return;
         const timer = setTimeout(onDismiss, SAVED_NOTICE_MS);
         return () => clearTimeout(timer);
-    }, [notice, onDismiss]);
+    }, [notice, onDismiss, autoHide]);
 
     return (
         <div aria-live="polite" className="px-4 pt-3 empty:hidden">

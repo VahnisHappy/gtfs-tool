@@ -4,7 +4,7 @@ import type { ScanFailure } from '../../services/scanArea';
 import { poiCategoryColor, poiCategoryLabel } from '../../services/poiCategories';
 import PlannerAreaStep from './PlannerAreaStep';
 import ScanProgress from './ScanProgress';
-import StatusIcon from '../atoms/StatusIcon';
+import ScanFailureMessage from './ScanFailureMessage';
 
 interface Props {
     step: AreaStep;
@@ -91,17 +91,7 @@ export default function PlannerAreaPoisStep({
             {status === 'loading' && <ScanProgress label="scanning places" startedAt={startedAt} onCancel={onCancel} />}
 
             {(status === 'error' || status === 'cancelled') && failure && (
-                <div role={status === 'error' ? 'alert' : 'status'} className={status === 'error'
-                    ? 'rounded border border-danger-ink/40 bg-danger/10 p-3 text-sm text-danger-ink'
-                    : 'text-sm text-ink-muted'}
-                >
-                    {status === 'error' && <StatusIcon kind="error" />}
-                    {failure.kind === 'truncated' ? 'too many places to load completely; draw a smaller area' : failure.message}
-                    <span className="ml-2 inline-flex gap-2">
-                        {failure.kind !== 'truncated' && <button type="button" onClick={onRetry} className={linkClass}>try again</button>}
-                        <button type="button" onClick={onRedraw} className={linkClass}>redraw area</button>
-                    </span>
-                </div>
+                <ScanFailureMessage status={status} failure={failure} onRetry={onRetry} onRedraw={onRedraw} />
             )}
 
             {loaded && (
