@@ -4,7 +4,7 @@ import { useSelector, useStore } from 'react-redux';
 import type { RootState } from '../store';
 import type { LoadKind } from '../store/states';
 import { LoadActions } from '../store/actions';
-import { errorReason, setApiAgencyId } from './api';
+import { errorReason, setApiAgencyId } from '../services/api';
 
 /**
  * Load one kind of a project's data when the project changes, and again on

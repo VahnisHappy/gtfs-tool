@@ -1,4 +1,4 @@
-import { stopsApi } from './api';
+import { stopsApi } from '../services/api';
 import { StopActions } from '../store/actions';
 import type { Stop } from '../types';
 import { roundCoord } from '../factory';

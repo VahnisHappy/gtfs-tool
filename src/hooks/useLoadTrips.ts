@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
-import { useGetTripsQuery } from './gtfsApi';
-import { errorReason } from './api';
+import { useGetTripsQuery } from '../services/gtfsApi';
+import { errorReason } from '../services/api';
 import { LoadActions, TripAction } from '../store/actions';
-import { backendTripToTrip, type BackendTrip } from './tripMapper';
+import { backendTripToTrip, type BackendTrip } from '../services/tripMapper';
 import type { RootState } from '../store';
 
 type TripsError = NonNullable<ReturnType<typeof useGetTripsQuery>['error']>;

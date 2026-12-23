@@ -1,8 +1,8 @@
-import { routesApi } from './api';
+import { routesApi } from '../services/api';
 import { RouteActions } from '../store/actions';
 import type { Route } from '../types';
-import { backendRouteToRoute } from './routeMapper';
-import type { BackendRoute } from './routeMapper';
+import { backendRouteToRoute } from '../services/routeMapper';
+import type { BackendRoute } from '../services/routeMapper';
 import { useProjectLoad } from './useProjectLoad';
 
 async function fetchRoutes(): Promise<Route[]> {

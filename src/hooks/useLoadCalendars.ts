@@ -1,4 +1,4 @@
-import { calendarsApi, calendarDatesApi } from './api';
+import { calendarsApi, calendarDatesApi } from '../services/api';
 import { CalendarActions } from '../store/actions';
 import type { Calendar, BooleanDays, ExceptionDate } from '../types';
 import { useProjectLoad } from './useProjectLoad';
