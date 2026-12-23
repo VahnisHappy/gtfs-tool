@@ -18,7 +18,7 @@ function FixedPoint({ label, point }: { label: string; point: Point | null }) {
     return (
         <div className="flex items-center gap-2 py-1 text-xs text-ink-muted">
             <span
-                className="w-5 h-5 rounded-full bg-anchor text-anchor-ink text-xs font-bold flex items-center justify-center flex-shrink-0"
+                className="w-5 h-5 rounded-full border border-anchor-ink bg-anchor text-anchor-ink text-xs font-bold flex items-center justify-center flex-shrink-0"
             >
                 {label}
             </span>
@@ -31,6 +31,12 @@ function FixedPoint({ label, point }: { label: string; point: Point | null }) {
 export default function PlannerRouteStep({ pointA, pointB, mode, onPickA, onPickB, routeLocked = false, children }: Props) {
     return (
         <>
+            {/* Only for a route made from A and B (a GTFS route's A and B are its own ends) */}
+            {!routeLocked && (
+                <p className="mb-2 text-xs text-ink-muted">
+                    A and B set the direction of the route. They are not stations, so the first and last stations may be somewhere else.
+                </p>
+            )}
             {routeLocked ? (
                 <>
                     <FixedPoint label="A" point={pointA} />

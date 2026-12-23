@@ -35,7 +35,7 @@ export default function RouteReviewPanel({
     }
 
     return (
-        <div className="mb-3 p-2.5 rounded-md border border-line">
+        <div className="mb-3 p-2.5 rounded-md bg-panel-inset">
             <p className="text-xs font-semibold text-ink-muted mb-1.5">route</p>
 
             {error && (
@@ -65,7 +65,7 @@ export default function RouteReviewPanel({
                         <button onClick={onAccept} className="py-1.5 text-xs font-medium rounded-md bg-primary text-white hover:bg-primary-hover">
                             Accept route
                         </button>
-                        <button onClick={onAdjust} className="py-1.5 text-xs font-medium rounded-md border border-line text-ink hover:bg-panel-hover">
+                        <button onClick={onAdjust} className="py-1.5 text-xs font-medium rounded-md border border-line bg-white dark:bg-transparent text-ink hover:bg-panel-hover">
                             Adjust
                         </button>
                     </div>

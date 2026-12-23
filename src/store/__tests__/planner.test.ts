@@ -178,7 +178,8 @@ describe('station planner: after a successful save', () => {
     });
 
     it('the notice says what was saved', () => {
-        expect(savedNoticeText({ kind: 'stops-and-route' })).toBe('stops and route saved');
-        expect(savedNoticeText({ kind: 'stops' })).toBe('stops saved');
+        expect(savedNoticeText({ kind: 'stops-and-route', stations: 7 })).toBe('7 stations and the route are saved');
+        expect(savedNoticeText({ kind: 'stops', stations: 7 })).toBe('7 stations are saved');
+        expect(savedNoticeText({ kind: 'stops', stations: 1 })).toBe('1 station is saved');
     });
 });

@@ -38,7 +38,7 @@ export const PALETTE = {
     danger: '#b91c1c',
     route: '#4a4640',
     stopGravity: '#00695c',
-    stopGrid: '#e0a800',
+    stopGrid: '#5b2a6e',
     stopReal: '#4a4640',
     white: '#ffffff',
     /** The dark theme's text */
@@ -97,15 +97,15 @@ export const THEME_TOKENS = {
         // Error text
         'danger-ink': PALETTE.danger,
         placeholder: PALETTE.inkSubtle,
-        // The A and B pins and their letters
-        anchor: PALETTE.ink,
-        'anchor-ink': PALETTE.white,
+        // The A and B pins: fill, and their letter and outline
+        anchor: PALETTE.white,
+        'anchor-ink': PALETTE.ink,
         // Map legends (the same values as MAP_THEME)
         route: PALETTE.route,
         'route-alt': PALETTE.inkSubtle,
         'stop-gravity': PALETTE.stopGravity,
         'stop-grid': PALETTE.stopGrid,
-        'stop-grid-outline': PALETTE.ink,
+        'stop-grid-outline': PALETTE.white,
         'stop-real': PALETTE.stopReal,
         // Hover of the tabs, the map style control and list rows (ice at 50 %), and its text
         'nav-hover': 'rgb(199 223 255 / 0.5)',
@@ -130,8 +130,8 @@ export const THEME_TOKENS = {
         'ink-muted': '#d6d1c7',
         'danger-ink': '#fca5a5',
         placeholder: '#b8b3a8',
-        anchor: PALETTE.white,
-        'anchor-ink': PALETTE.ink,
+        anchor: PALETTE.ink,
+        'anchor-ink': PALETTE.white,
         route: '#d6d1c7',
         'route-alt': '#a39e94',
         'nav-hover': 'rgb(199 223 255 / 0.15)',
@@ -143,8 +143,8 @@ export const THEME_TOKENS = {
 /** Marker shapes on the map, one per kind of stop */
 export type StopShape = 'circle' | 'square' | 'triangle';
 
-/** A stop marker: fill, outline, shape, number colour, and (Grid-SA on the dark map) a thin outer ring */
-type StopStyle = { fill: string; outline: string; shape: StopShape; text: string; ring?: string };
+/** A stop marker: fill, outline, shape and number colour */
+type StopStyle = { fill: string; outline: string; shape: StopShape; text: string };
 
 type MapTheme = {
     /** The planned or suggested route line */
@@ -172,11 +172,10 @@ export const MAP_THEME: { light: MapTheme; dark: MapTheme } = {
         route: PALETTE.route,
         routeAlt: PALETTE.inkSubtle,
         area: PALETTE.periwinkle,
-        anchor: { fill: PALETTE.ink, outline: PALETTE.white, text: PALETTE.white },
+        anchor: { fill: PALETTE.white, outline: PALETTE.ink, text: PALETTE.ink },
         realStop: { fill: PALETTE.stopReal, outline: PALETTE.white, shape: 'triangle', text: PALETTE.white },
         gravity: { fill: PALETTE.stopGravity, outline: PALETTE.white, shape: 'circle', text: PALETTE.white },
-        // Ink outline and number: the yellow alone is under 3:1 on the light map
-        grid: { fill: PALETTE.stopGrid, outline: PALETTE.ink, shape: 'square', text: PALETTE.ink },
+        grid: { fill: PALETTE.stopGrid, outline: PALETTE.white, shape: 'square', text: PALETTE.white },
         editorStop: { fill: PALETTE.inkMuted, ring: PALETTE.white },
         editorStopSelected: { fill: PALETTE.primary, ring: PALETTE.white },
         label: { text: PALETTE.ink, halo: PALETTE.white },
@@ -185,11 +184,10 @@ export const MAP_THEME: { light: MapTheme; dark: MapTheme } = {
         route: THEME_TOKENS.dark.route,
         routeAlt: THEME_TOKENS.dark['route-alt'],
         area: PALETTE.ice,
-        anchor: { fill: PALETTE.white, outline: PALETTE.ink, text: PALETTE.ink },
+        anchor: { fill: PALETTE.ink, outline: PALETTE.white, text: PALETTE.white },
         realStop: { fill: PALETTE.stopReal, outline: PALETTE.white, shape: 'triangle', text: PALETTE.white },
         gravity: { fill: PALETTE.stopGravity, outline: PALETTE.white, shape: 'circle', text: PALETTE.white },
-        // The ink outline would vanish on the dark map: a thin white ring outside it
-        grid: { fill: PALETTE.stopGrid, outline: PALETTE.ink, shape: 'square', text: PALETTE.ink, ring: PALETTE.white },
+        grid: { fill: PALETTE.stopGrid, outline: PALETTE.white, shape: 'square', text: PALETTE.white },
         editorStop: { fill: PALETTE.inkMuted, ring: PALETTE.white },
         editorStopSelected: { fill: PALETTE.primary, ring: PALETTE.white },
         label: { text: DARK_INK, halo: PALETTE.ink },

@@ -8,7 +8,7 @@ import {
     acceptRoute, editRoute,
 } from '../../store/slices/appSlice';
 import { MapActions, StopActions, RouteActions } from '../../store/actions';
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
 import { usePlanMethod } from '../../hooks/usePlanMethod';
 import { MAP_STYLES, poi_categories } from '../../data';
 import { findOptimalStationCountGridSa } from '../../services/stationPlanner';
@@ -162,6 +162,8 @@ export default function PolygonResultsPanel() {
     const [lastRun, setLastRun] = useState<LastRun | null>(null);
     /** The method stored with the plan shown (set with its stations): the badges match the map */
     const shownMethod = usePlanMethod();
+    /** The station ringed on the map: its row is shown as selected */
+    const highlightedStation = useSyncExternalStore(stationHighlight.subscribe, stationHighlight.get);
 
     // ── Suggested route: A and B set → OSRM suggestions → accept, or adjust with via points ──
     const [routeLoading, setRouteLoading] = useState(false);
@@ -457,7 +459,7 @@ export default function PolygonResultsPanel() {
             setPartialSave(null);
             // Back to the route step: the area and its POIs stay, A/B and the results go
             dispatch(planSaved());
-            setSavedNotice({ kind: saved.route ? 'stops-and-route' : 'stops' });
+            setSavedNotice({ kind: saved.route ? 'stops-and-route' : 'stops', stations: plannedStations.length });
         } catch (err) {
             console.error('Failed to save stations:', err);
             // Keep the plan (it is only cleared on success) and remember what was saved
@@ -618,7 +620,7 @@ export default function PolygonResultsPanel() {
                                         onFocus={() => stationHighlight.set(station.index)}
                                         onBlur={() => stationHighlight.set(null)}
                                         aria-label={`zoom to station ${station.index}${label ? `, ${label.id} ${label.name}` : ''}`}
-                                        className={`flex w-full items-center gap-2 rounded border border-line p-2 text-left transition-colors hover:border-primary hover:bg-glass-hover ${focusRing}`}
+                                        className={`flex w-full items-center gap-2 rounded border border-line p-2 text-left transition-colors hover:border-primary ${station.index === highlightedStation ? 'bg-primary-soft' : ''} ${focusRing}`}
                                     >
                                         {/* The station's marker as on the map: its method's colour and shape */}
                                         <StopShapeIcon kind={shownMethod === 'grid-sa' ? 'grid' : 'gravity'} size={20}>

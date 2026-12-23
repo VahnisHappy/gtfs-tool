@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { CreateRoutePayload, CreateStopPayload } from '../api';
-import { planHasRoute, savePlan, stationRoutePath } from '../planSave';
+import { planHasRoute, savePlan, splitRouteAtStations, stationRoutePath } from '../planSave';
 import type { PlanSaveApi } from '../planSave';
 import { backendRouteToRoute } from '../routeMapper';
 import { routeStopSequence, tripStopTimesPayload } from '../tripStopTimes';
@@ -132,5 +132,20 @@ describe('planner save → reload → trip', () => {
 
     it('stationRoutePath runs from the first to the last station along the path', () => {
         expect(stationRoutePath(stations, path)).toEqual(path.slice(1, 9));
+    });
+
+    it('splitRouteAtStations: the saved part is exactly the saved route, the ends meet it', () => {
+        const { before, saved, after } = splitRouteAtStations(stations, path);
+        expect(saved).toEqual(stationRoutePath(stations, path));
+        expect(before).toEqual(path.slice(0, 2));
+        expect(after).toEqual(path.slice(8));
+        expect(before[before.length - 1]).toEqual(saved[0]);
+        expect(after[0]).toEqual(saved[saved.length - 1]);
+    });
+
+    it('splitRouteAtStations: no end parts when stations sit on A and B; all of it without stations', () => {
+        const ends = [station(1, 0), station(2, 9)];
+        expect(splitRouteAtStations(ends, path)).toEqual({ before: [], saved: path, after: [] });
+        expect(splitRouteAtStations([], path)).toEqual({ before: [], saved: path, after: [] });
     });
 });

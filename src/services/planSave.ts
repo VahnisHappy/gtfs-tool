@@ -17,12 +17,10 @@ export const PLAN_ROUTE_COLOR = '#00A8E8';
 export const PLAN_ROUTE_TYPE = 3;
 
 /**
- * The road-following path from the first to the last station: each station
- * is snapped to the nearest point of the accepted path at or after the
- * previous station's, and the path segments between them are stitched
- * together. No overflow beyond the first and last station.
+ * The index of the accepted path's point nearest to each station, in order:
+ * each at or after the previous station's
  */
-export function stationRoutePath(stations: readonly PlannedStation[], routePath: readonly Point[]): Point[] {
+function stationSnapIndices(stations: readonly PlannedStation[], routePath: readonly Point[]): number[] {
     const distSq = (a: Point, b: Point) => (a.lat - b.lat) ** 2 + (a.lng - b.lng) ** 2;
 
     // Find the closest road path index for each station (in order)
@@ -41,6 +39,17 @@ export function stationRoutePath(stations: readonly PlannedStation[], routePath:
         snapIndices.push(bestIdx);
         searchStart = bestIdx; // next station must be further along the path
     }
+    return snapIndices;
+}
+
+/**
+ * The road-following path from the first to the last station: each station
+ * is snapped to the nearest point of the accepted path at or after the
+ * previous station's, and the path segments between them are stitched
+ * together. No overflow beyond the first and last station.
+ */
+export function stationRoutePath(stations: readonly PlannedStation[], routePath: readonly Point[]): Point[] {
+    const snapIndices = stationSnapIndices(stations, routePath);
 
     // Build the road-following path by stitching road segments
     const path: Point[] = [];
@@ -54,6 +63,27 @@ export function stationRoutePath(stations: readonly PlannedStation[], routePath:
         }
     }
     return path;
+}
+
+/**
+ * The accepted path in three parts, for the map: before the first station
+ * (from A), the saved part (stationRoutePath: what a saved route contains),
+ * and after the last station (to B). The parts share their end points. With
+ * no stations, all of the path is `saved`.
+ */
+export function splitRouteAtStations(
+    stations: readonly PlannedStation[],
+    routePath: readonly Point[],
+): { before: Point[]; saved: Point[]; after: Point[] } {
+    if (stations.length === 0 || routePath.length === 0) return { before: [], saved: [...routePath], after: [] };
+    const snapIndices = stationSnapIndices(stations, routePath);
+    const first = snapIndices[0];
+    const last = snapIndices[snapIndices.length - 1];
+    return {
+        before: first > 0 ? routePath.slice(0, first + 1) : [],
+        saved: stationRoutePath(stations, routePath),
+        after: last < routePath.length - 1 ? routePath.slice(last) : [],
+    };
 }
 
 /** One stop per planned station: its id and name (same order as the stations) */

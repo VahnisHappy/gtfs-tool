@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { addMissingStopIcons, parseStopIconId, stopIconId } from '../stopIcons';
+import { addMissingStopIcons, parseStopIconId, squareBox, stopIconId } from '../stopIcons';
 import type { IconMap } from '../stopIcons';
 import { MAP_THEME } from '../../theme/colors';
 
@@ -15,17 +15,23 @@ describe('stop icon ids', () => {
         expect(parseStopIconId('stop-icon|circle|#000|#fff|0')).toBeNull();
     });
 
+    it('a square is the same visual size as the circle in its box, centred', () => {
+        const { x, side, radius } = squareBox(22, 1);
+        expect(side).toBeCloseTo(18);
+        expect(x * 2 + side).toBeCloseTo(22);
+        expect(radius).toBeGreaterThan(0);
+    });
+
     it('each kind of stop has its own shape, in both themes', () => {
         for (const theme of [MAP_THEME.light, MAP_THEME.dark]) {
             expect([theme.gravity.shape, theme.grid.shape, theme.realStop.shape]).toEqual(['circle', 'square', 'triangle']);
             expect(theme.gravity.outline).toBe('#ffffff');
             expect(theme.realStop.outline).toBe('#ffffff');
         }
-        // Grid-SA: an ink outline in both themes, with a thin white outer ring on the dark map only
-        expect(MAP_THEME.light.grid.outline).toBe('#1f1d1a');
-        expect(MAP_THEME.dark.grid.outline).toBe('#1f1d1a');
-        expect(MAP_THEME.light.grid.ring).toBeUndefined();
-        expect(MAP_THEME.dark.grid.ring).toBe('#ffffff');
+        // Grid-SA: purple with a white outline and number in both themes
+        for (const theme of [MAP_THEME.light, MAP_THEME.dark]) {
+            expect(theme.grid).toEqual({ fill: '#5b2a6e', outline: '#ffffff', shape: 'square', text: '#ffffff' });
+        }
     });
 });
 

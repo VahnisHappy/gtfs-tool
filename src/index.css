@@ -41,13 +41,13 @@
   --danger: #b91c1c;
   --danger-ink: #b91c1c;
   --placeholder: #6f6a61;
-  --anchor: #1f1d1a;
-  --anchor-ink: #ffffff;
+  --anchor: #ffffff;
+  --anchor-ink: #1f1d1a;
   --route: #4a4640;
   --route-alt: #6f6a61;
   --stop-gravity: #00695c;
-  --stop-grid: #e0a800;
-  --stop-grid-outline: #1f1d1a;
+  --stop-grid: #5b2a6e;
+  --stop-grid-outline: #ffffff;
   --stop-real: #4a4640;
   --nav-hover: rgb(199 223 255 / 0.5);
   --nav-hover-ink: #1f1d1a;
@@ -76,6 +76,8 @@
   /* Solid fill on a panel (stepper circles): the detail panel's colour without its transparency */
   --panel-solid: #ffffff;
   --panel-tint: #f7f6f4;
+  /* A box set into a planner panel (the route box) */
+  --panel-inset: #e9e7e2;
   --panel-hover: rgb(0 0 0 / 0.05);
 }
 
@@ -94,8 +96,8 @@
   --ink-muted: #d6d1c7;
   --danger-ink: #fca5a5;
   --placeholder: #b8b3a8;
-  --anchor: #ffffff;
-  --anchor-ink: #1f1d1a;
+  --anchor: #1f1d1a;
+  --anchor-ink: #ffffff;
   --route: #d6d1c7;
   --route-alt: #a39e94;
   --nav-hover: rgb(199 223 255 / 0.15);
@@ -116,6 +118,7 @@
   --panel-glass-highlight: rgb(255 255 255 / 0.05);
   --panel-solid: rgb(40 40 40);
   --panel-tint: #13120f;
+  --panel-inset: rgb(0 0 0 / 0.25);
   --panel-hover: rgb(255 255 255 / 0.08);
 }
 
@@ -173,6 +176,7 @@
   --color-panel-glass-highlight: var(--panel-glass-highlight);
   --color-panel-solid: var(--panel-solid);
   --color-panel-tint: var(--panel-tint);
+  --color-panel-inset: var(--panel-inset);
   --color-panel-hover: var(--panel-hover);
 }
 
@@ -247,6 +251,11 @@ label {
   margin-bottom: 0.5rem;
   font-weight: 500;
   color: var(--label-ink, var(--ink));
+}
+
+/* Radio buttons in the brand colour, not the browser's default */
+input[type="radio"] {
+  accent-color: var(--primary);
 }
 
 /* Not checkboxes or radios: unlayered, this would beat their Tailwind size and

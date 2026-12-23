@@ -12,7 +12,7 @@ export default function PointPicker({ label, point, isPicking, onPick }: Props) 
         <div className="flex items-center gap-2 mb-2">
             <div
                 // The same pin as on the map once set; a dashed outline while not set
-                className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${point ? 'bg-anchor text-anchor-ink' : 'border-2 border-dashed border-ink-muted text-ink-muted'}`}
+                className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${point ? 'border border-anchor-ink bg-anchor text-anchor-ink' : 'border-2 border-dashed border-ink-muted text-ink-muted'}`}
             >
                 {label}
             </div>

@@ -23,6 +23,15 @@ export function parseStopIconId(id: string): StopIcon | null {
     return { shape: shape as StopShape, fill, outline, size: px };
 }
 
+/**
+ * A square marker the same visual size as the circle in the same box: a side of
+ * 1.8 times the circle's radius (about its area), rounded corners, centred
+ */
+export function squareBox(size: number, inset: number): { x: number; side: number; radius: number } {
+    const side = 1.8 * (size / 2 - inset);
+    return { x: (size - side) / 2, side, radius: side * 0.22 };
+}
+
 /** The outline of a shape inside a size x size box, inset by half the outline so the stroke stays inside */
 export function tracePath(ctx: Pick<CanvasRenderingContext2D, 'beginPath' | 'arc' | 'moveTo' | 'lineTo' | 'closePath' | 'roundRect'>, shape: StopShape, size: number, inset: number): void {
     const lo = inset;
@@ -31,7 +40,8 @@ export function tracePath(ctx: Pick<CanvasRenderingContext2D, 'beginPath' | 'arc
     if (shape === 'circle') {
         ctx.arc(size / 2, size / 2, size / 2 - inset, 0, Math.PI * 2);
     } else if (shape === 'square') {
-        ctx.roundRect(lo, lo, hi - lo, hi - lo, size * 0.12);
+        const { x, side, radius } = squareBox(size, inset);
+        ctx.roundRect(x, x, side, side, radius);
     } else {
         // Pointing up; the base a little above the bottom so it looks centred
         ctx.moveTo(size / 2, lo);

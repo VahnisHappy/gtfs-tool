@@ -13,6 +13,8 @@ import { addMissingStopIcons, stopIconId } from '../../services/stopIcons';
 import type { IconMap } from '../../services/stopIcons';
 import { keepLayersBelow } from '../../services/keepLayersBelow';
 import type { LayerBelowMap } from '../../services/keepLayersBelow';
+import { splitRouteAtStations } from '../../services/planSave';
+import type { Point } from '../../types';
 
 /** Marker sizes (CSS px): larger than the POI dots (at most ~17 px across) */
 export const REAL_STOP_ICON_SIZE = 20;
@@ -20,6 +22,15 @@ export const STATION_ICON_SIZE = 22 as const;
 /** The POI layers (AreaDisplay), kept under the stops whichever was added first */
 const POI_LAYERS = ['area-dots', 'area-dot-labels'];
 const STOP_LAYERS = ['route-import-real-stop-icons', 'station-plan-station-highlight'];
+/** The route line's layers, kept under the A and B pins */
+const ROUTE_LINE_LAYERS = ['station-plan-line-ends', 'station-plan-line-imported', 'station-plan-line-layer'];
+const ANCHOR_LAYERS = ['station-plan-anchor-circles', 'station-plan-anchor-labels'];
+
+const lineFeature = (path: readonly Point[]) => ({
+    type: 'Feature' as const,
+    geometry: { type: 'LineString' as const, coordinates: path.map(p => [p.lng, p.lat]) },
+    properties: {},
+});
 
 export default function StationPlanDisplay() {
     const pointA = useSelector((state: RootState) => state.appState.stationPlanPointA);
@@ -49,7 +60,9 @@ export default function StationPlanDisplay() {
         if (!map) return;
         const stopIcons = addMissingStopIcons(map as unknown as IconMap);
         const order = keepLayersBelow(map as unknown as LayerBelowMap, POI_LAYERS, STOP_LAYERS);
-        return () => { stopIcons(); order(); };
+        // A and B always above the route line (the stations, HTML markers, stay above both)
+        const pins = keepLayersBelow(map as unknown as LayerBelowMap, ROUTE_LINE_LAYERS, ANCHOR_LAYERS);
+        return () => { stopIcons(); order(); pins(); };
     }, [mapRef]);
 
     // Suggested-route alternatives the user hasn't picked (shown only while choosing)
@@ -88,34 +101,24 @@ export default function StationPlanDisplay() {
         };
     }, [importedRoute]);
 
-    // Route line: imported shape or road path if available, otherwise straight A→B line
-    const lineGeoJSON = useMemo(() => {
+    // Route line: imported shape or road path if available, otherwise straight A→B line. Once
+    // there are stations, the solid line is what a saved route contains (first to last station,
+    // planSave.stationRoutePath); A to the first station and the last station to B are `ends`
+    const { lineGeoJSON, endsGeoJSON } = useMemo(() => {
         if (routePath.length >= 2) {
+            const { before, saved, after } = splitRouteAtStations(plannedStations, routePath);
+            const ends = [before, after].filter(part => part.length >= 2);
             return {
-                type: 'FeatureCollection' as const,
-                features: [{
-                    type: 'Feature' as const,
-                    geometry: {
-                        type: 'LineString' as const,
-                        coordinates: routePath.map(p => [p.lng, p.lat]),
-                    },
-                    properties: {},
-                }],
+                lineGeoJSON: saved.length >= 2 ? { type: 'FeatureCollection' as const, features: [lineFeature(saved)] } : null,
+                endsGeoJSON: ends.length > 0 ? { type: 'FeatureCollection' as const, features: ends.map(lineFeature) } : null,
             };
         }
-        if (!pointA || !pointB) return null;
+        if (!pointA || !pointB) return { lineGeoJSON: null, endsGeoJSON: null };
         return {
-            type: 'FeatureCollection' as const,
-            features: [{
-                type: 'Feature' as const,
-                geometry: {
-                    type: 'LineString' as const,
-                    coordinates: [[pointA.lng, pointA.lat], [pointB.lng, pointB.lat]],
-                },
-                properties: {},
-            }],
+            lineGeoJSON: { type: 'FeatureCollection' as const, features: [lineFeature([pointA, pointB])] },
+            endsGeoJSON: null,
         };
-    }, [pointA, pointB, routePath]);
+    }, [pointA, pointB, routePath, plannedStations]);
 
     // Anchor points A and B
     const anchorGeoJSON = useMemo(() => {
@@ -182,7 +185,20 @@ export default function StationPlanDisplay() {
                 </Source>
             )}
 
-            {/* A-B route line */}
+            {/* A to the first station and the last station to B: not saved with the route, so the
+                same colour, thinner and dashed */}
+            {endsGeoJSON && (
+                <Source id="station-plan-line-ends" type="geojson" data={endsGeoJSON}>
+                    <Layer
+                        id="station-plan-line-ends"
+                        type="line"
+                        layout={{ 'line-join': 'round', 'line-cap': 'round' }}
+                        paint={{ 'line-color': theme.route, 'line-width': 2, 'line-dasharray': [2, 1.5] }}
+                    />
+                </Source>
+            )}
+
+            {/* A-B route line (first to last station once planned) */}
             {lineGeoJSON && (
                 <Source id="station-plan-line" type="geojson" data={lineGeoJSON}>
                     {importedRoute ? (
@@ -260,7 +276,7 @@ export default function StationPlanDisplay() {
                             'circle-radius': 10,
                             'circle-color': theme.anchor.fill,
                             'circle-stroke-color': theme.anchor.outline,
-                            'circle-stroke-width': 2,
+                            'circle-stroke-width': 1.5,
                         }}
                     />
                     <Layer
@@ -305,7 +321,8 @@ export default function StationPlanDisplay() {
                 click or hover of their own: pointer-events none, so the stop beneath stays usable (!important:
                 Mapbox sets pointer-events: auto inline on its markers) */}
             {plannedStations.map(s => (
-                <Marker key={s.index} longitude={s.position.lng} latitude={s.position.lat} anchor="center" className="pointer-events-none! z-2">
+                // The hovered or focused station (its row in the results) on top of the others
+                <Marker key={s.index} longitude={s.position.lng} latitude={s.position.lat} anchor="center" className={`pointer-events-none! ${s.index === highlighted ? 'z-3' : 'z-2'}`}>
                     <StopShapeIcon kind={station.kind} size={STATION_ICON_SIZE}>{s.index}</StopShapeIcon>
                 </Marker>
             ))}
