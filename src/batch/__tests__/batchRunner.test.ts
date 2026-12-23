@@ -300,7 +300,7 @@ describe('batch dry run', () => {
         await clearWalkingDistanceCache();
         const rowsB = (await runBatch({ root: b, log: () => {} })).rows;
         expect(withoutRuntime(rowsB)).toEqual(withoutRuntime(rowsA));
-    });
+    }, 30_000); // two full batch runs (~4.5 s): over the 5 s default when the suite runs in parallel
 
     it('CLI filters narrow the run (pilot): one seed, Gravity-SA only', async () => {
         const root = makeRoot();
