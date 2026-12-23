@@ -73,7 +73,7 @@ export const poi_categories: PoiCategory[] = [
     { id: 'transportation', label: 'transportation', color: '#219ebc' },
     { id: 'financial', label: 'financial', color: '#2a9d8f' },
     { id: 'healthcare', label: 'healthcare', color: '#5f8f0f', darkColor: '#80b918' },
-    { id: 'entertainment', label: 'entertainment, arts & culture', color: '#6d28d9', darkColor: '#a78bfa' },
+    { id: 'entertainment', label: 'entertainment, arts & culture', color: '#BE185D', darkColor: '#f472b6' },
     { id: 'public service', label: 'public service', color: '#607D8B' },
 ];
 
@@ -85,18 +85,3 @@ export const MAP_STYLES = [
     { id: 'mapbox://styles/mapbox/light-v11', label: 'light', },
     { id: 'mapbox://styles/mapbox/dark-v11', label: 'dark' },
 ] as const;
-
-
-/** Stop and station names on the map: dark text on a light halo, or the reverse on the dark style */
-export const MAP_LABEL_STYLE = {
-    light: { text: '#111827', halo: '#ffffff' },
-    dark: { text: '#f3f4f6', halo: '#111827' },
-} as const;
-
-/** Colors of the station-plan map layers, shared by StationPlanDisplay and RouteLegend */
-export const ROUTE_LAYER_STYLE = {
-    importedLine: '#374151',
-    buffer: '#00A8E8',
-    realStopStroke: '#111827',
-    modelStop: '#00A8E8',
-} as const;

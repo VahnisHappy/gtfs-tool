@@ -38,7 +38,9 @@ export default function CalendarCard({ calendar, isSelected, onSelect }: Calenda
                                 }`}
                             title={dayNames[idx]}
                         >
-                            {days[idx].label}
+                            {/* On or off is also said in words, not only by the colour */}
+                            <span aria-hidden="true">{days[idx].label}</span>
+                            <span className="sr-only">{`${dayNames[idx]} ${isActive ? 'on' : 'off'}`}</span>
                         </div>
                     ))}
                 </div>

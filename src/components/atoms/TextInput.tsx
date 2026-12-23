@@ -40,7 +40,7 @@ export default function TextInput({ label, value, onChange, onBlur, placeholder 
                 aria-describedby={describedBy(errorMessage && errorId, hint && hintId)}
                 // Read-only: the same solid border as the other fields, a muted fill and muted text
                 className={`border ${
-                    invalid ? 'border-red-500' : 'border-gray-300 focus:border-primary'
+                    invalid ? 'border-danger-ink' : 'border-input-border focus:border-primary'
                 } placeholder:text-placeholder ${disabled ? 'bg-field-readonly ink-field cursor-not-allowed' : readOnly ? 'bg-field-readonly text-ink-muted' : 'bg-field ink-field'}`}
             />
             <FieldError id={errorId} message={errorMessage} />

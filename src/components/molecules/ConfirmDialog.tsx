@@ -18,7 +18,7 @@ export type ConfirmDialogProps = {
     onCancel: () => void;
 };
 
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-accent-edge';
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
 
 /**
  * A yes/no question in the glass style of the editor panel. Focus starts on
@@ -36,14 +36,14 @@ export default function ConfirmDialog({
             panelClassName={`max-w-md text-ink ${GLASS_FRAME} ${GLASS_FILL}`}
             titleClassName="text-lg font-semibold text-ink"
         >
-            <div className="space-y-3 text-sm text-ink-soft">{children}</div>
+            <div className="space-y-3 text-sm text-ink">{children}</div>
             <div className="mt-6 flex justify-end gap-3">
                 <button
                     type="button"
                     data-autofocus
                     onClick={onCancel}
                     disabled={busy}
-                    className={`rounded-md border border-glass-rule px-4 py-2 text-sm text-ink hover:bg-glass-hover disabled:opacity-50 ${focusRing}`}
+                    className={`rounded-md border border-line px-4 py-2 text-sm text-ink hover:bg-glass-hover disabled:opacity-50 ${focusRing}`}
                 >
                     {confirmLabel ? cancelLabel : 'close'}
                 </button>
@@ -53,7 +53,7 @@ export default function ConfirmDialog({
                         onClick={onConfirm}
                         disabled={busy}
                         className={`rounded-md px-4 py-2 text-sm font-medium text-white disabled:opacity-60 ${focusRing} ${
-                            tone === 'danger' ? 'bg-red-600 hover:bg-red-700' : 'bg-primary hover:bg-primary-hover'
+                            tone === 'danger' ? 'bg-danger hover:bg-danger/90' : 'bg-primary hover:bg-primary-hover'
                         }`}
                     >
                         {busy ? busyLabel : confirmLabel}

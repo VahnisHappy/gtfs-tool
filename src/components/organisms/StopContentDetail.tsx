@@ -419,7 +419,7 @@ export default function StopContentDetail() {
                 {markerAt ? 'click on the map or drag the marker to move the stop' : 'click on the map to place the stop'}
               </p>
               {closeTo && (
-                <p role="status" className="text-ink-soft">
+                <p role="status" className="text-ink">
                   close to {closeTo.id} ({Math.round(closeTo.meters)} m)
                 </p>
               )}

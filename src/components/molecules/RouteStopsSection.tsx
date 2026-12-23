@@ -19,7 +19,7 @@ interface RouteStopsSectionProps {
     error?: string;
 }
 
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge';
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
 /** Row tools (drag handle, remove): shown on hover and keyboard focus, always on touch screens */
 const rowTool = 'invisible group-hover:visible group-focus-within:visible [@media(hover:none)]:visible';
 
@@ -28,7 +28,7 @@ function TransferChips({ transfers, tooltipId }: { transfers: Transfer[], toolti
     if (transfers.length === 0) return null;
     const shown = transfers.slice(0, MAX_TRANSFER_CHIPS);
     const rest = transfers.slice(MAX_TRANSFER_CHIPS);
-    const chip = 'flex max-w-20 shrink-0 items-center gap-1 rounded-full border border-glass-rule px-1.5 text-xs leading-5 text-ink-soft';
+    const chip = 'flex max-w-20 shrink-0 items-center gap-1 rounded-full border border-line px-1.5 text-xs leading-5 text-ink';
     return (
         <span aria-hidden="true" className="flex shrink-0 items-center gap-1">
             {shown.map(t => (
@@ -132,7 +132,7 @@ export default function RouteStopsSection({ stopIds, color, error }: RouteStopsS
     const instructionsId = `${baseId}-instructions`;
 
     return (
-        <section aria-labelledby={`${baseId}-title`} className="border-t border-glass-rule pt-4">
+        <section aria-labelledby={`${baseId}-title`} className="border-t border-line pt-4">
             <h4 id={`${baseId}-title`} className="mb-2 text-sm font-semibold text-ink">
                 stop sequence ({stopIds.length})
             </h4>
@@ -164,7 +164,7 @@ export default function RouteStopsSection({ stopIds, color, error }: RouteStopsS
                                         onDragOver={e => handleDragOver(e, idx)}
                                         onDrop={() => handleDrop(idx)}
                                         className={`group flex h-9 items-stretch rounded-md pr-1 text-sm transition-colors hover:bg-panel-hover ${focusRing} ${
-                                            isDragging ? 'bg-panel-selected shadow-md' : ''}`}
+                                            isDragging ? 'bg-primary-soft shadow-md' : ''}`}
                                     >
                                         {/* Drag handle: the row is dragged by it */}
                                         <span
@@ -182,7 +182,7 @@ export default function RouteStopsSection({ stopIds, color, error }: RouteStopsS
                                         <span className="ml-2 flex min-w-0 flex-1 items-center gap-2">
                                             <span aria-hidden="true" className="w-4 shrink-0 text-right text-xs tabular-nums text-ink-muted">{idx + 1}</span>
                                             <span className="shrink-0 font-medium text-ink">{stopId}</span>
-                                            <span className={`min-w-0 truncate ${stop ? 'text-ink-soft' : 'italic text-ink-muted'}`}>{name}</span>
+                                            <span className={`min-w-0 truncate ${stop ? 'text-ink' : 'italic text-ink-muted'}`}>{name}</span>
                                             <TransferChips transfers={transfers} tooltipId={`${baseId}-more-${idx}`} />
                                         </span>
                                         <Tooltip id={`${baseId}-remove-${idx}`} text="remove from route" placement="below-end" className="shrink-0 items-center">

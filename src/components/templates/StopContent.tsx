@@ -54,7 +54,7 @@ export default function StopContent() {
                 className="flex-1 flex flex-col min-h-0 transition-all duration-300 ease-in-out"
                 ref={stopListRef}
             >
-                <div className="shrink-0 pb-2 border-b border-glass-rule">
+                <div className="shrink-0 pb-2 border-b border-line">
                     <ButtonAction label="new stop" onClick={handleNewStop} fullWidth />
                     {stops.length > 0 && (
                         <div className="mt-1.5 flex justify-center">

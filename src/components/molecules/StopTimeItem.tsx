@@ -63,8 +63,8 @@ export default function StopTimeItem({ stop, index, count, color, problems, onTo
                     if (time && time !== value) setValue(fieldName(field), time, { shouldDirty: true });
                     onTouched();
                 }}
-                className={`h-7! w-[60px]! shrink-0 rounded-md border bg-field px-1! text-center text-xs! tabular-nums text-field-ink placeholder:text-placeholder ${
-                    invalid ? 'border-red-500' : 'border-gray-300 focus:border-primary'}`}
+                className={`h-7! w-[60px]! shrink-0 rounded-md border bg-field px-1! text-center text-xs! tabular-nums text-ink placeholder:text-placeholder ${
+                    invalid ? 'border-danger-ink' : 'border-input-border focus:border-primary'}`}
             />
         );
     };
@@ -77,7 +77,7 @@ export default function StopTimeItem({ stop, index, count, color, problems, onTo
                     <span className="w-4 shrink-0 text-right text-xs tabular-nums text-ink-muted">{index + 1}</span>
                     <span className="mx-1 min-w-0 flex-1 text-xs leading-4" title={`${stop.stopId} ${stop.stopName}`}>
                         <span className="block truncate font-medium text-ink">{stop.stopId}</span>
-                        <span className="block truncate text-ink-soft">{stop.stopName}</span>
+                        <span className="block truncate text-ink">{stop.stopName}</span>
                     </span>
                     {timeInput('arrivalTime', 'arrival')}
                     <span aria-hidden="true" className="shrink-0 text-xs text-ink-muted">→</span>
@@ -89,7 +89,7 @@ export default function StopTimeItem({ stop, index, count, color, problems, onTo
                         aria-controls={optionsId}
                         aria-label={`optional fields, stop ${index + 1} ${stop.stopId}`}
                         title="optional fields"
-                        className="flex size-5 shrink-0 items-center justify-center rounded text-ink-muted transition-colors hover:bg-panel-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge"
+                        className="flex size-5 shrink-0 items-center justify-center rounded text-ink-muted transition-colors hover:bg-panel-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                     >
                         <svg aria-hidden="true" className={`size-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -106,7 +106,7 @@ export default function StopTimeItem({ stop, index, count, color, problems, onTo
                     <div className="ml-2 min-w-0 flex-1 pb-2">
                         <FieldError id={errorId} message={problems.map(p => p.message).join('; ') || undefined} />
                         {expanded && (
-                            <div id={optionsId} className="mt-1 grid grid-cols-2 gap-2 rounded-md border border-glass-rule p-2">
+                            <div id={optionsId} className="mt-1 grid grid-cols-2 gap-2 rounded-md border border-line p-2">
                                 <FormSelectInput name={fieldName('pickupType')} label="pickup type" placeholder="not set" options={[NOT_SET, ...PICKUP_TYPES]} />
                                 <FormSelectInput name={fieldName('dropOffType')} label="drop off type" placeholder="not set" options={[NOT_SET, ...PICKUP_TYPES]} />
                                 <FormSelectInput name={fieldName('timepoint')} label="timepoint" placeholder="not set"

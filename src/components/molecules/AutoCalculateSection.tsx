@@ -3,6 +3,7 @@ import NumberInput from '../atoms/NumberInput';
 import ConfirmDialog from './ConfirmDialog';
 import { normalizeTime } from '../../services/gtfsTime';
 import type { AutoTimesInput } from '../../services/autoStopTimes';
+import StatusIcon from '../atoms/StatusIcon';
 
 interface AutoCalculateSectionProps {
     /** Some stop has a time already: asks before overwriting */
@@ -39,7 +40,7 @@ export default function AutoCalculateSection({ hasTimes, onCalculate }: AutoCalc
             <button
                 type="button"
                 onClick={() => { setError(null); setIsOpen(true); }}
-                className="inline-flex h-8 shrink-0 items-center rounded-md border border-glass-rule px-3 text-sm text-ink-soft transition-colors hover:bg-glass-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-accent-edge"
+                className="inline-flex h-8 shrink-0 items-center rounded-md border border-line px-3 text-sm text-ink transition-colors hover:bg-glass-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus"
             >
                 auto calculate times
             </button>
@@ -57,11 +58,11 @@ export default function AutoCalculateSection({ hasTimes, onCalculate }: AutoCalc
                     <div className="relative bg-white ink-popup rounded-lg shadow-xl w-[320px] max-h-[90vh] overflow-auto z-10">
                         {/* Header */}
                         <div className="flex items-center justify-between px-4 py-3 border-b">
-                            <h3 className="text-lg font-semibold text-gray-900">auto calculate times</h3>
+                            <h3 className="text-lg font-semibold text-ink">auto calculate times</h3>
                             <button
                                 type="button"
                                 onClick={() => setIsOpen(false)}
-                                className="text-gray-400 hover:text-gray-600 text-xl"
+                                className="text-ink-muted hover:text-ink text-xl"
                             >
                                 ✕
                             </button>
@@ -81,9 +82,9 @@ export default function AutoCalculateSection({ hasTimes, onCalculate }: AutoCalc
                                     placeholder="hh:mm:ss"
                                     maxLength={9}
                                     autoComplete="off"
-                                    className="border border-gray-300 bg-field tabular-nums ink-field placeholder:text-placeholder focus:border-primary"
+                                    className="border border-input-border bg-field tabular-nums ink-field placeholder:text-placeholder focus:border-primary"
                                 />
-                                <p className="text-xs text-gray-500 mt-1">24 h; past midnight goes on from 24:00:00</p>
+                                <p className="text-xs text-ink-muted mt-1">24 h; past midnight goes on from 24:00:00</p>
                             </div>
 
                             {/* Average Speed */}
@@ -109,13 +110,13 @@ export default function AutoCalculateSection({ hasTimes, onCalculate }: AutoCalc
                                     precision={0}
                                     labelClassName="text-sm font-medium"
                                 />
-                                <p className="text-xs text-gray-500 mt-1">time stopped at each station</p>
+                                <p className="text-xs text-ink-muted mt-1">time stopped at each station</p>
                             </div>
 
                             {/* Error Message */}
                             {error && (
-                                <div className="p-3 bg-red-50 border border-red-200 rounded-md">
-                                    <p className="text-sm text-red-600">{error}</p>
+                                <div className="p-3 bg-danger/10 border border-danger-ink/40 rounded-md">
+                                    <p className="text-sm text-danger-ink"><StatusIcon kind="error" />{error}</p>
                                 </div>
                             )}
                         </div>
@@ -125,7 +126,7 @@ export default function AutoCalculateSection({ hasTimes, onCalculate }: AutoCalc
                             <button
                                 type="button"
                                 onClick={() => setIsOpen(false)}
-                                className="flex-1 py-2 px-4 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 transition-colors"
+                                className="flex-1 py-2 px-4 border border-line text-ink rounded-md hover:bg-glass-hover transition-colors"
                             >
                                 cancel
                             </button>

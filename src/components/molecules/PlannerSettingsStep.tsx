@@ -35,7 +35,7 @@ export default function PlannerSettingsStep({ customStationCount, candidateMetho
                                 }
                             }
                         }}
-                        className="flex-1 px-2.5 py-1.5 text-sm border border-glass-rule rounded-md bg-field text-field-ink placeholder:text-placeholder transition-colors"
+                        className="flex-1 px-2.5 py-1.5 text-sm border border-input-border rounded-md bg-field text-ink placeholder:text-placeholder transition-colors"
                     />
                     {customStationCount !== null && (
                         <button
@@ -59,14 +59,14 @@ export default function PlannerSettingsStep({ customStationCount, candidateMetho
                 <p id="planner-method-label" className="block text-xs font-medium text-ink-muted mb-1.5">
                     method
                 </p>
-                <div role="group" aria-labelledby="planner-method-label" aria-describedby="planner-method-help" className="flex rounded-md border border-glass-rule overflow-hidden">
+                <div role="group" aria-labelledby="planner-method-label" aria-describedby="planner-method-help" className="flex rounded-md border border-line overflow-hidden">
                     {CANDIDATE_METHODS.map((id, i) => (
                         <button
                             key={id}
                             type="button"
                             onClick={() => onMethodChange(id)}
                             aria-pressed={candidateMethod === id}
-                            className={`flex-1 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-edge ${i > 0 ? 'border-l border-glass-rule' : ''} ${
+                            className={`flex-1 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus ${i > 0 ? 'border-l border-line' : ''} ${
                                 candidateMethod === id
                                     ? 'bg-primary text-white'
                                     : 'bg-panel-tint text-ink-muted hover:bg-panel-hover'

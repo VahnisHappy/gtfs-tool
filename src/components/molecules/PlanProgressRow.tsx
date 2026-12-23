@@ -9,7 +9,7 @@ export default function PlanProgressRow({ progress, startedAt, onCancel }: {
     const elapsed = useElapsed(startedAt);
     return (
         <div className="mt-2 flex items-center gap-2">
-            <div aria-hidden="true" className="size-4 shrink-0 animate-spin rounded-full border-b-2 border-primary" />
+            <div aria-hidden="true" className="size-4 shrink-0 animate-spin rounded-full border-b-2 border-spinner" />
             {/* The step changes several times a second: screen readers hear only that planning runs */}
             <span role="status" className="sr-only">planning stations</span>
             <span className="min-w-0 flex-1 text-xs tabular-nums text-ink-muted">{planProgressLabel(progress)}</span>
@@ -17,7 +17,7 @@ export default function PlanProgressRow({ progress, startedAt, onCancel }: {
             <button
                 type="button"
                 onClick={onCancel}
-                className="rounded text-xs font-medium text-primary-ink underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-accent-edge"
+                className="rounded text-xs font-medium text-primary-ink underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus"
             >
                 cancel
             </button>

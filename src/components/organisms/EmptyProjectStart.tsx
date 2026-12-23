@@ -8,8 +8,8 @@ import { PLANNER_AVAILABLE } from '../../config/studyCondition';
 import { showStartScreen } from '../../services/startScreen';
 import { DETAIL_PANEL_FILL, PANEL_FRAME } from '../atoms/glass';
 
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-accent-edge';
-const choiceClass = `flex w-full flex-col items-start gap-0.5 rounded-lg border border-glass-rule px-4 py-3 text-left transition-colors hover:border-primary hover:bg-panel-hover ${focusRing}`;
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
+const choiceClass = `flex w-full flex-col items-start gap-0.5 rounded-lg border border-line px-4 py-3 text-left transition-colors hover:border-primary hover:bg-panel-hover ${focusRing}`;
 
 /**
  * The start screen of a project without stops: a card over the map offering

@@ -17,7 +17,7 @@ export default function LoginCallback() {
 
   return (
     <div className="min-h-screen flex items-center justify-center">
-      <p className="text-gray-500">signing in...</p>
+      <p className="text-ink-muted">signing in...</p>
     </div>
   );
 }

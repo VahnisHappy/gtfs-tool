@@ -21,7 +21,7 @@ export default function Login() {
           flex-direction: column;
           justify-content: center;
           padding: 64px 72px;
-          background: #f5f5f5;
+          background: var(--surface);
         }
 
         .login-left-wordmark {
@@ -29,14 +29,14 @@ export default function Login() {
           font-weight: 300;
           font-size: 11px;
           letter-spacing: 0.18em;
-          color: #aaa;
+          color: var(--ink-muted);
           margin-bottom: 48px;
         }
 
         .login-left h2 {
           font-size: 32px;
           font-weight: 300;
-          color: #1a1a1a;
+          color: var(--ink);
           letter-spacing: -0.02em;
           line-height: 1.35;
           margin: 0 0 20px;
@@ -46,7 +46,7 @@ export default function Login() {
         .login-left p {
           font-size: 14px;
           font-weight: 300;
-          color: #888;
+          color: var(--ink-muted);
           line-height: 1.7;
           max-width: 400px;
           margin: 0;
@@ -68,13 +68,13 @@ export default function Login() {
           font-family: 'DM Mono', monospace;
           font-size: 10px;
           letter-spacing: 0.12em;
-          color: #bbb;
+          color: var(--ink-muted);
         }
 
         .login-feature-value {
           font-size: 13px;
           font-weight: 400;
-          color: #555;
+          color: var(--ink-muted);
         }
 
         /* Right — Login form */
@@ -86,14 +86,14 @@ export default function Login() {
           align-items: center;
           justify-content: center;
           padding: 48px;
-          background: #fff;
-          border-left: 1px solid #eee;
+          background: #fff; /* cards stay white */
+          border-left: 1px solid var(--line);
         }
 
         .login-card {
           width: 100%;
           max-width: 480px;
-          border: 1px solid #e8e8e5;
+          border: 1px solid var(--line);
           border-radius: 12px;
           padding: 32px 28px;
           box-shadow: 0 4px 12px rgba(0,0,0,0.05);
@@ -102,21 +102,21 @@ export default function Login() {
         .login-heading {
           font-size: 22px;
           font-weight: 300;
-          color: #1a1a1a;
+          color: var(--ink);
           letter-spacing: -0.02em;
           margin: 0 0 6px;
         }
 
         .login-sub {
           font-size: 13px;
-          color: #999;
+          color: var(--ink-muted);
           font-weight: 300;
           margin: 0 0 18px;
         }
 
         .login-divider {
           height: 1px;
-          background: #e8e8e5;
+          background: var(--line);
           margin-bottom: 28px;
         }
 
@@ -129,10 +129,10 @@ export default function Login() {
           gap: 10px;
           width: 100%;
           padding: 11px 16px;
-          border: 1px solid #e2e2df;
+          border: 1px solid var(--line);
           border-radius: 6px;
-          background: #fff;
-          color: #333;
+          background: #fff; /* cards stay white */
+          color: var(--ink);
           font-family: 'DM Sans', sans-serif;
           font-size: 13px;
           font-weight: 400;
@@ -142,12 +142,17 @@ export default function Login() {
         }
 
         .google-btn:hover {
-          border-color: #c8c8c4;
-          background: #fafaf9;
+          border-color: var(--input-border);
+          background: var(--surface);
         }
 
         .google-btn:active {
-          background: #f3f3f1;
+          background: var(--glass-hover);
+        }
+
+        .google-btn:focus-visible {
+          outline: 2px solid var(--focus);
+          outline-offset: 2px;
         }
 
         .google-btn svg {
@@ -156,21 +161,21 @@ export default function Login() {
 
         .login-terms {
           font-size: 11px;
-          color: #bbb;
+          color: var(--ink-muted);
           margin-top: 5px;
           line-height: 1.6;
         }
 
         .login-terms a {
-          color: #999;
+          color: var(--ink-muted);
           text-decoration: none;
-          border-bottom: 1px solid #ddd;
+          border-bottom: 1px solid var(--line);
         }
 
         .login-version {
           font-family: 'DM Mono', monospace;
           font-size: 10px;
-          color: #ccc;
+          color: var(--ink-muted);
           letter-spacing: 0.1em;
           margin-top: 48px;
         }

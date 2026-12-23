@@ -106,8 +106,8 @@ export default function ProjectModal({ isOpen, onClose, agency }: ProjectModalPr
             </div>
 
             {/* Optional Fields */}
-            <div className="relative w-full mt-6 pt-4 border-t border-gray-300">
-                <button type="button" className="w-full flex justify-between items-center py-2 px-3 border border-gray-300 rounded bg-white hover:bg-gray-50 transition-colors"
+            <div className="relative w-full mt-6 pt-4 border-t border-line">
+                <button type="button" className="w-full flex justify-between items-center py-2 px-3 border border-line rounded bg-white hover:bg-surface transition-colors"
                     onClick={() => setShowOptionalFields(!showOptionalFields)}
                 >
                     <span>optional fields</span>
@@ -122,7 +122,7 @@ export default function ProjectModal({ isOpen, onClose, agency }: ProjectModalPr
                     
                 </button>
                 {showOptionalFields && (
-                    <div className="absolute top-full left-0 w-full mt-2 p-4 space-y-4 border border-gray-200 rounded shadow-xl bg-white z-50">
+                    <div className="absolute top-full left-0 w-full mt-2 p-4 space-y-4 border border-line rounded shadow-xl bg-white z-50">
                         <div className="grid grid-cols-2 gap-3">
                             <FormInput name="agency_lang" label="language" placeholder="e.g., en"/>
                             <FormInput name="agency_phone" label="phone" placeholder="e.g., +1-555-1234"/>

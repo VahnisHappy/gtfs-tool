@@ -177,7 +177,7 @@ describe('calendar panel', () => {
         expect(shown).toEqual(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']);
 
         const add = screen.getByRole('button', { name: 'add exception date' });
-        expect(add.className).toContain('border-glass-rule');
+        expect(add.className).toContain('border-line');
         expect(add.querySelector('svg')).toBeTruthy();
         // No dashed borders anywhere in the panel
         expect(document.querySelector('aside [class*="border-dashed"]')).toBeNull();

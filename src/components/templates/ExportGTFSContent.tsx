@@ -17,11 +17,11 @@ export default function ExportGTFSContent() {
         };
 
     return (
-        <div className="p-3 border-gray-200">
+        <div className="p-3 border-line">
                 <button
                     onClick={handleExport}
                     disabled={exporting}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary hover:bg-primary-hover active:bg-blue-800 rounded-lg transition-colors disabled:bg-primary/50 disabled:cursor-not-allowed"
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary hover:bg-primary-hover active:bg-primary-hover rounded-lg transition-colors disabled:bg-primary/50 disabled:cursor-not-allowed"
                 >
                     {exporting ? 'exporting...' : 'export GTFS'}
                 </button>

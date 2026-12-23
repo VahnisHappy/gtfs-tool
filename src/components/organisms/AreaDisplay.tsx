@@ -3,7 +3,6 @@ import { useSelector } from 'react-redux';
 import { Source, Layer } from 'react-map-gl/mapbox';
 import type { ExpressionSpecification } from 'mapbox-gl';
 import type { RootState } from '../../store';
-import { MAP_STYLES } from '../../data';
 import { poiColorExpression } from '../../services/poiCategories';
 import AreaDrawLayer from './AreaDrawLayer';
 import { areaDotsVisible } from '../../services/areaDisplay';
@@ -11,6 +10,8 @@ import { filterPOIsNearPath } from '../../services/routeArea';
 import { poiKey } from '../../factory';
 import { SCAN_CORRIDOR_METERS } from '../../services/scanArea';
 import { useCorridorPath } from '../../hooks/useCorridorPath';
+import { useIsDarkMap, useMapTheme } from '../../hooks/useMapTheme';
+import { PALETTE } from '../../theme/colors';
 
 /** From this zoom on, each dot gets its place's name beside it */
 const NAMES_FROM_ZOOM = 16;
@@ -29,7 +30,8 @@ export default function AreaDisplay() {
     const vertices = useSelector((state: RootState) => state.appState.areaVertices);
     const pois = useSelector((state: RootState) => state.appState.areaPOIs);
     const categories = useSelector((state: RootState) => state.appState.areaCategories);
-    const dark = useSelector((state: RootState) => state.mapState.mapStyle === MAP_STYLES.find(({ label }) => label === 'dark')?.id);
+    const dark = useIsDarkMap();
+    const { label } = useMapTheme();
     const corridorPath = useCorridorPath();
 
     const poiGeoJSON = useMemo(() => {
@@ -77,7 +79,7 @@ export default function AreaDisplay() {
                             'circle-color': poiColorExpression(dark),
                             'circle-opacity': opacity,
                             // A thin white rim keeps overlapping dots apart
-                            'circle-stroke-color': '#ffffff',
+                            'circle-stroke-color': PALETTE.white,
                             'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 12, 0.5, 17, 1.5],
                             'circle-stroke-opacity': opacity,
                         }}
@@ -98,8 +100,8 @@ export default function AreaDisplay() {
                             'text-max-width': 10,
                         }}
                         paint={{
-                            'text-color': dark ? '#e5e7eb' : '#374151',
-                            'text-halo-color': dark ? '#111827' : '#ffffff',
+                            'text-color': label.text,
+                            'text-halo-color': label.halo,
                             'text-halo-width': 1.2,
                             'text-opacity': ['case', ['get', 'inCorridor'], 1, 0.5],
                         }}

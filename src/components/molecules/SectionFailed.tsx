@@ -1,4 +1,4 @@
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-accent-edge';
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
 
 /** Where the notice sits: filling the map, in a panel's flow, where the right panel would be, or mid-screen */
 export type SectionFailedPlacement = 'fill' | 'inline' | 'right' | 'page';
@@ -14,7 +14,7 @@ const PLACEMENT: Record<SectionFailedPlacement, string> = {
 export default function SectionFailed({ what, placement }: { what: string, placement: SectionFailedPlacement }) {
     return (
         <div className={PLACEMENT[placement]}>
-            <div role="alert" className="flex items-center gap-3 rounded-lg border border-glass-rule bg-panel-solid px-3 py-2 text-sm text-ink shadow-lg">
+            <div role="alert" className="flex items-center gap-3 rounded-lg border border-line bg-panel-solid px-3 py-2 text-sm text-ink shadow-lg">
                 <p>{what} failed to load</p>
                 <button
                     type="button"

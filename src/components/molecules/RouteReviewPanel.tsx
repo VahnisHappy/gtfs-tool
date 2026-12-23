@@ -35,7 +35,7 @@ export default function RouteReviewPanel({
     }
 
     return (
-        <div className="mb-3 p-2.5 rounded-md border border-glass-rule">
+        <div className="mb-3 p-2.5 rounded-md border border-line">
             <p className="text-xs font-semibold text-ink-muted mb-1.5">route</p>
 
             {error && (
@@ -53,7 +53,7 @@ export default function RouteReviewPanel({
                         {options.map((option, i) => (
                             <label
                                 key={i}
-                                className={`flex items-center gap-2 px-2 py-1 rounded text-xs cursor-pointer ${i === selected ? 'bg-primary/10 text-ink' : 'text-ink-muted hover:bg-panel-hover'}`}
+                                className={`flex items-center gap-2 px-2 py-1 rounded text-xs cursor-pointer ${i === selected ? 'bg-primary-soft text-primary-soft-ink' : 'text-ink-muted hover:bg-panel-hover'}`}
                             >
                                 <input type="radio" name="route-option" checked={i === selected} onChange={() => onSelect(i)} />
                                 <span className="font-medium">{i === 0 ? 'suggested' : `alternative ${i}`}</span>
@@ -65,7 +65,7 @@ export default function RouteReviewPanel({
                         <button onClick={onAccept} className="py-1.5 text-xs font-medium rounded-md bg-primary text-white hover:bg-primary-hover">
                             Accept route
                         </button>
-                        <button onClick={onAdjust} className="py-1.5 text-xs font-medium rounded-md border border-glass-rule text-ink-soft hover:bg-panel-hover">
+                        <button onClick={onAdjust} className="py-1.5 text-xs font-medium rounded-md border border-line text-ink hover:bg-panel-hover">
                             Adjust
                         </button>
                     </div>
@@ -89,7 +89,7 @@ export default function RouteReviewPanel({
                         >
                             Accept route
                         </button>
-                        <button onClick={onResetAdjust} className="py-1.5 text-xs font-medium rounded-md border border-glass-rule text-ink-soft hover:bg-panel-hover">
+                        <button onClick={onResetAdjust} className="py-1.5 text-xs font-medium rounded-md border border-line text-ink hover:bg-panel-hover">
                             Back to suggestions
                         </button>
                     </div>
@@ -98,7 +98,7 @@ export default function RouteReviewPanel({
 
             {review === 'accepted' && (
                 <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs text-ink-soft">
+                    <p className="text-xs text-ink">
                        {viaCount > 0 ? `adjusted route (${viaCount} via point${viaCount !== 1 ? 's' : ''})` : 'suggested route'} accepted
                     </p>
                     <button onClick={onEdit} className="text-xs text-ink-muted hover:text-ink underline">change</button>

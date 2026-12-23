@@ -9,7 +9,7 @@ export type PlannerAreaStepProps = {
     onClear: () => void;
 };
 
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-accent-edge';
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
 const MIN_POINTS = 3;
 
 /** Drawing an area corner by corner: corner count, done and clear */
@@ -39,7 +39,7 @@ export default function PlannerAreaStep({ pointCount, closed, doneLabel = 'done'
                             type="button"
                             onClick={onClear}
                             disabled={pointCount === 0}
-                            className={`flex-1 rounded-md border border-glass-rule py-1.5 text-sm text-ink-soft transition-colors hover:bg-glass-hover hover:text-ink disabled:cursor-not-allowed disabled:text-ink-muted disabled:hover:bg-transparent ${focusRing}`}
+                            className={`flex-1 rounded-md border border-line py-1.5 text-sm text-ink transition-colors hover:bg-glass-hover hover:text-ink disabled:cursor-not-allowed disabled:text-ink-muted disabled:hover:bg-transparent ${focusRing}`}
                         >
                             clear
                         </button>

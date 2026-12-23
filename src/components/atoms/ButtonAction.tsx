@@ -10,10 +10,10 @@ export type ButtonActionProps = {
 export default function ButtonAction({ label, onClick, disabled, variant = 'primary', fullWidth = false }: ButtonActionProps) {
     const baseClass = `inline-flex h-9 items-center gap-2 px-4 text-sm font-medium rounded-md shadow transition-colors min-w-[120px] justify-center${fullWidth ? ' w-full' : ''}`;
     const variantClass = disabled
-        ? 'bg-gray-300 text-white cursor-not-allowed'
+        ? 'bg-line text-ink-muted cursor-not-allowed'
         : variant === 'secondary'
-            ? 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-100'
-            : 'bg-primary text-white hover:bg-primary-hover active:bg-primary-hover focus:ring-primary';
+            ? 'bg-white text-ink-fixed border border-line hover:bg-glass-hover'
+            : 'bg-primary text-white hover:bg-primary-hover active:bg-primary-hover';
 
     return (
         <button

@@ -374,7 +374,7 @@ export default function CalendarContentDetail() {
                                                     onClick={() => setValue(dayFieldName as keyof CalendarFormData, isActive ? 0 : 1, { shouldDirty: true })}
                                                     className={`w-full h-12 border rounded transition-colors cursor-pointer ${isActive
                                                         ? ''
-                                                        : 'bg-panel-tint border-glass-rule hover:bg-panel-hover'
+                                                        : 'bg-[#f8f9fa] dark:bg-[#000814] border-[#d1d5db] dark:border-white/15 hover:bg-panel-hover'
                                                         }`}
                                                     style={isActive ? { backgroundColor: color, borderColor: color } : undefined}
                                                 />

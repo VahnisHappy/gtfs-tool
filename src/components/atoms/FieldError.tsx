@@ -12,7 +12,7 @@ export default function FieldError({ id, message, section = false }: { id: strin
             id={id}
             data-field-error=""
             tabIndex={section ? -1 : undefined}
-            className="mt-1 rounded-sm text-xs text-danger-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge"
+            className="mt-1 rounded-sm text-xs text-danger-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
             {message}
         </p>

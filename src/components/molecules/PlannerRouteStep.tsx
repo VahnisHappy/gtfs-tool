@@ -14,12 +14,11 @@ interface Props {
     children?: ReactNode;
 }
 
-function FixedPoint({ label, point, color }: { label: string; point: Point | null; color: string }) {
+function FixedPoint({ label, point }: { label: string; point: Point | null }) {
     return (
         <div className="flex items-center gap-2 py-1 text-xs text-ink-muted">
             <span
-                className="w-5 h-5 rounded-full text-white text-xs font-bold flex items-center justify-center flex-shrink-0"
-                style={{ backgroundColor: color }}
+                className="w-5 h-5 rounded-full bg-anchor text-anchor-ink text-xs font-bold flex items-center justify-center flex-shrink-0"
             >
                 {label}
             </span>
@@ -34,15 +33,15 @@ export default function PlannerRouteStep({ pointA, pointB, mode, onPickA, onPick
         <>
             {routeLocked ? (
                 <>
-                    <FixedPoint label="A" point={pointA} color="#c86bfa" />
-                    <FixedPoint label="B" point={pointB} color="#ffd500" />
+                    <FixedPoint label="A" point={pointA} />
+                    <FixedPoint label="B" point={pointB} />
                     <p className="text-xs text-ink-muted">start and end of the GTFS route — no A→B routing</p>
                 </>
             ) : (
                 <>
-                    <PointPicker label="A" point={pointA} activeColor="#c86bfa" isPicking={mode === 'pickA'} onPick={onPickA} />
+                    <PointPicker label="A" point={pointA} isPicking={mode === 'pickA'} onPick={onPickA} />
 
-                    <PointPicker label="B" point={pointB} activeColor="#ffd500" isPicking={mode === 'pickB'} onPick={onPickB} />
+                    <PointPicker label="B" point={pointB} isPicking={mode === 'pickB'} onPick={onPickB} />
                 </>
             )}
 

@@ -1,6 +1,8 @@
 import { Source, Layer } from 'react-map-gl/mapbox';
 import { useMemo } from 'react';
 import type { Point } from '../../types';
+import { useMapTheme } from '../../hooks/useMapTheme';
+import { PALETTE } from '../../theme/colors';
 
 export type AreaDrawLayerProps = {
     /** Prefix of the map source and layer ids (unique per area) */
@@ -16,12 +18,11 @@ export type AreaDrawLayerProps = {
     showVerticesWhenClosed?: boolean;
 };
 
-const AREA_COLOR = '#00A8E8';
-
 /** An area drawn on the map corner by corner: fill, outline and corner markers */
 export default function AreaDrawLayer({
     id, vertices, closed, dashed = false, fillOpacity = { closed: 0.25, open: 0.15 }, showVerticesWhenClosed = true,
 }: AreaDrawLayerProps) {
+    const { area: AREA_COLOR } = useMapTheme();
     const shapeGeoJSON = useMemo(() => {
         if (vertices.length < 2) return null;
         const coordinates = vertices.map(v => [v.lng, v.lat]);
@@ -72,7 +73,7 @@ export default function AreaDrawLayer({
                         type="circle"
                         paint={{
                             'circle-radius': 6,
-                            'circle-color': '#ffffff',
+                            'circle-color': PALETTE.white,
                             'circle-stroke-color': AREA_COLOR,
                             'circle-stroke-width': 2,
                         }}

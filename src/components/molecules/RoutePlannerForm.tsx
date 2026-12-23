@@ -34,9 +34,9 @@ export default function RoutePlannerForm({
                 set route & plan stations
             </h4>
 
-            <PointPicker label="A" point={pointA} activeColor="#c86bfa" isPicking={mode === 'pickA'} onPick={onPickA} />
+            <PointPicker label="A" point={pointA} isPicking={mode === 'pickA'} onPick={onPickA} />
 
-            <PointPicker label="B" point={pointB} activeColor="#ffd500" isPicking={mode === 'pickB'} onPick={onPickB} />
+            <PointPicker label="B" point={pointB} isPicking={mode === 'pickB'} onPick={onPickB} />
 
             {/* Optional Station Count */}
             <div className="mt-3 mb-2">
@@ -61,7 +61,7 @@ export default function RoutePlannerForm({
                                 }
                             }
                         }}
-                        className="flex-1 px-2.5 py-1.5 text-sm border border-glass-rule rounded-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30 bg-field text-field-ink placeholder:text-placeholder transition-colors"
+                        className="flex-1 px-2.5 py-1.5 text-sm border border-input-border rounded-md focus:border-primary focus:ring-1 focus:ring-primary/30 bg-field text-ink placeholder:text-placeholder transition-colors"
                     />
                     {customStationCount !== null && (
                         <button

@@ -7,7 +7,7 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-gray-500">loading...</p>
+        <p className="text-ink-muted">loading...</p>
       </div>
     );
   }

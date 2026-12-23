@@ -26,7 +26,7 @@ export const DETAIL_PANEL_FILL = 'bg-panel-glass-detail backdrop-blur-[var(--gla
  * The top map controls (style switcher, "plan stations", search): one shape so
  * they can't drift apart. 38 px high, the style switcher's height (4 px padding
  * around 28 px items, 1 px border), with the glass frame's radius, border and shadow.
- * MAP_CONTROL_SHAPE has no colours (the orange "plan stations" adds its own);
+ * MAP_CONTROL_SHAPE has no colours (the lime "plan stations" adds its own);
  * MAP_CONTROL is the glass version.
  */
 export const MAP_CONTROL_SHAPE = 'h-9.5 rounded-xl border shadow-lg';

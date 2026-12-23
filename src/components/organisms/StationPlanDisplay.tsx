@@ -1,12 +1,25 @@
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '../../store';
-import { Source, Layer, Marker } from 'react-map-gl/mapbox';
+import { Source, Layer, Marker, useMap } from 'react-map-gl/mapbox';
 import { setViaPoints } from '../../store/slices/appSlice';
-import { useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { stationHighlight } from '../../services/stopHighlight';
 import { effectiveCorridorGeoJSON } from '../../services/corridorCoverage';
-import { ROUTE_LAYER_STYLE } from '../../data';
 import { useCorridorPath } from '../../hooks/useCorridorPath';
+import { useMapTheme } from '../../hooks/useMapTheme';
+import { usePlanMethod } from '../../hooks/usePlanMethod';
+import StopShapeIcon from '../atoms/StopShapeIcon';
+import { addMissingStopIcons, stopIconId } from '../../services/stopIcons';
+import type { IconMap } from '../../services/stopIcons';
+import { keepLayersBelow } from '../../services/keepLayersBelow';
+import type { LayerBelowMap } from '../../services/keepLayersBelow';
+
+/** Marker sizes (CSS px): larger than the POI dots (at most ~17 px across) */
+export const REAL_STOP_ICON_SIZE = 20;
+export const STATION_ICON_SIZE = 22 as const;
+/** The POI layers (AreaDisplay), kept under the stops whichever was added first */
+const POI_LAYERS = ['area-dots', 'area-dot-labels'];
+const STOP_LAYERS = ['route-import-real-stop-icons', 'station-plan-station-highlight'];
 
 export default function StationPlanDisplay() {
     const pointA = useSelector((state: RootState) => state.appState.stationPlanPointA);
@@ -24,6 +37,20 @@ export default function StationPlanDisplay() {
     const viaPoints = useSelector((state: RootState) => state.appState.viaPoints);
     const routeReview = useSelector((state: RootState) => state.appState.routeReview);
     const dispatch = useDispatch();
+    const theme = useMapTheme();
+    // The planned stations' look follows the method stored with their result (not the selector)
+    const method = usePlanMethod();
+    const station = method === 'grid-sa' ? { ...theme.grid, kind: 'grid' as const } : { ...theme.gravity, kind: 'gravity' as const };
+
+    // Stop shapes are map images, drawn on request; the POI dots stay under the stops
+    const { current: mapRef } = useMap();
+    useEffect(() => {
+        const map = mapRef?.getMap();
+        if (!map) return;
+        const stopIcons = addMissingStopIcons(map as unknown as IconMap);
+        const order = keepLayersBelow(map as unknown as LayerBelowMap, POI_LAYERS, STOP_LAYERS);
+        return () => { stopIcons(); order(); };
+    }, [mapRef]);
 
     // Suggested-route alternatives the user hasn't picked (shown only while choosing)
     const alternativesGeoJSON = useMemo(() => {
@@ -97,14 +124,14 @@ export default function StationPlanDisplay() {
             features.push({
                 type: 'Feature',
                 geometry: { type: 'Point', coordinates: [pointA.lng, pointA.lat] },
-                properties: { label: 'A', color: '#c86bfa' },
+                properties: { label: 'A' },
             });
         }
         if (pointB) {
             features.push({
                 type: 'Feature',
                 geometry: { type: 'Point', coordinates: [pointB.lng, pointB.lat] },
-                properties: { label: 'B', color: '#ffd500' },
+                properties: { label: 'B' },
             });
         }
         return { type: 'FeatureCollection' as const, features };
@@ -132,25 +159,25 @@ export default function StationPlanDisplay() {
 
     return (
         <>
-            {/* The effective zone (corridor inside the area): a dashed outline (the same blue reads on light and dark maps) */}
+            {/* The effective zone (corridor inside the area): a dashed outline */}
             {bufferGeoJSON && (
                 <Source id="scan-corridor" type="geojson" data={bufferGeoJSON}>
                     <Layer
                         id="scan-corridor-outline"
                         type="line"
-                        paint={{ 'line-color': ROUTE_LAYER_STYLE.buffer, 'line-width': 1.5, 'line-dasharray': [3, 2] }}
+                        paint={{ 'line-color': theme.area, 'line-width': 1.5, 'line-dasharray': [3, 2] }}
                     />
                 </Source>
             )}
 
-            {/* Alternatives not chosen (grey, under the selected route) */}
+            {/* Alternatives not chosen: dashed, thinner than the route, under it */}
             {alternativesGeoJSON && (
                 <Source id="station-plan-alternatives" type="geojson" data={alternativesGeoJSON}>
                     <Layer
                         id="station-plan-alternative-lines"
                         type="line"
                         layout={{ 'line-join': 'round', 'line-cap': 'round' }}
-                        paint={{ 'line-color': '#9CA3AF', 'line-width': 3, 'line-opacity': 0.8 }}
+                        paint={{ 'line-color': theme.routeAlt, 'line-width': 2, 'line-dasharray': [2, 1.5] }}
                     />
                 </Source>
             )}
@@ -165,7 +192,7 @@ export default function StationPlanDisplay() {
                             type="line"
                             layout={{ 'line-join': 'round', 'line-cap': 'round' }}
                             paint={{
-                                'line-color': ROUTE_LAYER_STYLE.importedLine,
+                                'line-color': theme.route,
                                 'line-width': 3,
                             }}
                         />
@@ -177,7 +204,7 @@ export default function StationPlanDisplay() {
                             layout={{ 'line-join': 'round', 'line-cap': 'round' }}
                             paint={{
                                 // Solid once accepted; lighter while the user is still choosing or adjusting
-                                'line-color': '#00A8E8',
+                                'line-color': theme.route,
                                 'line-width': routeReview === 'accepted' ? 4 : 3,
                                 'line-opacity': routeReview === 'accepted' ? 1 : 0.6,
                             }}
@@ -186,18 +213,16 @@ export default function StationPlanDisplay() {
                 </Source>
             )}
 
-            {/* Real stops (reference) — small hollow circles */}
+            {/* Real stops of the imported GTFS route (reference): triangles */}
             {realStopsGeoJSON && (
                 <Source id="route-import-real-stops" type="geojson" data={realStopsGeoJSON}>
                     <Layer
-                        id="route-import-real-stop-circles"
-                        type="circle"
-                        paint={{
-                            'circle-radius': 5,
-                            'circle-color': '#ffffff',
-                            'circle-opacity': 0,
-                            'circle-stroke-color': ROUTE_LAYER_STYLE.realStopStroke,
-                            'circle-stroke-width': 2,
+                        id="route-import-real-stop-icons"
+                        type="symbol"
+                        layout={{
+                            'icon-image': stopIconId({ ...theme.realStop, size: REAL_STOP_ICON_SIZE }),
+                            'icon-allow-overlap': true,
+                            'icon-ignore-placement': true,
                         }}
                     />
                 </Source>
@@ -233,9 +258,9 @@ export default function StationPlanDisplay() {
                         type="circle"
                         paint={{
                             'circle-radius': 10,
-                            'circle-color': ['get', 'color'],
-                            'circle-stroke-color': '#ffffff',
-                            'circle-stroke-width': 3,
+                            'circle-color': theme.anchor.fill,
+                            'circle-stroke-color': theme.anchor.outline,
+                            'circle-stroke-width': 2,
                         }}
                     />
                     <Layer
@@ -248,13 +273,14 @@ export default function StationPlanDisplay() {
                             'text-allow-overlap': true,
                         }}
                         paint={{
-                            'text-color': '#ffffff',
+                            'text-color': theme.anchor.text,
                         }}
                     />
                 </Source>
             )}
 
-            {/* Calculated stations */}
+            {/* Calculated stations: a ring under the station whose row is hovered or focused (canvas);
+                the stations themselves are HTML markers below, above the editor's stop markers */}
             {stationsGeoJSON && (
                 <Source id="station-plan-stations" type="geojson" data={stationsGeoJSON}>
                     {/* A ring around the station whose row is hovered or focused */}
@@ -263,38 +289,26 @@ export default function StationPlanDisplay() {
                         type="circle"
                         filter={['==', ['get', 'index'], highlighted ?? -1]}
                         paint={{
-                            'circle-radius': 14,
-                            'circle-color': ROUTE_LAYER_STYLE.modelStop,
+                            'circle-radius': 16,
+                            'circle-color': station.fill,
                             'circle-opacity': 0.3,
-                            'circle-stroke-color': ROUTE_LAYER_STYLE.modelStop,
+                            'circle-stroke-color': station.fill,
                             'circle-stroke-width': 2,
-                        }}
-                    />
-                    <Layer
-                        id="station-plan-station-circles"
-                        type="circle"
-                        paint={{
-                            'circle-radius': 8,
-                            'circle-color': ROUTE_LAYER_STYLE.modelStop,
-                            'circle-stroke-color': '#ffffff',
-                            'circle-stroke-width': 2,
-                        }}
-                    />
-                    <Layer
-                        id="station-plan-station-labels"
-                        type="symbol"
-                        layout={{
-                            'text-field': ['get', 'label'],
-                            'text-size': 10,
-                            'text-font': ['DIN Pro Bold', 'Arial Unicode MS Bold'],
-                            'text-allow-overlap': true,
-                        }}
-                        paint={{
-                            'text-color': '#ffffff',
                         }}
                     />
                 </Source>
             )}
+
+            {/* The planned stations: HTML markers in the method's colour and shape (Gravity-SA circles,
+                Grid-SA squares), z-index 2 so they sit above the editor's stops (StopMarker: z-index 1
+                at most), still under the map's controls (also 2, later in the page). They have no
+                click or hover of their own: pointer-events none, so the stop beneath stays usable (!important:
+                Mapbox sets pointer-events: auto inline on its markers) */}
+            {plannedStations.map(s => (
+                <Marker key={s.index} longitude={s.position.lng} latitude={s.position.lat} anchor="center" className="pointer-events-none! z-2">
+                    <StopShapeIcon kind={station.kind} size={STATION_ICON_SIZE}>{s.index}</StopShapeIcon>
+                </Marker>
+            ))}
         </>
     );
 }

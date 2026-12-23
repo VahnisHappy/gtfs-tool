@@ -181,10 +181,10 @@ export default function SelectDate({ label, value, onChange, placeholder = "sele
                     onClick={() => handleDateSelect(day)}
                     className={`h-8 w-8 rounded text-sm flex items-center justify-center transition-colors ${
                         isSelected
-                            ? 'bg-blue-500 text-white font-medium'
+                            ? 'bg-primary-soft text-ink font-medium'
                             : isToday
-                            ? 'bg-blue-100 text-blue-700 font-medium'
-                            : 'hover:bg-gray-100 text-gray-700'
+                            ? 'ring-1 ring-inset ring-primary text-primary-ink font-medium hover:bg-glass-hover'
+                            : 'hover:bg-glass-hover text-ink'
                     }`}
                 >
                     {day}
@@ -206,9 +206,9 @@ export default function SelectDate({ label, value, onChange, placeholder = "sele
                 aria-invalid={error || undefined}
                 aria-describedby={error ? describedBy : undefined}
                 onClick={() => setIsOpen(!isOpen)}
-                className={`h-9 w-full bg-field border rounded-md px-3 text-sm text-left focus:outline-none flex items-center justify-between gap-1 ${
-                    error ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-gray-300 focus:border-primary'
-                } ${value ? 'text-field-ink' : 'text-placeholder'}`}
+                className={`h-9 w-full bg-field border rounded-md px-3 text-sm text-left flex items-center justify-between gap-1 ${
+                    error ? 'border-danger-ink' : 'border-input-border focus:border-primary'
+                } ${value ? 'text-ink' : 'text-placeholder'}`}
             >
                 <span className="min-w-0 truncate">{value ? formatDate(value) : placeholder}</span>
                 <svg className="w-4 h-4 shrink-0 text-ink-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -224,7 +224,7 @@ export default function SelectDate({ label, value, onChange, placeholder = "sele
                     aria-label={label || placeholder}
                     tabIndex={-1}
                     onKeyDown={handleKeyDown}
-                    className="fixed top-0 left-0 z-[60] w-max overflow-y-auto bg-white ink-popup border border-gray-300 rounded-lg shadow-lg p-3 focus:outline-none"
+                    className="fixed top-0 left-0 z-[60] w-max overflow-y-auto bg-white ink-popup border border-line rounded-lg shadow-lg p-3 focus:outline-none"
                 >
                     {/* Header with month/year navigation */}
                     <div className="flex items-center justify-between mb-3">
@@ -232,22 +232,22 @@ export default function SelectDate({ label, value, onChange, placeholder = "sele
                             type="button"
                             onClick={goToPreviousMonth}
                             aria-label="previous month"
-                            className="p-1 hover:bg-gray-100 rounded transition-colors"
+                            className="p-1 hover:bg-glass-hover rounded transition-colors"
                         >
-                            <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg aria-hidden="true" className="w-5 h-5 text-ink-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                             </svg>
                         </button>
-                        <div className="text-sm font-medium text-gray-900">
+                        <div className="text-sm font-medium text-ink">
                             {months[currentMonth]} {currentYear}
                         </div>
                         <button
                             type="button"
                             onClick={goToNextMonth}
                             aria-label="next month"
-                            className="p-1 hover:bg-gray-100 rounded transition-colors"
+                            className="p-1 hover:bg-glass-hover rounded transition-colors"
                         >
-                            <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg aria-hidden="true" className="w-5 h-5 text-ink-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                             </svg>
                         </button>
@@ -256,7 +256,7 @@ export default function SelectDate({ label, value, onChange, placeholder = "sele
                     {/* Day labels */}
                     <div className="grid grid-cols-7 gap-1 mb-2">
                         {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(day => (
-                            <div key={day} className="h-8 w-8 flex items-center justify-center text-xs font-medium text-gray-500">
+                            <div key={day} className="h-8 w-8 flex items-center justify-center text-xs font-medium text-ink-muted">
                                 {day}
                             </div>
                         ))}
@@ -269,11 +269,11 @@ export default function SelectDate({ label, value, onChange, placeholder = "sele
 
                     {/* Footer with clear button */}
                     {value && (
-                        <div className="pt-2 border-t">
+                        <div className="pt-2 border-t border-line">
                             <button
                                 type="button"
                                 onClick={handleClear}
-                                className="w-full py-1 text-sm text-red-600 hover:bg-red-50 rounded transition-colors"
+                                className="w-full py-1 text-sm text-danger-ink hover:bg-glass-hover rounded transition-colors"
                             >
                                 clear
                             </button>

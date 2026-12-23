@@ -1,3 +1,5 @@
+import StatusIcon from '../atoms/StatusIcon';
+
 export type ErrorMessageProps = {
     message: string | null;
     className?: string;
@@ -7,7 +9,8 @@ export type ErrorMessageProps = {
 export default function ErrorMessage({ message, className = '' }: ErrorMessageProps) {
     if (!message) return null;
     return (
-        <div role="alert" className={`bg-red-500/10 border border-red-500/30 rounded p-3 text-sm text-danger-ink ${className}`}>
+        <div role="alert" className={`border border-danger-ink/40 bg-danger/10 rounded p-3 text-sm text-danger-ink ${className}`}>
+            <StatusIcon kind="error" />
             {message}
         </div>
     );

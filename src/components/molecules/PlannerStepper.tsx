@@ -19,7 +19,7 @@ function CheckIcon() {
  */
 export default function PlannerStepper({ statuses }: { statuses: Record<PlannerStepId, PlannerStepStatus> }) {
     return (
-        <nav aria-label="Planner steps" className="border-b border-glass-rule py-3">
+        <nav aria-label="Planner steps" className="border-b border-line py-3">
             {/* Four equal columns across the full panel width (~84 px each): every label,
                 the longest "area & POIs" included, fits on one line at 12 px */}
             <ol className="grid grid-cols-4">
@@ -33,7 +33,7 @@ export default function PlannerStepper({ statuses }: { statuses: Record<PlannerS
                                     aria-hidden="true"
                                     className={`absolute top-4 left-1/2 z-0 w-full ${status === 'done'
                                         ? 'border-t-2 border-solid border-primary'
-                                        : 'border-t border-glass-rule'}`}
+                                        : 'border-t border-line'}`}
                                 />
                             )}
                             <span
@@ -43,7 +43,7 @@ export default function PlannerStepper({ statuses }: { statuses: Record<PlannerS
                                         ? 'border-primary bg-primary text-white'
                                         : status === 'current'
                                             ? 'border-primary bg-panel-solid text-primary-ink ring-2 ring-primary/30'
-                                            : 'border-glass-rule bg-panel-solid text-ink-muted'
+                                            : 'border-line bg-panel-solid text-ink-muted'
                                 }`}
                             >
                                 {status === 'done' ? <CheckIcon /> : i + 1}

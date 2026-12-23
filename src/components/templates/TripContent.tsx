@@ -48,7 +48,7 @@ export default function TripContent() {
     return (
         <div className="flex min-h-0 w-full flex-1">
             <div className="flex-1 flex flex-col min-h-0 transition-all duration-300 ease-in-out">
-                <div className="shrink-0 pb-2 border-b border-glass-rule">
+                <div className="shrink-0 pb-2 border-b border-line">
                     <ButtonAction label="new trip" onClick={handleNewTrip} fullWidth />
                 </div>
 

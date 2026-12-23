@@ -57,7 +57,7 @@ export default function TripStopSequence({ routeId, error }: TripStopSequencePro
     };
 
     return (
-        <section aria-labelledby={`${baseId}-title`} className="border-t border-glass-rule pt-4">
+        <section aria-labelledby={`${baseId}-title`} className="border-t border-line pt-4">
             <div className="mb-2 flex items-center justify-between gap-2">
                 <h4 id={`${baseId}-title`} className="mb-0! text-sm font-semibold text-ink">stop sequence</h4>
                 {sequence.length >= 2 && (
@@ -74,7 +74,7 @@ export default function TripStopSequence({ routeId, error }: TripStopSequencePro
                 </p>
             ) : (
                 <>
-                    <p className="text-xs tabular-nums text-ink-soft">{tripSummary(sequence)}</p>
+                    <p className="text-xs tabular-nums text-ink">{tripSummary(sequence)}</p>
                     {routeId && (
                         <p className="mt-0.5 mb-2 text-xs text-ink-muted">
                             stops from{' '}
@@ -82,7 +82,7 @@ export default function TripStopSequence({ routeId, error }: TripStopSequencePro
                                 <button
                                     type="button"
                                     onClick={openRoute}
-                                    className="rounded-sm text-primary-ink underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge"
+                                    className="rounded-sm text-primary-ink underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                                 >
                                     {routeId}
                                 </button>

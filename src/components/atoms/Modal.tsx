@@ -76,13 +76,13 @@ export default function Modal({
         className={`relative w-full mx-4 max-h-[90vh] overflow-y-auto ${panelClassName}`}
       >
         {title && (
-          <div className="flex items-center justify-between p-6 border-b border-black/10">
+          <div className="flex items-center justify-between p-6 border-b border-line">
             <h2 id={titleId} className={titleClassName}>{title}</h2>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="rounded p-1 text-gray-500 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
+              className="rounded p-1 text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
             </button>

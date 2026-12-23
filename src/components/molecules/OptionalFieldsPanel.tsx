@@ -21,7 +21,7 @@ export default function OptionalFieldsPanel({ label = 'optional fields', childre
                 onClick={() => setIsOpen(!isOpen)}
                 aria-expanded={isOpen}
                 aria-controls={contentId}
-                className="flex h-9 w-full items-center justify-between rounded-md border border-glass-rule bg-field px-3 text-sm text-ink transition-colors hover:bg-glass-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge"
+                className="flex h-9 w-full items-center justify-between rounded-md border border-line bg-field px-3 text-sm text-ink transition-colors hover:bg-glass-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
                 <span>{label}</span>
                 <svg
@@ -36,7 +36,7 @@ export default function OptionalFieldsPanel({ label = 'optional fields', childre
             </button>
 
             {isOpen && (
-                <div id={contentId} className="mt-2 space-y-4 rounded-md border border-glass-rule p-4">
+                <div id={contentId} className="mt-2 space-y-4 rounded-md border border-line p-4">
                     {children}
                 </div>
             )}

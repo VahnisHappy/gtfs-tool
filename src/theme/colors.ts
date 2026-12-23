@@ -1,0 +1,197 @@
+/**
+ * The app's colours: the one source for Mapbox layers, map markers and legends.
+ *
+ * The UI tokens (THEME_TOKENS) are repeated as CSS variables in src/index.css
+ * (`:root` for light, `.dark` for dark), which Tailwind reads through
+ * `@theme inline`. The two MUST MATCH: theme/__tests__/colors.test.ts fails
+ * when they don't.
+ *
+ * Not here on purpose: POI category colours (data/index.ts), the method
+ * colours of the batch experiments (constants/methods.ts), and route colours
+ * that come from GTFS `route_color`.
+ */
+
+/** The brand palette */
+export const PALETTE = {
+    /** Filled buttons, light links and focus rings, the selected stop */
+    primary: '#0055aa',
+    primaryHover: '#004488',
+    /** Selected tab and rows, hover tints, dark links and focus. Never with white text */
+    ice: '#c7dfff',
+    /** Loading spinners only. Never with white text, never as light text, never for stops or routes */
+    teal: '#00aaaa',
+    /** The "plan stations" map button only (primary text, icon and border) */
+    lime: '#e4ff58',
+    limeHover: '#d3f03a',
+    /** The drawn area and the corridor outline (light). Never with white text */
+    periwinkle: '#6080c5',
+    surface: '#f5f5f5',
+    /** The light dashboard and left-panel headers */
+    headerTint: '#f7f6f4',
+    line: '#cccccc',
+    // Warm neutral greys
+    ink: '#1f1d1a',
+    inkMuted: '#5f5a52',
+    /** Alternative routes, placeholders and input borders */
+    inkSubtle: '#6f6a61',
+    successSoft: '#d1ffdd',
+    danger: '#b91c1c',
+    route: '#4a4640',
+    stopGravity: '#00695c',
+    stopGrid: '#e0a800',
+    stopReal: '#4a4640',
+    white: '#ffffff',
+    /** The dark theme's text */
+    paper: '#f5f5f5',
+} as const;
+
+/** Light text on a dark surface (the dark theme's ink) */
+const DARK_INK = PALETTE.paper;
+
+/**
+ * The UI tokens, by CSS variable name (without `--`). `dark` lists only the
+ * values that differ in the dark theme.
+ */
+export const THEME_TOKENS = {
+    light: {
+        // Filled buttons (white text); the same in both themes
+        primary: PALETTE.primary,
+        'primary-hover': PALETTE.primaryHover,
+        // Links and primary-coloured text
+        'primary-ink': PALETTE.primary,
+        // Links on the glass panels; set as primary-ink inside them
+        'primary-ink-glass': PALETTE.primary,
+        // Keyboard focus rings
+        focus: PALETTE.primary,
+        // Selected rows and options (planner results included), and their text
+        'primary-soft': PALETTE.ice,
+        'primary-soft-ink': PALETTE.ink,
+        // The selected row's edge bar
+        'row-bar': PALETTE.primary,
+        // Loading spinners (always next to their text)
+        spinner: PALETTE.teal,
+        // The dashboard header and the light left-panel header: warm off-white with ink text, primary focus rings
+        header: PALETTE.headerTint,
+        'header-ink': PALETTE.ink,
+        'header-focus': PALETTE.primary,
+        // The "plan stations" map button only: lime with primary text, icon and border
+        plan: PALETTE.lime,
+        'plan-hover': PALETTE.limeHover,
+        'plan-ink': PALETTE.primary,
+        // The drawn area and the corridor outline (map legend; the same values as MAP_THEME.area)
+        area: PALETTE.periwinkle,
+        // Dark text in both themes: on success-soft and white pop-ups
+        'ink-fixed': PALETTE.ink,
+        'ink-muted-fixed': PALETTE.inkMuted,
+        // Page background (cards stay white)
+        surface: PALETTE.surface,
+        // Dividers and decorative borders
+        line: PALETTE.line,
+        // Input, select and checkbox borders
+        'input-border': PALETTE.inkSubtle,
+        ink: PALETTE.ink,
+        'ink-muted': PALETTE.inkMuted,
+        'success-soft': PALETTE.successSoft,
+        // Destructive fills (white text); the same in both themes
+        danger: PALETTE.danger,
+        // Error text
+        'danger-ink': PALETTE.danger,
+        placeholder: PALETTE.inkSubtle,
+        // The A and B pins and their letters
+        anchor: PALETTE.ink,
+        'anchor-ink': PALETTE.white,
+        // Map legends (the same values as MAP_THEME)
+        route: PALETTE.route,
+        'route-alt': PALETTE.inkSubtle,
+        'stop-gravity': PALETTE.stopGravity,
+        'stop-grid': PALETTE.stopGrid,
+        'stop-grid-outline': PALETTE.ink,
+        'stop-real': PALETTE.stopReal,
+        // Hover of the tabs, the map style control and list rows (ice at 50 %), and its text
+        'nav-hover': 'rgb(199 223 255 / 0.5)',
+        'nav-hover-ink': PALETTE.ink,
+        // Selected tab and map style: the same in both themes
+        'nav-selected': PALETTE.ice,
+        'nav-selected-ink': PALETTE.primary,
+    },
+    dark: {
+        'primary-ink': PALETTE.ice,
+        'primary-ink-glass': PALETTE.ice,
+        focus: PALETTE.ice,
+        // Selected rows: ice at 25 % with white text
+        'primary-soft': 'rgb(199 223 255 / 0.25)',
+        'primary-soft-ink': PALETTE.white,
+        'row-bar': PALETTE.ice,
+        // The left-panel header in dark is the panel tint; its focus ring stays ice
+        'header-focus': PALETTE.ice,
+        line: 'rgb(255 255 255 / 0.15)',
+        'input-border': '#a39e94',
+        ink: DARK_INK,
+        'ink-muted': '#d6d1c7',
+        'danger-ink': '#fca5a5',
+        placeholder: '#b8b3a8',
+        anchor: PALETTE.white,
+        'anchor-ink': PALETTE.ink,
+        route: '#d6d1c7',
+        'route-alt': '#a39e94',
+        'nav-hover': 'rgb(199 223 255 / 0.15)',
+        'nav-hover-ink': PALETTE.white,
+        area: PALETTE.ice,
+    },
+} as const;
+
+/** Marker shapes on the map, one per kind of stop */
+export type StopShape = 'circle' | 'square' | 'triangle';
+
+/** A stop marker: fill, outline, shape, number colour, and (Grid-SA on the dark map) a thin outer ring */
+type StopStyle = { fill: string; outline: string; shape: StopShape; text: string; ring?: string };
+
+type MapTheme = {
+    /** The planned or suggested route line */
+    route: string;
+    /** Suggested routes that weren't picked: dashed, thinner than the route */
+    routeAlt: string;
+    /** The drawn area and the 700 m corridor around the route */
+    area: string;
+    /** A and B: pin, its outline, its letter */
+    anchor: { fill: string; outline: string; text: string };
+    /** Imported GTFS stops shown in the planner */
+    realStop: StopStyle;
+    /** Planned stations, by the method that placed them */
+    gravity: StopStyle;
+    grid: StopStyle;
+    /** The editor's own stops (DOM markers) */
+    editorStop: { fill: string; ring: string };
+    editorStopSelected: { fill: string; ring: string };
+    /** Stop names and POI names on the map */
+    label: { text: string; halo: string };
+};
+
+export const MAP_THEME: { light: MapTheme; dark: MapTheme } = {
+    light: {
+        route: PALETTE.route,
+        routeAlt: PALETTE.inkSubtle,
+        area: PALETTE.periwinkle,
+        anchor: { fill: PALETTE.ink, outline: PALETTE.white, text: PALETTE.white },
+        realStop: { fill: PALETTE.stopReal, outline: PALETTE.white, shape: 'triangle', text: PALETTE.white },
+        gravity: { fill: PALETTE.stopGravity, outline: PALETTE.white, shape: 'circle', text: PALETTE.white },
+        // Ink outline and number: the yellow alone is under 3:1 on the light map
+        grid: { fill: PALETTE.stopGrid, outline: PALETTE.ink, shape: 'square', text: PALETTE.ink },
+        editorStop: { fill: PALETTE.inkMuted, ring: PALETTE.white },
+        editorStopSelected: { fill: PALETTE.primary, ring: PALETTE.white },
+        label: { text: PALETTE.ink, halo: PALETTE.white },
+    },
+    dark: {
+        route: THEME_TOKENS.dark.route,
+        routeAlt: THEME_TOKENS.dark['route-alt'],
+        area: PALETTE.ice,
+        anchor: { fill: PALETTE.white, outline: PALETTE.ink, text: PALETTE.ink },
+        realStop: { fill: PALETTE.stopReal, outline: PALETTE.white, shape: 'triangle', text: PALETTE.white },
+        gravity: { fill: PALETTE.stopGravity, outline: PALETTE.white, shape: 'circle', text: PALETTE.white },
+        // The ink outline would vanish on the dark map: a thin white ring outside it
+        grid: { fill: PALETTE.stopGrid, outline: PALETTE.ink, shape: 'square', text: PALETTE.ink, ring: PALETTE.white },
+        editorStop: { fill: PALETTE.inkMuted, ring: PALETTE.white },
+        editorStopSelected: { fill: PALETTE.primary, ring: PALETTE.white },
+        label: { text: DARK_INK, halo: PALETTE.ink },
+    },
+};

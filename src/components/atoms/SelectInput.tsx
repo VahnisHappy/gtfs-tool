@@ -80,9 +80,9 @@ export default function SelectInput({ label, value, onChange, options = [], plac
                     onClick={handleToggle}
                     aria-invalid={invalid || undefined}
                     aria-describedby={errorMessage ? errorId : undefined}
-                    className={`flex h-9 w-full items-center justify-between px-3 text-sm border rounded-md bg-field text-left focus:outline-none ${invalid ? 'border-red-500' : 'border-gray-300'}`}
+                    className={`flex h-9 w-full items-center justify-between px-3 text-sm border rounded-md bg-field text-left ${invalid ? 'border-danger-ink' : 'border-input-border'}`}
                 >
-                    <span className={`block truncate mr-2 ${selectedOption ? 'text-field-ink' : 'text-placeholder'}`}
+                    <span className={`block truncate mr-2 ${selectedOption ? 'text-ink' : 'text-placeholder'}`}
                         title={displayText}>
                         {displayText}
                     </span>
@@ -97,24 +97,24 @@ export default function SelectInput({ label, value, onChange, options = [], plac
                 </button>
 
                 {isOpen && (
-                    <div className="absolute z-10 w-full mt-1 bg-white ink-popup border border-gray-300 rounded-md shadow-lg">
+                    <div className="absolute z-10 w-full mt-1 bg-white ink-popup border border-line rounded-md shadow-lg">
                         {/* Search input */}
                         {searchable && (
-                            <div className="p-2 border-b border-gray-200">
+                            <div className="p-2 border-b border-line">
                                 <input
                                     ref={searchInputRef}
                                     type="text"
                                     value={search}
                                     onChange={e => setSearch(e.target.value)}
                                     placeholder="search…"
-                                    className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded placeholder:text-gray-400 focus:outline-none focus:border-primary"
+                                    className="w-full px-2 py-1.5 text-sm border border-input-border rounded placeholder:text-placeholder focus:border-primary"
                                 />
                             </div>
                         )}
 
                         <div className="max-h-52 overflow-auto">
                             {filteredOptions.length === 0 ? (
-                                <div className="px-3 py-2 text-gray-500 text-sm">
+                                <div className="px-3 py-2 text-ink-muted text-sm">
                                     {search ? 'no results found' : 'no options available'}
                                 </div>
                             ) : (
@@ -123,8 +123,8 @@ export default function SelectInput({ label, value, onChange, options = [], plac
                                         <li
                                             key={String(option.value)}
                                             onClick={() => handleSelect(option.value)}
-                                            className={`px-3 py-2 cursor-pointer hover:bg-blue-50 text-sm ${
-                                                String(value) === String(option.value) ? 'bg-blue-100 text-blue-900' : 'text-gray-900'
+                                            className={`px-3 py-2 cursor-pointer hover:bg-glass-hover text-sm ${
+                                                String(value) === String(option.value) ? 'bg-primary-soft text-ink' : 'text-ink'
                                             }`}
                                         >
                                             {option.label}

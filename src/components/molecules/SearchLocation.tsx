@@ -13,7 +13,7 @@ export type SearchLocationProps = {
   placeholder?: string
 }
 
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge'
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
 
 /** Opens in 180 ms (ease-out) and closes in 150 ms (ease-in); the exit falls back to this timeout */
 const POPOVER_TIMEOUT_MS = 250
@@ -142,7 +142,7 @@ export default function SearchLocation({ map, placeholder = 'Search for a locati
         aria-controls={present ? popoverId : undefined}
         // Square, the top controls' shape; while open it shows as pressed
         className={`${MAP_CONTROL} flex w-9.5 items-center justify-center transition-colors ${focusRing} ${
-          open ? 'bg-glass-hover! text-ink' : 'text-ink-soft hover:text-ink'
+          open ? 'bg-glass-hover! text-ink' : 'text-ink hover:text-ink'
         }`}
       >
         <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256">
@@ -162,7 +162,7 @@ export default function SearchLocation({ map, placeholder = 'Search for a locati
             shown ? POPOVER_MOTION.shown : POPOVER_MOTION.hidden
           }`}
         >
-          <div className="flex shrink-0 items-center gap-1 border-b border-glass-rule p-1.5 pl-3">
+          <div className="flex shrink-0 items-center gap-1 border-b border-line p-1.5 pl-3 focus-within:ring-2 focus-within:ring-inset focus-within:ring-focus">
             <input
               ref={inputRef}
               type="text"

@@ -11,8 +11,8 @@ export default function StopNode({ color, position }: { color: string, position:
     const terminus = position === 'first' || position === 'last' || position === 'only';
     return (
         <svg aria-hidden="true" className="h-full w-6 shrink-0 overflow-visible" preserveAspectRatio="none" viewBox="0 0 24 36">
-            {top && <line x1="12" y1="0" x2="12" y2="18" strokeWidth="6" className="stroke-glass-rule" />}
-            {bottom && <line x1="12" y1="18" x2="12" y2="36" strokeWidth="6" className="stroke-glass-rule" />}
+            {top && <line x1="12" y1="0" x2="12" y2="18" strokeWidth="6" className="stroke-line" />}
+            {bottom && <line x1="12" y1="18" x2="12" y2="36" strokeWidth="6" className="stroke-line" />}
             {top && <line x1="12" y1="0" x2="12" y2="18" strokeWidth="4" stroke={color} />}
             {bottom && <line x1="12" y1="18" x2="12" y2="36" strokeWidth="4" stroke={color} />}
             {position !== 'gap' && (terminus

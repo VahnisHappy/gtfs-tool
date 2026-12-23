@@ -60,7 +60,7 @@ export default function RouteContent() {
                 className="flex-1 flex flex-col min-h-0 transition-all duration-300 ease-in-out"
                 ref={routeListRef}
             >
-                <div className="shrink-0 pb-2 border-b border-glass-rule">
+                <div className="shrink-0 pb-2 border-b border-line">
                     <ButtonAction label="new route" onClick={handleNewRoute} fullWidth />
                 </div>
                 <LoadFailed kind="routes" />

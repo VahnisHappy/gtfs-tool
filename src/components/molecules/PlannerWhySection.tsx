@@ -15,8 +15,8 @@ interface Props {
     onExport: () => void;
 }
 
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-accent-edge';
-const box = 'mt-3 rounded border border-glass-rule p-3';
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
+const box = 'mt-3 rounded border border-line p-3';
 const boxTitle = 'mb-2 text-xs font-semibold text-ink-muted';
 
 /** Phosphor "CaretRight" */
@@ -40,13 +40,13 @@ export default function PlannerWhySection({ stations, run, coverage, radius, onE
     const diagnostics = run?.result.plan.diagnostics;
 
     return (
-        <div className="mt-3 border-t border-glass-rule pt-2">
+        <div className="mt-3 border-t border-line pt-2">
             <button
                 type="button"
                 aria-expanded={open}
                 aria-controls={contentId}
                 onClick={() => setOpen(o => !o)}
-                className={`flex w-full items-center gap-1.5 rounded py-1 text-left text-sm font-medium text-ink-soft hover:text-ink ${focusRing}`}
+                className={`flex w-full items-center gap-1.5 rounded py-1 text-left text-sm font-medium text-ink hover:text-ink ${focusRing}`}
             >
                 <Caret open={open} />
                 why these stations?
@@ -129,7 +129,7 @@ export default function PlannerWhySection({ stations, run, coverage, radius, onE
                         <ul className="space-y-2">
                             {stations.map(station => (
                                 <li key={station.index}>
-                                    <p className="text-xs font-medium text-ink-soft">station {station.index}</p>
+                                    <p className="text-xs font-medium text-ink">station {station.index}</p>
                                     {station.nearbyPOIs.length > 0 ? (
                                         <ul className="pl-3">
                                             {station.nearbyPOIs.slice(0, 3).map((poi, j) => (
@@ -152,7 +152,7 @@ export default function PlannerWhySection({ stations, run, coverage, radius, onE
                     type="button"
                     onClick={onExport}
                     disabled={!run}
-                    className={`mt-3 h-9 w-full rounded-md border border-glass-rule text-sm font-medium text-ink-soft transition-colors hover:bg-glass-hover hover:text-ink disabled:cursor-not-allowed disabled:text-ink-muted disabled:hover:bg-transparent ${focusRing}`}
+                    className={`mt-3 h-9 w-full rounded-md border border-line text-sm font-medium text-ink transition-colors hover:bg-glass-hover hover:text-ink disabled:cursor-not-allowed disabled:text-ink-muted disabled:hover:bg-transparent ${focusRing}`}
                 >
                     export comparison JSON
                 </button>

@@ -4,6 +4,7 @@ import type { ScanFailure } from '../../services/scanArea';
 import { poiCategoryColor, poiCategoryLabel } from '../../services/poiCategories';
 import PlannerAreaStep from './PlannerAreaStep';
 import ScanProgress from './ScanProgress';
+import StatusIcon from '../atoms/StatusIcon';
 
 interface Props {
     step: AreaStep;
@@ -36,7 +37,7 @@ interface Props {
     onTogglePriority: (category: string) => void;
 }
 
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-accent-edge';
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
 const linkClass = `rounded text-xs font-medium text-primary-ink underline-offset-2 hover:underline ${focusRing}`;
 
 function StarIcon({ filled }: { filled: boolean }) {
@@ -91,9 +92,10 @@ export default function PlannerAreaPoisStep({
 
             {(status === 'error' || status === 'cancelled') && failure && (
                 <div role={status === 'error' ? 'alert' : 'status'} className={status === 'error'
-                    ? 'rounded border border-red-500/30 bg-red-500/10 p-3 text-sm text-danger-ink'
+                    ? 'rounded border border-danger-ink/40 bg-danger/10 p-3 text-sm text-danger-ink'
                     : 'text-sm text-ink-muted'}
                 >
+                    {status === 'error' && <StatusIcon kind="error" />}
                     {failure.kind === 'truncated' ? 'too many places to load completely; draw a smaller area' : failure.message}
                     <span className="ml-2 inline-flex gap-2">
                         {failure.kind !== 'truncated' && <button type="button" onClick={onRetry} className={linkClass}>try again</button>}
@@ -130,7 +132,7 @@ export default function PlannerAreaPoisStep({
                                         key={category}
                                         className={`flex items-center rounded-full border text-xs transition-colors ${on
                                             ? 'border-primary bg-field text-ink'
-                                            : 'border-glass-rule text-ink-muted'}`}
+                                            : 'border-line text-ink-muted'}`}
                                     >
                                         <button
                                             type="button"
@@ -152,7 +154,7 @@ export default function PlannerAreaPoisStep({
                                                 aria-label={`priority: ${label}`}
                                                 title={starred ? 'priority (click to remove)' : 'mark as priority'}
                                                 onClick={() => onTogglePriority(category)}
-                                                className={`mr-1 flex size-5 items-center justify-center rounded-full transition-colors hover:bg-glass-hover ${starred ? 'text-plan-accent' : 'text-ink-muted'} ${focusRing}`}
+                                                className={`mr-1 flex size-5 items-center justify-center rounded-full transition-colors hover:bg-glass-hover ${starred ? 'text-primary-ink' : 'text-ink-muted'} ${focusRing}`}
                                             >
                                                 <StarIcon filled={starred} />
                                             </button>

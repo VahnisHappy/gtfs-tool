@@ -49,12 +49,12 @@ export default function ColorPicker({ value, onChange, label }: ColorPickerProps
                 ref={triggerRef}
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className="flex h-9 items-center gap-3 px-2 text-sm border border-gray-300 rounded-md transition-colors bg-field hover:bg-panel-hover"
+                className="flex h-9 items-center gap-3 px-2 text-sm border border-input-border rounded-md transition-colors bg-field hover:bg-panel-hover"
             >
-                <svg aria-hidden="true" viewBox="0 0 32 24" className="h-6 w-8 shrink-0 rounded-sm border border-gray-200">
+                <svg aria-hidden="true" viewBox="0 0 32 24" className="h-6 w-8 shrink-0 rounded-sm border border-line">
                     <rect width="32" height="24" fill={value} />
                 </svg>
-                <span className="text-sm font-mono text-field-ink">{value.toLowerCase()}</span>
+                <span className="text-sm font-mono text-ink">{value.toLowerCase()}</span>
             </button>
 
             {isOpen && (
@@ -67,21 +67,21 @@ export default function ColorPicker({ value, onChange, label }: ColorPickerProps
                     {/* Popup */}
                     <div
                         ref={popupRef}
-                        className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 p-4 bg-white ink-popup rounded-lg shadow-2xl border border-gray-200 z-50 w-72"
+                        className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 p-4 bg-white ink-popup rounded-lg shadow-2xl border border-line z-50 w-72"
                     >
                         <div className="flex items-center justify-between mb-3">
-                            <p className="text-sm font-semibold text-gray-700">select color</p>
+                            <p className="text-sm font-semibold text-ink">select color</p>
                             <button
                                 type="button"
                                 onClick={() => setIsOpen(false)}
-                                className="p-1 hover:bg-gray-100 rounded-full transition-colors"
+                                className="p-1 hover:bg-glass-hover rounded-full transition-colors"
                             >
-                                <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg aria-hidden="true" className="w-4 h-4 text-ink-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                                 </svg>
                             </button>
                         </div>
-                        <p className="text-xs font-semibold text-gray-500 mb-2">custom</p>
+                        <p className="text-xs font-semibold text-ink-muted mb-2">custom</p>
                         <div className="flex items-center gap-2 mb-3">
                             <input
                                 type="color"
@@ -91,7 +91,8 @@ export default function ColorPicker({ value, onChange, label }: ColorPickerProps
                                     width: '40px',
                                     height: '40px',
                                     padding: '2px',
-                                    border: '1px solid #D1D5DB',
+                                    // The global input rule (unlayered) would beat Tailwind here, hence inline
+                                    border: '1px solid var(--input-border)',
                                     borderRadius: '6px',
                                     cursor: 'pointer',
                                     flexShrink: 0,
@@ -112,14 +113,14 @@ export default function ColorPicker({ value, onChange, label }: ColorPickerProps
                                 />
                             </div>
                         </div>
-                        <p className="text-xs font-semibold text-gray-500 mb-2">presets</p>
+                        <p className="text-xs font-semibold text-ink-muted mb-2">presets</p>
                         <div className="grid grid-cols-6 gap-2 mb-3">
                             {PRESET_COLORS.map((color) => (
                                 <button
                                     key={color}
                                     type="button"
                                     onClick={() => handleSelectColor(color)}
-                                    className={`rounded-lg cursor-pointer transition-transform hover:scale-110 ${value === color ? 'ring-2 ring-offset-2 ring-[#333333]' : ''}`}
+                                    className={`rounded-lg cursor-pointer transition-transform hover:scale-110 ${value === color ? 'ring-2 ring-offset-2 ring-ink' : ''}`}
                                     style={{
                                         backgroundColor: color,
                                         width: '32px',

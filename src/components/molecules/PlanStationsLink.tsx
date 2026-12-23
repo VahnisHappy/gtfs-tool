@@ -16,7 +16,7 @@ export default function PlanStationsLink({ alternative = false, arrow = false }:
         <button
             type="button"
             onClick={openPlanner}
-            className="rounded text-xs font-medium text-primary-ink underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge"
+            className="rounded text-xs font-medium text-primary-ink underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
             {alternative ? 'or ' : ''}plan stations from POIs{arrow && <span aria-hidden="true"> →</span>}
         </button>

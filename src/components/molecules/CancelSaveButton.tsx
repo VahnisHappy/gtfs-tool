@@ -22,7 +22,7 @@ interface CancelSaveButtonProps {
   deleteLabel?: string;
 }
 
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-sky-700';
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
 
 export default function CancelSaveButton({
   onCancel,
@@ -69,8 +69,9 @@ export default function CancelSaveButton({
             onClick={onDelete}
             aria-label={deleteLabel}
             // Quiet until the dialog asks. The reds are the closest to red-600 / red-400 that keep
-            // WCAG AA (4.5:1) on each grey: red-600 has 4.3 on gray-100, red-400 3.6 on gray-700
-            className="h-9 px-6 text-sm rounded-md transition-colors bg-gray-100 text-red-700 border border-glass-rule hover:bg-gray-200 dark:bg-gray-800 dark:text-red-400 dark:hover:bg-gray-700 dark:hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge"
+            // WCAG AA (4.5:1) on each grey: red-600 has 4.3 on gray-100, red-400 3.6 on gray-700.
+            // The border is the original glass-rule colour (#d1d5db; white at 15 % in dark)
+            className="h-9 px-6 text-sm rounded-md transition-colors bg-gray-100 text-red-700 border border-[#d1d5db] dark:border-white/15 hover:bg-gray-200 dark:bg-gray-800 dark:text-red-400 dark:hover:bg-gray-700 dark:hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             delete
           </button>
@@ -79,7 +80,7 @@ export default function CancelSaveButton({
           <button
             type="button"
             onClick={onCancel}
-            className={`h-9 px-6 text-sm text-ink-soft hover:bg-glass-hover hover:text-ink rounded-md border border-glass-rule transition-colors ${focusRing}`}
+            className={`h-9 px-6 text-sm text-ink hover:bg-glass-hover hover:text-ink rounded-md border border-line transition-colors ${focusRing}`}
           >
             cancel
           </button>
@@ -88,7 +89,7 @@ export default function CancelSaveButton({
             ref={saveRef}
           onClick={disabled ? () => { void blockedSave(); } : onSave}
             className={`h-9 px-6 text-sm rounded-md border transition-colors ${disabled
-              ? 'cursor-not-allowed border-glass-rule bg-panel-hover text-ink-muted'
+              ? 'cursor-not-allowed border-line bg-panel-hover text-ink-muted'
               : 'border-primary bg-primary text-white hover:bg-primary-hover'} ${focusRing}`}
             aria-disabled={disabled || undefined}
             >

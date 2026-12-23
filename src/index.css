@@ -8,37 +8,61 @@
   --font-sans: "Arimo", "Arial", sans-serif;
 }
 
+/* Theme tokens. These values MUST MATCH THEME_TOKENS in src/theme/colors.ts
+   (the source for the map, markers and legends); theme/__tests__/colors.test.ts
+   checks it. The glass and panel surfaces below are not brand colours and
+   live here only. */
 :root {
+  /* --- brand tokens (match src/theme/colors.ts) --- */
+  --primary: #0055aa;
+  --primary-hover: #004488;
+  --primary-ink: #0055aa;
+  --primary-ink-glass: #0055aa;
+  --focus: #0055aa;
+  --primary-soft: #c7dfff;
+  --primary-soft-ink: #1f1d1a;
+  --row-bar: #0055aa;
+  --spinner: #00aaaa;
+  --header: #f7f6f4;
+  --header-ink: #1f1d1a;
+  --header-focus: #0055aa;
+  --plan: #e4ff58;
+  --plan-hover: #d3f03a;
+  --plan-ink: #0055aa;
+  --area: #6080c5;
+  --ink-fixed: #1f1d1a;
+  --ink-muted-fixed: #5f5a52;
+  --surface: #f5f5f5;
+  --line: #cccccc;
+  --input-border: #6f6a61;
+  --ink: #1f1d1a;
+  --ink-muted: #5f5a52;
+  --success-soft: #d1ffdd;
+  --danger: #b91c1c;
+  --danger-ink: #b91c1c;
+  --placeholder: #6f6a61;
+  --anchor: #1f1d1a;
+  --anchor-ink: #ffffff;
+  --route: #4a4640;
+  --route-alt: #6f6a61;
+  --stop-gravity: #00695c;
+  --stop-grid: #e0a800;
+  --stop-grid-outline: #1f1d1a;
+  --stop-real: #4a4640;
+  --nav-hover: rgb(199 223 255 / 0.5);
+  --nav-hover-ink: #1f1d1a;
+  --nav-selected: #c7dfff;
+  --nav-selected-ink: #0055aa;
+  /* --- end of brand tokens --- */
+
   --glass: rgb(255 255 255 / 0.8);
   --glass-border: rgb(255 255 255 / 0.6);
-  --glass-rule: #d1d5db;               
   --glass-divider: rgb(0 0 0 / 0.05);
-  --glass-hover: #e9ecef;
+  --glass-hover: #ebe9e5;
   --glass-scrollbar: rgb(0 0 0 / 0.25);
-  --ink: #0D1B2A;                      
-  --ink-soft: #374151;                 
-  --ink-muted: #4b5563;                
-  --accent: #b6ebff;                   
-  --accent-ink: #075985;               
-  --accent-edge: #0369a1;              
-  
-  --surface-glass-border: rgb(0 0 0 / 0.05);        
-  --field-ink: #0D1B2A;
+  --surface-glass-border: rgb(0 0 0 / 0.05);
   --field-bg: rgb(255 255 255 / 0.8);
   --field-readonly-bg: rgb(0 0 0 / 0.05);
-  --popup-ink: #0D1B2A;
-  --danger-ink: #b91c1c;               
-  /* Placeholders: clearly lighter than typed values (gray-400) */
-  --placeholder-ink: #9ca3af;
-  --success-ink: #15803d;
-  --success-edge: rgb(21 128 61 / 0.3);
-  --success-tint: rgb(21 128 61 / 0.08);
-  --primary: #0369a1;                 
-  --primary-hover: #075985;          
-  --primary-ink: #0369a1;
-  --plan-accent: #ff7a2f;
-  --plan-accent-hover: #f0691a;
-  --plan-accent-ink: #0D1B2A;
   --glass-bg-light: rgb(209 209 209 / 0.4);
   --glass-bg-dark: rgb(23 23 23 / 0.6);
   --glass-blur: 5px;
@@ -48,124 +72,173 @@
   --glass-detail-bg-light: rgb(255 255 255 / 0.5);
   --glass-detail-bg-dark: rgb(40 40 40 / 0.85);
   --panel-glass-detail: var(--glass-detail-bg-light);
-  --panel-glass-highlight: rgb(255 255 255 / 0.4);  
+  --panel-glass-highlight: rgb(255 255 255 / 0.4);
   /* Solid fill on a panel (stepper circles): the detail panel's colour without its transparency */
   --panel-solid: #ffffff;
-  --panel-tint: #f8f9fa;                 
+  --panel-tint: #f7f6f4;
   --panel-hover: rgb(0 0 0 / 0.05);
-  --panel-selected: rgb(56 189 248 / 0.3);         
 }
 
 .dark {
+  /* --- brand tokens (match THEME_TOKENS.dark in src/theme/colors.ts) --- */
+  --primary-ink: #c7dfff;
+  --primary-ink-glass: #c7dfff;
+  --focus: #c7dfff;
+  --primary-soft: rgb(199 223 255 / 0.25);
+  --primary-soft-ink: #ffffff;
+  --row-bar: #c7dfff;
+  --header-focus: #c7dfff;
+  --line: rgb(255 255 255 / 0.15);
+  --input-border: #a39e94;
+  --ink: #f5f5f5;
+  --ink-muted: #d6d1c7;
+  --danger-ink: #fca5a5;
+  --placeholder: #b8b3a8;
+  --anchor: #ffffff;
+  --anchor-ink: #1f1d1a;
+  --route: #d6d1c7;
+  --route-alt: #a39e94;
+  --nav-hover: rgb(199 223 255 / 0.15);
+  --nav-hover-ink: #ffffff;
+  --area: #c7dfff;
+  /* --- end of brand tokens --- */
+
   --glass:#0b090a;
   --glass-border: rgb(255 255 255 / 0.1);
-  --glass-rule: rgb(255 255 255 / 0.15);
   --glass-divider: rgb(255 255 255 / 0.08);
-  --glass-hover: rgb(255 255 255 / 0.08); 
+  --glass-hover: rgb(255 255 255 / 0.08);
   --glass-scrollbar: rgb(255 255 255 / 0.3);
-  --ink: #f9fafb;                      
-  --ink-soft: #e5e7eb;                
-  --ink-muted: #d1d5db;                
-  --accent: #333533;                    
-  --accent-ink: #e0f2fe;               
-  --accent-edge: #38bdf8;              
-  --surface-glass-border: rgb(255 255 255 / 0.1);    
-  --field-ink: #f9fafb;
+  --surface-glass-border: rgb(255 255 255 / 0.1);
   --field-bg: rgb(255 255 255 / 0.1);
   --field-readonly-bg: rgb(255 255 255 / 0.05);
-  --danger-ink: #fca5a5;               
-  /* Placeholders: clearly dimmer than typed values (gray-500) */
-  --placeholder-ink: #6b7280;
-  --success-ink: #86efac;
-  --success-edge: rgb(134 239 172 / 0.3);
-  --success-tint: rgb(134 239 172 / 0.1);
-  --primary-ink: #38bdf8;              
   --panel-glass: var(--glass-bg-dark);
   --panel-glass-detail: var(--glass-detail-bg-dark);
   --panel-glass-highlight: rgb(255 255 255 / 0.05);
   --panel-solid: rgb(40 40 40);
-  --panel-tint: #000814;
+  --panel-tint: #13120f;
   --panel-hover: rgb(255 255 255 / 0.08);
-  --panel-selected: #333533;
 }
 
-/* The tokens as Tailwind colours: bg-glass, text-ink, border-glass-divider, … */
+/* The tokens as Tailwind colours: bg-primary, text-ink, border-line, ring-focus, … */
 @theme inline {
-  --color-glass: var(--glass);
-  --color-glass-border: var(--glass-border);
-  --color-glass-rule: var(--glass-rule);
-  --color-glass-divider: var(--glass-divider);
-  --color-glass-hover: var(--glass-hover);
-  --color-glass-scrollbar: var(--glass-scrollbar);
-  --color-ink: var(--ink);
-  --color-ink-soft: var(--ink-soft);
-  --color-ink-muted: var(--ink-muted);
-  --color-accent: var(--accent);
-  --color-accent-ink: var(--accent-ink);
-  --color-accent-edge: var(--accent-edge);
-  --color-surface-glass-border: var(--surface-glass-border);
-  --color-field-ink: var(--field-ink);
-  --color-field: var(--field-bg);
-  --color-field-readonly: var(--field-readonly-bg);
-  --color-popup-ink: var(--popup-ink);
-  --color-danger-ink: var(--danger-ink);
-  --color-placeholder: var(--placeholder-ink);
-  --color-success-ink: var(--success-ink);
-  --color-success-edge: var(--success-edge);
-  --color-success-tint: var(--success-tint);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-ink: var(--primary-ink);
-  --color-plan-accent: var(--plan-accent);
-  --color-plan-accent-hover: var(--plan-accent-hover);
-  --color-plan-accent-ink: var(--plan-accent-ink);
+  --color-primary-ink-glass: var(--primary-ink-glass);
+  --color-focus: var(--focus);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-ink: var(--primary-soft-ink);
+  --color-row-bar: var(--row-bar);
+  --color-spinner: var(--spinner);
+  --color-header: var(--header);
+  --color-header-ink: var(--header-ink);
+  --color-header-focus: var(--header-focus);
+  --color-plan: var(--plan);
+  --color-plan-hover: var(--plan-hover);
+  --color-plan-ink: var(--plan-ink);
+  --color-area: var(--area);
+  --color-ink-fixed: var(--ink-fixed);
+  --color-ink-muted-fixed: var(--ink-muted-fixed);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-input-border: var(--input-border);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-ink: var(--danger-ink);
+  --color-placeholder: var(--placeholder);
+  --color-anchor: var(--anchor);
+  --color-anchor-ink: var(--anchor-ink);
+  --color-route: var(--route);
+  --color-route-alt: var(--route-alt);
+  --color-stop-gravity: var(--stop-gravity);
+  --color-stop-grid: var(--stop-grid);
+  --color-stop-grid-outline: var(--stop-grid-outline);
+  --color-stop-real: var(--stop-real);
+  --color-nav-hover: var(--nav-hover);
+  --color-nav-hover-ink: var(--nav-hover-ink);
+  --color-nav-selected: var(--nav-selected);
+  --color-nav-selected-ink: var(--nav-selected-ink);
+  --color-glass: var(--glass);
+  --color-glass-border: var(--glass-border);
+  --color-glass-divider: var(--glass-divider);
+  --color-glass-hover: var(--glass-hover);
+  --color-glass-scrollbar: var(--glass-scrollbar);
+  --color-surface-glass-border: var(--surface-glass-border);
+  --color-field: var(--field-bg);
+  --color-field-readonly: var(--field-readonly-bg);
   --color-panel-glass: var(--panel-glass);
   --color-panel-glass-detail: var(--panel-glass-detail);
   --color-panel-glass-highlight: var(--panel-glass-highlight);
   --color-panel-solid: var(--panel-solid);
   --color-panel-tint: var(--panel-tint);
   --color-panel-hover: var(--panel-hover);
-  --color-panel-selected: var(--panel-selected);
 }
 
 /* Text colours of a panel surface: body text, and labels/h4 headings (the global rules
    below read --label-ink, so labels follow the theme inside the panels only) */
 @utility ink-panel {
-  color: var(--ink-soft);
+  color: var(--ink);
+  /* Links on the glass panels */
+  --primary-ink: var(--primary-ink-glass);
   --label-ink: var(--ink);
   --label-muted: var(--ink-muted);
 }
 
 /* A light field or card inside a panel (white input, pop-up): dark text in both themes */
 @utility ink-field {
-  color: var(--field-ink);
-  --label-ink: var(--field-ink);
-  --label-muted: #4b5563;
+  color: var(--ink);
+  --label-ink: var(--ink);
+  --label-muted: var(--ink-muted);
 }
 
-/* A solid white pop-up (dropdown, picker, modal): dark text in both themes */
+/* A solid white pop-up (dropdown, picker, modal): dark text in both themes.
+   Inside it the tokens take their light values again, so text-ink, border-input-border,
+   bg-primary-soft, … read on white in the dark theme too. These values MUST MATCH
+   THEME_TOKENS.light in src/theme/colors.ts (checked by theme/__tests__/colors.test.ts). */
 @utility ink-popup {
-  color: var(--popup-ink);
-  --label-ink: var(--popup-ink);
-  --label-muted: #4b5563;
+  color: var(--ink-fixed);
+  --label-ink: var(--ink-fixed);
+  --label-muted: var(--ink-muted-fixed);
+  /* popup light tokens */
+  --ink: #1f1d1a;
+  --ink-muted: #5f5a52;
+  --line: #cccccc;
+  --input-border: #6f6a61;
+  --placeholder: #6f6a61;
+  --primary-ink: #0055aa;
+  --focus: #0055aa;
+  --primary-soft: #c7dfff;
+  --primary-soft-ink: #1f1d1a;
+  --danger-ink: #b91c1c;
+  /* end of popup light tokens */
 }
 
 body {
   font-family: "Arimo", "Arial", sans-serif;
 }
 
-input:focus,
-textarea:focus,
-select:focus {
-  outline: none;
-  /* border-color: #00A8E8;
-  box-shadow: 0 0 0 1px #00A8E8; */
+/* A visible keyboard focus ring on every interactive element (the focus token: primary,
+   light blue in the dark theme). In the base layer, so a component's own ring utilities
+   (focus-visible:outline-none focus-visible:ring-…) win. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline-offset: 0;
+  }
 }
 
 h4 {
   font-size: 14px;
   font-weight: 600;
-  color: var(--label-ink, #0D1B2A);
+  color: var(--label-ink, var(--ink));
   letter-spacing: 0.05em;
   margin-bottom: 0.75rem;
 }
@@ -173,7 +246,7 @@ h4 {
 label {
   margin-bottom: 0.5rem;
   font-weight: 500;
-  color: var(--label-ink, #0D1B2A);
+  color: var(--label-ink, var(--ink));
 }
 
 /* Not checkboxes or radios: unlayered, this would beat their Tailwind size and

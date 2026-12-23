@@ -56,10 +56,11 @@ export default function StopMarker({ stop, isSelected = false, isDraggable = fal
                 <div className={`flex size-6 items-center justify-center ${isDraggable ? 'cursor-grab active:cursor-grabbing' : isPlacing ? 'cursor-crosshair' : 'cursor-pointer'}`}>
                     <div
                         // One size, scaled around its centre (18 px selected, 9 px otherwise): growing never moves it.
-                        // Selected: a white ring, with a dark edge so it also stands out on the light map
-                        className={`size-[18px] rounded-full transition-[transform,background-color] duration-200 motion-reduce:transition-none ${isSelected
-                            ? `scale-100 border-[3px] border-white bg-[#2FA6FF] ring-1 ring-black/50 ${isDraggable ? 'shadow-[0_0_8px_rgba(47,166,255,0.5)]' : 'shadow-md'}`
-                            : 'scale-50 bg-[red]'
+                        // Both with a white ring (MAP_THEME.editorStop / editorStopSelected in theme/colors.ts);
+                        // selected: primary, with a dark edge so it also stands out on the light map
+                        className={`size-[18px] rounded-full border-[3px] border-white transition-[transform,background-color] duration-200 motion-reduce:transition-none ${isSelected
+                            ? `scale-100 bg-primary ring-1 ring-black/50 ${isDraggable ? 'shadow-[0_0_8px] shadow-primary/50' : 'shadow-md'}`
+                            : 'scale-50 bg-ink-muted-fixed'
                             }`}
                     />
                 </div>
@@ -73,7 +74,7 @@ export default function StopMarker({ stop, isSelected = false, isDraggable = fal
                     anchor="bottom"
                     offset={[0, -24]}
                 >
-                    <div className={`pointer-events-none whitespace-nowrap rounded-lg px-2.5 py-1.5 font-mono text-[11px] text-white shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-colors duration-200 ${isDragging ? 'bg-black/85' : 'bg-[#2FA6FF]/90'}`}>
+                    <div className={`pointer-events-none whitespace-nowrap rounded-lg px-2.5 py-1.5 font-mono text-[11px] text-white shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-colors duration-200 ${isDragging ? 'bg-black/85' : 'bg-primary/90'}`}>
                         <div className="mb-0.5 text-[10px] font-semibold text-white/80">
                             {isDragging ? 'Dragging...' : 'New position'}
                         </div>

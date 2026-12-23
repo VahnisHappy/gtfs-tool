@@ -1,4 +1,4 @@
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-accent-edge';
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
 
 export type RouteShapeWarningProps = {
     /** The segments that couldn't be routed, e.g. "station_003 → station_004" */
@@ -16,18 +16,18 @@ export type RouteShapeWarningProps = {
 export default function RouteShapeWarning({ segments, routing, onRetry }: RouteShapeWarningProps) {
     if (segments.length === 0) return null;
     return (
-        <div role="status" className="rounded border border-plan-accent bg-panel-tint p-3 text-sm text-ink">
+        <div role="status" className="rounded border border-ink-muted bg-panel-tint p-3 text-sm text-ink">
             <ul className="space-y-0.5">
                 {segments.map(segment => <li key={segment}>couldn't route {segment}</li>)}
             </ul>
-            <p className="mt-1 text-xs text-ink-soft">
+            <p className="mt-1 text-xs text-ink">
                 {segments.length === 1 ? 'This segment is' : 'These segments are'} a straight line in shapes.txt until routed.
             </p>
             <button
                 type="button"
                 onClick={onRetry}
                 disabled={routing}
-                className={`mt-2 h-8 rounded-md border border-glass-rule px-3 text-sm font-medium text-ink-soft transition-colors hover:bg-glass-hover hover:text-ink disabled:cursor-wait disabled:text-ink-muted ${focusRing}`}
+                className={`mt-2 h-8 rounded-md border border-line px-3 text-sm font-medium text-ink transition-colors hover:bg-glass-hover hover:text-ink disabled:cursor-wait disabled:text-ink-muted ${focusRing}`}
             >
                 {routing ? 'routing...' : 'retry'}
             </button>

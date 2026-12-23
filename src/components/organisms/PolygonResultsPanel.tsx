@@ -9,6 +9,7 @@ import {
 } from '../../store/slices/appSlice';
 import { MapActions, StopActions, RouteActions } from '../../store/actions';
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { usePlanMethod } from '../../hooks/usePlanMethod';
 import { MAP_STYLES, poi_categories } from '../../data';
 import { findOptimalStationCountGridSa } from '../../services/stationPlanner';
 import { haversine } from '../../factory';
@@ -52,6 +53,8 @@ import { SCAN_CORRIDOR_METERS } from '../../services/scanArea';
 import { APP_PLAN_SETTINGS, DEFAULT_CANDIDATE_METHOD } from '../../constants/plannerMethod';
 import { routeThrough, suggestRoutes } from '../../services/routeSuggestion';
 import RouteReviewPanel from '../molecules/RouteReviewPanel';
+import { planMethod } from '../../services/planMethod';
+import StopShapeIcon from '../atoms/StopShapeIcon';
 
 /** The result of the last "plan" click, with the inputs needed to export it */
 type LastRun = {
@@ -62,8 +65,8 @@ type LastRun = {
 /** A change that drops later work, waiting for "Discard the current plan?" */
 type PendingDiscard = { change: () => void, message: string };
 
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-accent-edge';
-const fieldClass = 'min-w-0 flex-1 rounded border border-glass-rule bg-field px-2 py-1.5 text-xs text-field-ink placeholder:text-placeholder focus:border-primary focus:outline-none';
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
+const fieldClass = 'min-w-0 flex-1 rounded border border-input-border bg-field px-2 py-1.5 text-xs text-ink placeholder:text-placeholder focus:border-primary';
 
 /**
  * Sensitivity analysis (thesis experiment, dev only), logged to the console. It runs on the
@@ -157,6 +160,8 @@ export default function PolygonResultsPanel() {
     const [customStationCount, setCustomStationCount] = useState<number | null>(null);
     const [candidateMethod, setCandidateMethod] = useState<CandidateMethod>(DEFAULT_CANDIDATE_METHOD);
     const [lastRun, setLastRun] = useState<LastRun | null>(null);
+    /** The method stored with the plan shown (set with its stations): the badges match the map */
+    const shownMethod = usePlanMethod();
 
     // ── Suggested route: A and B set → OSRM suggestions → accept, or adjust with via points ──
     const [routeLoading, setRouteLoading] = useState(false);
@@ -325,6 +330,8 @@ export default function PolygonResultsPanel() {
             dispatch(setStationPlanRoutePath(result.route.path));
             dispatch(setStationCount(result.stationCount));
             console.log('[StationPlanner] diagnostics', result.plan.diagnostics, 'elbow scores', result.count?.scores);
+            // The map draws these stations in the colour and shape of the method stored with the result
+            planMethod.set({ stations: result.plan.stations, method });
             dispatch(setPlannedStations(result.plan.stations));
             setLastRun({ result, method });
             dispatch(setCoverageReport(categoryCoverage(pois, result.plan.stations, priorityCategories, UI_PULL_RADIUS)));
@@ -611,11 +618,12 @@ export default function PolygonResultsPanel() {
                                         onFocus={() => stationHighlight.set(station.index)}
                                         onBlur={() => stationHighlight.set(null)}
                                         aria-label={`zoom to station ${station.index}${label ? `, ${label.id} ${label.name}` : ''}`}
-                                        className={`flex w-full items-center gap-2 rounded border border-glass-rule p-2 text-left transition-colors hover:border-primary hover:bg-glass-hover ${focusRing}`}
+                                        className={`flex w-full items-center gap-2 rounded border border-line p-2 text-left transition-colors hover:border-primary hover:bg-glass-hover ${focusRing}`}
                                     >
-                                        <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
+                                        {/* The station's marker as on the map: its method's colour and shape */}
+                                        <StopShapeIcon kind={shownMethod === 'grid-sa' ? 'grid' : 'gravity'} size={20}>
                                             {station.index}
-                                        </span>
+                                        </StopShapeIcon>
                                         <span className="min-w-0">
                                             <span className="block truncate text-sm text-ink">
                                                 {label ? `${label.id} · ${label.name}` : `station ${station.index}`}
@@ -655,7 +663,7 @@ export default function PolygonResultsPanel() {
 
                     {/* Save the route too: checkbox and label on one row; then its ID and name */}
                     <div className="mt-3 space-y-2">
-                        <label className="flex w-fit cursor-pointer items-center gap-2 whitespace-nowrap text-sm text-ink-soft">
+                        <label className="flex w-fit cursor-pointer items-center gap-2 whitespace-nowrap text-sm text-ink">
                             <input
                                 type="checkbox"
                                 checked={saveRoute}
@@ -674,12 +682,12 @@ export default function PolygonResultsPanel() {
                                         value={routeId}
                                         onChange={e => setRouteIdInput(e.target.value)}
                                         aria-describedby={routeIdTaken ? 'planner-route-id-taken' : undefined}
-                                        className={`${fieldClass} ${routeIdTaken ? 'border-plan-accent' : ''}`}
+                                        className={`${fieldClass} ${routeIdTaken ? 'border-danger-ink!' : ''}`}
                                         placeholder={routeDefaults.id}
                                     />
                                 </div>
                                 {routeIdTaken && (
-                                    <p id="planner-route-id-taken" className="text-xs text-ink-soft">
+                                    <p id="planner-route-id-taken" className="text-xs text-ink">
                                         A route with this ID already exists — saving will replace it.
                                     </p>
                                 )}
@@ -711,7 +719,7 @@ export default function PolygonResultsPanel() {
                         <button
                             type="button"
                             onClick={handleClearPlan}
-                            className={`h-9 rounded-md border border-glass-rule px-4 text-sm font-medium text-ink-soft transition-colors hover:bg-glass-hover hover:text-ink ${focusRing}`}
+                            className={`h-9 rounded-md border border-line px-4 text-sm font-medium text-ink transition-colors hover:bg-glass-hover hover:text-ink ${focusRing}`}
                         >
                             clear
                         </button>

@@ -40,7 +40,7 @@ const SLIDE_TIMEOUT_MS = 300;
 /** What a closing panel keeps showing while it slides out */
 type PanelContent = { title: string, children: ReactNode, footer?: ReactNode, zoomTo?: RightPanelProps['zoomTo'] };
 
-const headerButton = 'flex size-8 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-panel-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge';
+const headerButton = 'flex size-8 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-panel-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
 
 /** 12 px from the top, right and bottom screen edges */
 const PANEL_HEIGHT = {
@@ -123,7 +123,7 @@ export default function RightPanel({
       {/* Same size as the left panel's header (ProjectBackButton): its padding, plus the
           button's px-1.5 py-1 around 14 px semibold text; the 32 px close button's hit
           area overhangs by 2 px top and bottom so the header keeps that height */}
-      <header className="flex shrink-0 items-center gap-1 border-b border-glass-rule px-2 pt-2 pb-1.5">
+      <header className="flex shrink-0 items-center gap-1 border-b border-line px-2 pt-2 pb-1.5">
         <Tooltip id={`${titleId}-full`} text={view.title} show={titleCut} className="mr-auto min-w-0 max-w-full">
           {/* Focusable only when cut off, so keyboard users can reach the full title */}
           <h3
@@ -133,7 +133,7 @@ export default function RightPanel({
             onMouseEnter={measureTitle}
             onFocus={measureTitle}
             aria-describedby={titleCut ? `${titleId}-full` : undefined}
-            className="min-w-0 truncate rounded-md px-1.5 py-1 text-sm font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge"
+            className="min-w-0 truncate rounded-md px-1.5 py-1 text-sm font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             {view.title}
           </h3>

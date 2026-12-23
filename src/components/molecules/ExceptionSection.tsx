@@ -36,7 +36,7 @@ export default function ExceptionSection({
                 <button
                     type="button"
                     onClick={onAddException}
-                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-glass-rule px-3 text-sm text-ink-soft transition-colors hover:bg-glass-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-accent-edge"
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line px-3 text-sm text-ink transition-colors hover:bg-glass-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus"
                 >
                     <svg aria-hidden="true" viewBox="0 0 256 256" className="size-3.5" fill="currentColor">
                         <path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z" />
@@ -60,7 +60,7 @@ export default function ExceptionSection({
                     const dateErrorId = `exception-${id}-date-error`;
                     const typeErrorId = `exception-${id}-type-error`;
                     return (
-                        <div key={id} className="flex flex-col gap-1.5 p-2 rounded-md border border-glass-rule">
+                        <div key={id} className="flex flex-col gap-1.5 p-2 rounded-md border border-line">
                             <div className="flex items-center gap-2">
                                 <div className="min-w-0 flex-1">
                                     <SelectDate
@@ -77,7 +77,7 @@ export default function ExceptionSection({
                                         type="button"
                                         onClick={() => onRemoveException(id)}
                                         aria-label="remove exception date"
-                                        className="flex size-8 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-panel-hover hover:text-danger-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-edge"
+                                        className="flex size-8 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-panel-hover hover:text-danger-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                                     >
                                         <svg aria-hidden="true" className="size-4" viewBox="0 0 20 20" fill="currentColor">
                                             <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
@@ -85,7 +85,7 @@ export default function ExceptionSection({
                                     </button>
                                 </Tooltip>
                             </div>
-                            <div role="group" aria-label="exception type" className="flex divide-x divide-glass-rule rounded border border-glass-rule overflow-hidden">
+                            <div role="group" aria-label="exception type" className="flex divide-x divide-line rounded border border-line overflow-hidden">
                                 {TYPES.map(({ value, label }) => {
                                     const selected = exception.type.value === value;
                                     return (
@@ -95,7 +95,7 @@ export default function ExceptionSection({
                                             aria-pressed={selected}
                                             aria-describedby={typeError ? typeErrorId : undefined}
                                             onClick={() => onTypeChange(id, value)}
-                                            className={`flex-1 px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-edge ${selected
+                                            className={`flex-1 px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus ${selected
                                                 ? 'bg-primary text-white'
                                                 : 'bg-panel-tint text-ink-muted hover:bg-panel-hover'
                                                 }`}
