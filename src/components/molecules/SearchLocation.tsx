@@ -1,19 +1,18 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { geoApi } from '../../services/api'
 import type { GeocodingResult } from '../../services/api'
-import { DETAIL_PANEL_FILL, MAP_CONTROL, PANEL_FRAME } from '../atoms/glass'
+import { DETAIL_PANEL_FILL, MAP_CONTROL, PANEL_FRAME } from '../../theme/styles'
 import { usePresence } from '../../hooks/usePresence'
 import { useStore } from 'react-redux'
 import type { RootState } from '../../store'
 import { isAnyDetailOpen } from '../../store/slices/appSlice'
 import { rightPanelOpen, zoomToBoundsPadding, zoomToPoint } from '../../services/mapFocus'
+import { FOCUS_RING_FLUSH } from '../../theme/styles';
 
 export type SearchLocationProps = {
   map: mapboxgl.Map | null
   placeholder?: string
 }
-
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
 
 /** Opens in 180 ms (ease-out) and closes in 150 ms (ease-in); the exit falls back to this timeout */
 const POPOVER_TIMEOUT_MS = 250
@@ -141,7 +140,7 @@ export default function SearchLocation({ map, placeholder = 'Search for a locati
         aria-expanded={open}
         aria-controls={present ? popoverId : undefined}
         // Square, the top controls' shape; while open it shows as pressed
-        className={`${MAP_CONTROL} flex w-9.5 items-center justify-center transition-colors ${focusRing} ${
+        className={`${MAP_CONTROL} flex w-9.5 items-center justify-center transition-colors ${FOCUS_RING_FLUSH} ${
           open ? 'bg-glass-hover! text-ink' : 'text-ink hover:text-ink'
         }`}
       >
@@ -182,7 +181,7 @@ export default function SearchLocation({ map, placeholder = 'Search for a locati
               type="button"
               onClick={handleClear}
               aria-label={query === '' ? 'Close search' : 'Clear search'}
-              className={`flex size-8 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-panel-hover hover:text-ink ${focusRing}`}
+              className={`flex size-8 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-panel-hover hover:text-ink ${FOCUS_RING_FLUSH}`}
             >
               <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 256 256">
                 <path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path>
@@ -200,7 +199,7 @@ export default function SearchLocation({ map, placeholder = 'Search for a locati
                       <button
                         type="button"
                         onClick={() => handleSelect(r)}
-                        className={`w-full px-3 py-2 text-left transition-colors hover:bg-panel-hover focus-visible:bg-panel-hover ${focusRing} focus-visible:ring-inset`}
+                        className={`w-full px-3 py-2 text-left transition-colors hover:bg-panel-hover focus-visible:bg-panel-hover ${FOCUS_RING_FLUSH} focus-visible:ring-inset`}
                       >
                         <div className="truncate text-sm font-medium text-ink">{r.display_name.split(',')[0]}</div>
                         <div className="mt-0.5 truncate text-xs text-ink-muted">{r.display_name}</div>

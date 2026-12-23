@@ -3,7 +3,7 @@ import type { FormEventHandler, ReactNode } from 'react';
 import Tooltip from '../atoms/Tooltip';
 import { rightPanelBottom } from '../../services/rightPanelBounds';
 import { usePresence } from '../../hooks/usePresence';
-import { DETAIL_PANEL_FILL, PANEL_FRAME } from '../atoms/glass';
+import { DETAIL_PANEL_FILL, PANEL_FRAME } from '../../theme/styles';
 
 interface RightPanelProps {
   isOpen?: boolean;

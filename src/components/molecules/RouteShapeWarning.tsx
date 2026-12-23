@@ -1,5 +1,4 @@
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
-
+import { FOCUS_RING } from '../../theme/styles';
 export type RouteShapeWarningProps = {
     /** The segments that couldn't be routed, e.g. "station_003 → station_004" */
     segments: string[];
@@ -27,7 +26,7 @@ export default function RouteShapeWarning({ segments, routing, onRetry }: RouteS
                 type="button"
                 onClick={onRetry}
                 disabled={routing}
-                className={`mt-2 h-8 rounded-md border border-line px-3 text-sm font-medium text-ink transition-colors hover:bg-glass-hover hover:text-ink disabled:cursor-wait disabled:text-ink-muted ${focusRing}`}
+                className={`mt-2 h-8 rounded-md border border-line px-3 text-sm font-medium text-ink transition-colors hover:bg-glass-hover hover:text-ink disabled:cursor-wait disabled:text-ink-muted ${FOCUS_RING}`}
             >
                 {routing ? 'routing...' : 'retry'}
             </button>

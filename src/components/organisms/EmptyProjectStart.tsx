@@ -6,10 +6,9 @@ import { useEditorNavigation } from '../../hooks/editorNavigation';
 import { useStartNewStop } from '../../hooks/useStartNewStop';
 import { PLANNER_AVAILABLE } from '../../config/studyCondition';
 import { showStartScreen } from '../../services/startScreen';
-import { DETAIL_PANEL_FILL, PANEL_FRAME } from '../atoms/glass';
+import { DETAIL_PANEL_FILL, PANEL_FRAME, FOCUS_RING } from '../../theme/styles';
 
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
-const choiceClass = `flex w-full flex-col items-start gap-0.5 rounded-lg border border-line px-4 py-3 text-left transition-colors hover:border-primary hover:bg-panel-hover ${focusRing}`;
+const choiceClass = `flex w-full flex-col items-start gap-0.5 rounded-lg border border-line px-4 py-3 text-left transition-colors hover:border-primary hover:bg-panel-hover ${FOCUS_RING}`;
 
 /**
  * The start screen of a project without stops: a card over the map offering
@@ -51,7 +50,7 @@ export default function EmptyProjectStart() {
                     type="button"
                     onClick={dismiss}
                     aria-label="Dismiss the start screen"
-                    className={`absolute right-3 top-3 rounded text-ink-muted hover:text-ink ${focusRing}`}
+                    className={`absolute right-3 top-3 rounded text-ink-muted hover:text-ink ${FOCUS_RING}`}
                 >
                     <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
                 </button>

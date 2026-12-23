@@ -9,6 +9,7 @@ import { stopHighlight } from '../../services/stopHighlight';
 import { MAX_TRANSFER_CHIPS, placeholderSide, stepIndex, transfersAt } from '../../services/stripMap';
 import FieldError from '../atoms/FieldError';
 import type { Transfer } from '../../services/stripMap';
+import { FOCUS_RING_FLUSH } from '../../theme/styles';
 
 interface RouteStopsSectionProps {
     /** The route's stops in order, by stop_id */
@@ -19,7 +20,6 @@ interface RouteStopsSectionProps {
     error?: string;
 }
 
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
 /** Row tools (drag handle, remove): shown on hover and keyboard focus, always on touch screens */
 const rowTool = 'invisible group-hover:visible group-focus-within:visible [@media(hover:none)]:visible';
 
@@ -163,7 +163,7 @@ export default function RouteStopsSection({ stopIds, color, error }: RouteStopsS
                                         onBlur={() => stopHighlight.set(null)}
                                         onDragOver={e => handleDragOver(e, idx)}
                                         onDrop={() => handleDrop(idx)}
-                                        className={`group flex h-9 items-stretch rounded-md pr-1 text-sm transition-colors hover:bg-panel-hover ${focusRing} ${
+                                        className={`group flex h-9 items-stretch rounded-md pr-1 text-sm transition-colors hover:bg-panel-hover ${FOCUS_RING_FLUSH} ${
                                             isDragging ? 'bg-primary-soft shadow-md' : ''}`}
                                     >
                                         {/* Drag handle: the row is dragged by it */}
@@ -190,7 +190,7 @@ export default function RouteStopsSection({ stopIds, color, error }: RouteStopsS
                                                 type="button"
                                                 onClick={() => handleRemoveStop(idx)}
                                                 aria-label={`remove ${stopId} from route`}
-                                                className={`flex size-7 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-glass-hover hover:text-danger-ink ${focusRing} ${rowTool}`}
+                                                className={`flex size-7 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-glass-hover hover:text-danger-ink ${FOCUS_RING_FLUSH} ${rowTool}`}
                                             >
                                                 <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" className="size-4" viewBox="0 0 20 20" fill="currentColor">
                                                     <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />

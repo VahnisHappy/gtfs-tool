@@ -1,4 +1,4 @@
-import { listRowClass } from "./listRow";
+import { listRowClass } from "../../theme/styles";
 
 export type StopCardProps = {
     stop: {

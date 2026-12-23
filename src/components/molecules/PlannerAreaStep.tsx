@@ -1,3 +1,4 @@
+import { FOCUS_RING } from '../../theme/styles';
 export type PlannerAreaStepProps = {
     /** Corners placed so far */
     pointCount: number;
@@ -9,7 +10,6 @@ export type PlannerAreaStepProps = {
     onClear: () => void;
 };
 
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
 const MIN_POINTS = 3;
 
 /** Drawing an area corner by corner: corner count, done and clear */
@@ -30,7 +30,7 @@ export default function PlannerAreaStep({ pointCount, closed, doneLabel = 'done'
                                 type="button"
                                 onClick={onDone}
                                 disabled={!canFinish}
-                                className={`flex-1 rounded-md bg-primary py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-primary/40 ${focusRing}`}
+                                className={`flex-1 rounded-md bg-primary py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-primary/40 ${FOCUS_RING}`}
                             >
                                 {doneLabel}
                             </button>
@@ -39,7 +39,7 @@ export default function PlannerAreaStep({ pointCount, closed, doneLabel = 'done'
                             type="button"
                             onClick={onClear}
                             disabled={pointCount === 0}
-                            className={`flex-1 rounded-md border border-line py-1.5 text-sm text-ink transition-colors hover:bg-glass-hover hover:text-ink disabled:cursor-not-allowed disabled:text-ink-muted disabled:hover:bg-transparent ${focusRing}`}
+                            className={`flex-1 rounded-md border border-line py-1.5 text-sm text-ink transition-colors hover:bg-glass-hover hover:text-ink disabled:cursor-not-allowed disabled:text-ink-muted disabled:hover:bg-transparent ${FOCUS_RING}`}
                         >
                             clear
                         </button>

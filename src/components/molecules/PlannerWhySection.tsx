@@ -4,6 +4,7 @@ import type { CoverageEntry } from '../../store/states';
 import type { PlanRunResult } from '../../services/stationPlanRunner';
 import { poiCategoryLabel } from '../../services/poiCategories';
 import { routeStatusLabel } from '../../services/stationPlanRunner';
+import { FOCUS_RING } from '../../theme/styles';
 
 interface Props {
     stations: PlannedStation[];
@@ -15,7 +16,6 @@ interface Props {
     onExport: () => void;
 }
 
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
 const box = 'mt-3 rounded border border-line p-3';
 const boxTitle = 'mb-2 text-xs font-semibold text-ink-muted';
 
@@ -46,7 +46,7 @@ export default function PlannerWhySection({ stations, run, coverage, radius, onE
                 aria-expanded={open}
                 aria-controls={contentId}
                 onClick={() => setOpen(o => !o)}
-                className={`flex w-full items-center gap-1.5 rounded py-1 text-left text-sm font-medium text-ink hover:text-ink ${focusRing}`}
+                className={`flex w-full items-center gap-1.5 rounded py-1 text-left text-sm font-medium text-ink hover:text-ink ${FOCUS_RING}`}
             >
                 <Caret open={open} />
                 why these stations?
@@ -152,7 +152,7 @@ export default function PlannerWhySection({ stations, run, coverage, radius, onE
                     type="button"
                     onClick={onExport}
                     disabled={!run}
-                    className={`mt-3 h-9 w-full rounded-md border border-line text-sm font-medium text-ink transition-colors hover:bg-glass-hover hover:text-ink disabled:cursor-not-allowed disabled:text-ink-muted disabled:hover:bg-transparent ${focusRing}`}
+                    className={`mt-3 h-9 w-full rounded-md border border-line text-sm font-medium text-ink transition-colors hover:bg-glass-hover hover:text-ink disabled:cursor-not-allowed disabled:text-ink-muted disabled:hover:bg-transparent ${FOCUS_RING}`}
                 >
                     export comparison JSON
                 </button>

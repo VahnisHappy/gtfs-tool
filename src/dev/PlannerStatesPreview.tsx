@@ -8,7 +8,7 @@
  */
 import { useState, type ReactNode } from 'react';
 import useDarkClass from '../hooks/useDarkClass';
-import { DETAIL_PANEL_FILL, PANEL_FRAME } from '../components/atoms/glass';
+import { DETAIL_PANEL_FILL, PANEL_FRAME } from '../theme/styles';
 import PlannerSavedNotice from '../components/molecules/PlannerSavedNotice';
 import ScanProgress from '../components/molecules/ScanProgress';
 import PlanProgressRow from '../components/molecules/PlanProgressRow';

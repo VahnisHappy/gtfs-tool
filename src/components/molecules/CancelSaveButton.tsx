@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef } from 'react';
+import { FOCUS_RING } from '../../theme/styles';
 
 interface CancelSaveButtonProps {
   onCancel: () => void;
@@ -21,8 +22,6 @@ interface CancelSaveButtonProps {
   /** Accessible name of the delete button, e.g. "delete stop station_001" */
   deleteLabel?: string;
 }
-
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
 
 export default function CancelSaveButton({
   onCancel,
@@ -80,7 +79,7 @@ export default function CancelSaveButton({
           <button
             type="button"
             onClick={onCancel}
-            className={`h-9 px-6 text-sm text-ink hover:bg-glass-hover hover:text-ink rounded-md border border-line transition-colors ${focusRing}`}
+            className={`h-9 px-6 text-sm text-ink hover:bg-glass-hover hover:text-ink rounded-md border border-line transition-colors ${FOCUS_RING}`}
           >
             cancel
           </button>
@@ -90,7 +89,7 @@ export default function CancelSaveButton({
           onClick={disabled ? () => { void blockedSave(); } : onSave}
             className={`h-9 px-6 text-sm rounded-md border transition-colors ${disabled
               ? 'cursor-not-allowed border-line bg-panel-hover text-ink-muted'
-              : 'border-primary bg-primary text-white hover:bg-primary-hover'} ${focusRing}`}
+              : 'border-primary bg-primary text-white hover:bg-primary-hover'} ${FOCUS_RING}`}
             aria-disabled={disabled || undefined}
             >
             save

@@ -5,6 +5,7 @@ import { poiCategoryColor, poiCategoryLabel } from '../../services/poiCategories
 import PlannerAreaStep from './PlannerAreaStep';
 import ScanProgress from './ScanProgress';
 import ScanFailureMessage from './ScanFailureMessage';
+import { FOCUS_RING, LINK_BUTTON } from '../../theme/styles';
 
 interface Props {
     step: AreaStep;
@@ -37,8 +38,6 @@ interface Props {
     onTogglePriority: (category: string) => void;
 }
 
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
-const linkClass = `rounded text-xs font-medium text-primary-ink underline-offset-2 hover:underline ${focusRing}`;
 
 function StarIcon({ filled }: { filled: boolean }) {
     return (
@@ -73,7 +72,7 @@ export default function PlannerAreaPoisStep({
                 <button
                     type="button"
                     onClick={onDraw}
-                    className={`h-9 w-full rounded-md bg-primary text-sm font-medium text-white transition-colors hover:bg-primary-hover ${focusRing}`}
+                    className={`h-9 w-full rounded-md bg-primary text-sm font-medium text-white transition-colors hover:bg-primary-hover ${FOCUS_RING}`}
                 >
                     draw area
                 </button>
@@ -104,9 +103,9 @@ export default function PlannerAreaPoisStep({
                         </p>
                         {counts.length > 1 && (
                             <span className="flex shrink-0 gap-1 text-xs">
-                                <button type="button" onClick={() => onSelectedChange(counts.map(c => c.category))} className={linkClass}>all</button>
+                                <button type="button" onClick={() => onSelectedChange(counts.map(c => c.category))} className={LINK_BUTTON}>all</button>
                                 <span aria-hidden="true" className="text-ink-muted">|</span>
-                                <button type="button" onClick={() => onSelectedChange([])} className={linkClass}>none</button>
+                                <button type="button" onClick={() => onSelectedChange([])} className={LINK_BUTTON}>none</button>
                             </span>
                         )}
                     </div>
@@ -128,7 +127,7 @@ export default function PlannerAreaPoisStep({
                                             type="button"
                                             aria-pressed={on}
                                             onClick={() => toggle(category)}
-                                            className={`flex items-center gap-1.5 rounded-full py-1 pl-2.5 ${on ? 'pr-1 font-medium' : 'pr-2.5 hover:bg-glass-hover'} ${focusRing}`}
+                                            className={`flex items-center gap-1.5 rounded-full py-1 pl-2.5 ${on ? 'pr-1 font-medium' : 'pr-2.5 hover:bg-glass-hover'} ${FOCUS_RING}`}
                                         >
                                             <svg aria-hidden="true" viewBox="0 0 10 10" className="size-2.5 shrink-0">
                                                 <circle cx="5" cy="5" r="4.5" fill={on ? color : 'none'} stroke={color} />
@@ -144,7 +143,7 @@ export default function PlannerAreaPoisStep({
                                                 aria-label={`priority: ${label}`}
                                                 title={starred ? 'priority (click to remove)' : 'mark as priority'}
                                                 onClick={() => onTogglePriority(category)}
-                                                className={`mr-1 flex size-5 items-center justify-center rounded-full transition-colors hover:bg-glass-hover ${starred ? 'text-primary-ink' : 'text-ink-muted'} ${focusRing}`}
+                                                className={`mr-1 flex size-5 items-center justify-center rounded-full transition-colors hover:bg-glass-hover ${starred ? 'text-primary-ink' : 'text-ink-muted'} ${FOCUS_RING}`}
                                             >
                                                 <StarIcon filled={starred} />
                                             </button>
@@ -154,7 +153,7 @@ export default function PlannerAreaPoisStep({
                             })}
                         </ul>
                     )}
-                    <button type="button" onClick={onRedraw} className={linkClass}>redraw area</button>
+                    <button type="button" onClick={onRedraw} className={LINK_BUTTON}>redraw area</button>
                 </>
             )}
         </>

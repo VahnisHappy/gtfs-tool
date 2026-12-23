@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import { tabIndexForKey } from './tabKeys';
-import { navItemClass } from '../atoms/navItemState';
+import { navItemClass } from '../../theme/styles';
 
 export type TopTab<T extends string> = {
     id: T;

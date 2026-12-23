@@ -3,7 +3,7 @@ import type { RootState } from '../../store';
 import { useEditorNavigation } from '../../hooks/editorNavigation';
 import { PLANNER_AVAILABLE } from '../../config/studyCondition';
 import Tooltip from '../atoms/Tooltip';
-import { MAP_CONTROL, MAP_CONTROL_SHAPE } from '../atoms/glass';
+import { MAP_CONTROL, MAP_CONTROL_SHAPE } from '../../theme/styles';
 
 const LABEL = 'plan stations';
 const DISABLED_HINT = 'Available on the Stops tab';

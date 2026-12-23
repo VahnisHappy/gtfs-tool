@@ -1,5 +1,4 @@
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
-
+import { FOCUS_RING } from '../../theme/styles';
 /** Where the notice sits: filling the map, in a panel's flow, where the right panel would be, or mid-screen */
 export type SectionFailedPlacement = 'fill' | 'inline' | 'right' | 'page';
 
@@ -19,7 +18,7 @@ export default function SectionFailed({ what, placement }: { what: string, place
                 <button
                     type="button"
                     onClick={() => window.location.reload()}
-                    className={`h-7 shrink-0 rounded-md bg-primary px-2.5 text-xs font-medium text-white transition-colors hover:bg-primary-hover ${focusRing}`}
+                    className={`h-7 shrink-0 rounded-md bg-primary px-2.5 text-xs font-medium text-white transition-colors hover:bg-primary-hover ${FOCUS_RING}`}
                 >
                     reload
                 </button>

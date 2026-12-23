@@ -55,6 +55,7 @@ import { routeThrough, suggestRoutes } from '../../services/routeSuggestion';
 import RouteReviewPanel from '../molecules/RouteReviewPanel';
 import { planMethod } from '../../services/planMethod';
 import StopShapeIcon from '../atoms/StopShapeIcon';
+import { FOCUS_RING } from '../../theme/styles';
 
 /** The result of the last "plan" click, with the inputs needed to export it */
 type LastRun = {
@@ -65,7 +66,6 @@ type LastRun = {
 /** A change that drops later work, waiting for "Discard the current plan?" */
 type PendingDiscard = { change: () => void, message: string };
 
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
 const fieldClass = 'min-w-0 flex-1 rounded border border-input-border bg-field px-2 py-1.5 text-xs text-ink placeholder:text-placeholder focus:border-primary';
 
 /**
@@ -584,7 +584,7 @@ export default function PolygonResultsPanel() {
                         type="button"
                         onClick={handlePlan}
                         disabled={!canCalculate}
-                        className={`mt-2 h-9 w-full rounded-md text-sm font-medium transition-colors ${focusRing} ${canCalculate
+                        className={`mt-2 h-9 w-full rounded-md text-sm font-medium transition-colors ${FOCUS_RING} ${canCalculate
                             ? 'bg-primary text-white hover:bg-primary-hover'
                             : 'cursor-not-allowed bg-panel-hover text-ink-muted'}`}
                     >
@@ -620,7 +620,7 @@ export default function PolygonResultsPanel() {
                                         onFocus={() => stationHighlight.set(station.index)}
                                         onBlur={() => stationHighlight.set(null)}
                                         aria-label={`zoom to station ${station.index}${label ? `, ${label.id} ${label.name}` : ''}`}
-                                        className={`flex w-full items-center gap-2 rounded border border-line p-2 text-left transition-colors hover:border-primary ${station.index === highlightedStation ? 'bg-primary-soft' : ''} ${focusRing}`}
+                                        className={`flex w-full items-center gap-2 rounded border border-line p-2 text-left transition-colors hover:border-primary ${station.index === highlightedStation ? 'bg-primary-soft' : ''} ${FOCUS_RING}`}
                                     >
                                         {/* The station's marker as on the map: its method's colour and shape */}
                                         <StopShapeIcon kind={shownMethod === 'grid-sa' ? 'grid' : 'gravity'} size={20}>
@@ -714,14 +714,14 @@ export default function PolygonResultsPanel() {
                             onClick={handleSaveAllStops}
                             // While a new plan runs, the shown one is about to be replaced
                             disabled={saving || planRun.running !== null}
-                            className={`h-9 flex-1 rounded-md bg-primary text-sm font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-wait disabled:bg-primary-hover ${focusRing}`}
+                            className={`h-9 flex-1 rounded-md bg-primary text-sm font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-wait disabled:bg-primary-hover ${FOCUS_RING}`}
                         >
                             {saving ? 'saving...' : saveRoute ? 'save stops & route' : 'save as stops'}
                         </button>
                         <button
                             type="button"
                             onClick={handleClearPlan}
-                            className={`h-9 rounded-md border border-line px-4 text-sm font-medium text-ink transition-colors hover:bg-glass-hover hover:text-ink ${focusRing}`}
+                            className={`h-9 rounded-md border border-line px-4 text-sm font-medium text-ink transition-colors hover:bg-glass-hover hover:text-ink ${FOCUS_RING}`}
                         >
                             clear
                         </button>

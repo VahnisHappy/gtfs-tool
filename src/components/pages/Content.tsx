@@ -12,7 +12,7 @@ import CalendarContentDetail from "../organisms/CalendarContentDetail";
 import TripContentDetail from "../organisms/TripContentDetail";
 import EditorTabs from "../organisms/EditorTabs";
 import SectionErrorBoundary from "../organisms/SectionErrorBoundary";
-import { PANEL_FILL, PANEL_FRAME } from "../atoms/glass";
+import { PANEL_FILL, PANEL_FRAME } from "../../theme/styles";
 import { EDITOR_TABPANEL_ID, EDITOR_TAB_ID_PREFIX } from "../organisms/editorTabIds";
 
 

@@ -1,0 +1,84 @@
+/**
+ * Shared Tailwind class strings: write a class group here once when two or
+ * more components use it. Colours come from the theme tokens (index.css,
+ * theme/colors.ts), so everything follows the `dark` class.
+ */
+
+/** Keyboard focus: a 2 px ring in the focus colour, 1 px clear of the element */
+export const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
+/** The same ring, touching the element (inset rows, fields, tabs) */
+export const FOCUS_RING_FLUSH = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
+/** A small text button that reads as a link ("cancel", "try again", "all") */
+export const LINK_BUTTON = `rounded text-xs font-medium text-primary-ink underline-offset-2 hover:underline ${FOCUS_RING}`;
+
+/**
+ * The frosted-glass surface shared by the floating editor panel and the map
+ * controls (style switcher, search). Colours are the theme tokens of
+ * index.css, so they follow the `dark` class.
+ *
+ * GLASS_FRAME: radius, border, shadow. GLASS_FILL: translucent background and
+ * blur. They are separate because a backdrop filter makes its element the
+ * containing block of position: fixed descendants; the editor panel therefore
+ * puts GLASS_FILL on a background layer of its own.
+ */
+export const GLASS_FRAME = 'rounded-xl border border-glass-border shadow-lg';
+export const GLASS_FILL = 'bg-glass backdrop-blur-2xl';
+
+/**
+ * The floating panels (left tab panel, right detail and planner panels): one
+ * frosted glass, tuned by the --glass-* variables of index.css. PANEL_FILL
+ * carries the glass-edge highlight along the top; on the left panel it sits on
+ * a layer of its own (see above).
+ */
+export const PANEL_FRAME = 'rounded-xl border border-surface-glass-border shadow-lg ink-panel';
+export const PANEL_FILL = 'bg-panel-glass backdrop-blur-[var(--glass-blur)] backdrop-saturate-[var(--glass-saturate)] inset-shadow-[0_1px_0_var(--color-panel-glass-highlight)]';
+/** The right-hand panels (detail panels, planner): the same glass, whiter (panel-glass-detail) */
+export const DETAIL_PANEL_FILL = 'bg-panel-glass-detail backdrop-blur-[var(--glass-blur)] backdrop-saturate-[var(--glass-saturate)] inset-shadow-[0_1px_0_var(--color-panel-glass-highlight)]';
+
+/**
+ * The top map controls (style switcher, "plan stations", search): one shape so
+ * they can't drift apart. 38 px high, the style switcher's height (4 px padding
+ * around 28 px items, 1 px border), with the glass frame's radius, border and shadow.
+ * MAP_CONTROL_SHAPE has no colours (the lime "plan stations" adds its own);
+ * MAP_CONTROL is the glass version.
+ */
+export const MAP_CONTROL_SHAPE = 'h-9.5 rounded-xl border shadow-lg';
+export const MAP_CONTROL = `${MAP_CONTROL_SHAPE} border-glass-border ${GLASS_FILL}`;
+
+/**
+ * State colours shared by the left panel's tabs and the map style control
+ * (streets / light / dark), defined once. List rows use the same hover and
+ * focus (NAV_HOVER, NAV_FOCUS); their selected tint is their own (listRow.ts).
+ *
+ *   selected  nav-selected: #c7dfff with #0055aa text and icon in both themes,
+ *             unchanged on hover
+ *   hover     nav-hover (#c7dfff at 50 %, 15 % in dark), nav-hover-ink text
+ *   focus     2 px ring in the focus colour (#0055aa, #c7dfff in dark)
+ */
+export const NAV_SELECTED = 'bg-nav-selected text-nav-selected-ink';
+export const NAV_HOVER = 'hover:bg-nav-hover hover:text-nav-hover-ink';
+export const NAV_FOCUS = FOCUS_RING_FLUSH;
+
+/** A tab or map style button: its state colours */
+export function navItemClass(selected: boolean): string {
+    // Offset by 1 px, so the ring stands clear of a selected item too
+    return `${NAV_FOCUS} focus-visible:ring-offset-1 ${selected ? NAV_SELECTED : `text-ink ${NAV_HOVER}`}`;
+}
+
+/**
+ * Row classes of the editor lists (stops, routes, calendars, trips) on the
+ * frosted-glass panel: transparent rows with thin dividers, a light hover, and
+ * the selected row in a translucent tint with an edge bar (the tint alone is
+ * too close to the glass to tell apart). Tints are translucent so the glass
+ * shows through. Colours are the theme tokens of
+ * index.css, so the rows follow the `dark` class.
+ */
+export function listRowClass(isSelected: boolean | undefined): string {
+    return `block w-full text-left px-2 py-2 text-sm cursor-pointer transition-colors border-b border-glass-divider ${NAV_FOCUS} focus-visible:ring-inset ${
+        isSelected
+            // Selected: ice with ink text in light, ice at 25 % with white text in dark (all text in the row,
+            // muted included), and an edge bar (#0055aa, #c7dfff in dark)
+            ? 'bg-primary-soft text-primary-soft-ink shadow-[inset_3px_0_0_0_var(--color-row-bar)] [--ink:var(--primary-soft-ink)] [--ink-muted:var(--primary-soft-ink)]'
+            : NAV_HOVER
+    }`;
+}

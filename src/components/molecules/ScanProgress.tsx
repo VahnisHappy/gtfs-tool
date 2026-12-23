@@ -1,6 +1,5 @@
 import { formatElapsed, useElapsed } from '../../hooks/useElapsed';
-
-const linkClass = 'rounded text-xs font-medium text-primary-ink underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
+import { LINK_BUTTON } from '../../theme/styles';
 
 /** A running POI scan: spinner, label, elapsed time and cancel */
 export default function ScanProgress({ label, startedAt, onCancel }: { label: string, startedAt: number | null, onCancel: () => void }) {
@@ -11,7 +10,7 @@ export default function ScanProgress({ label, startedAt, onCancel }: { label: st
             <span className="text-sm text-ink-muted">
                 {label}... <span className="tabular-nums">{formatElapsed(elapsed)}</span>
             </span>
-            <button type="button" onClick={onCancel} className={linkClass}>cancel</button>
+            <button type="button" onClick={onCancel} className={LINK_BUTTON}>cancel</button>
         </div>
     );
 }

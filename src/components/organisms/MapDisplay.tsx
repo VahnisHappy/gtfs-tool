@@ -10,14 +10,13 @@ import 'mapbox-gl/dist/mapbox-gl.css'
 import SearchLocation from "../molecules/SearchLocation"
 import PlanStationsButton from "../molecules/PlanStationsButton"
 import { MAP_STYLES } from "../../data"
-import { MAP_CONTROL } from "../atoms/glass"
 import { isAnyDetailOpen } from "../../store/slices/appSlice"
 import { followContainerSize } from "../../services/followContainerSize"
 import { mapCovers, revealShift } from "../../services/revealMarker"
 import { rightPanelOpen, zoomToBoundsPadding, zoomToPoint } from "../../services/mapFocus"
 import { CONTROL_ZONE_GAP, rightPanelBottom, shouldShiftBottomControls } from "../../services/rightPanelBounds"
 import { TOP_CONTROL_GAP, planButtonCompact } from "../../services/topControlsLayout"
-import { navItemClass } from '../atoms/navItemState';
+import { MAP_CONTROL, navItemClass } from '../../theme/styles';
 
 export type MapDisplayProps = {
     data?: MapData,

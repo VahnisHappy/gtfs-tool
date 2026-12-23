@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Modal from '../atoms/Modal';
-import { GLASS_FILL, GLASS_FRAME } from '../atoms/glass';
+import { GLASS_FILL, GLASS_FRAME, FOCUS_RING } from '../../theme/styles';
 
 export type ConfirmDialogProps = {
     isOpen: boolean;
@@ -17,8 +17,6 @@ export type ConfirmDialogProps = {
     onConfirm?: () => void;
     onCancel: () => void;
 };
-
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
 
 /**
  * A yes/no question in the glass style of the editor panel. Focus starts on
@@ -43,7 +41,7 @@ export default function ConfirmDialog({
                     data-autofocus
                     onClick={onCancel}
                     disabled={busy}
-                    className={`rounded-md border border-line px-4 py-2 text-sm text-ink hover:bg-glass-hover disabled:opacity-50 ${focusRing}`}
+                    className={`rounded-md border border-line px-4 py-2 text-sm text-ink hover:bg-glass-hover disabled:opacity-50 ${FOCUS_RING}`}
                 >
                     {confirmLabel ? cancelLabel : 'close'}
                 </button>
@@ -52,7 +50,7 @@ export default function ConfirmDialog({
                         type="button"
                         onClick={onConfirm}
                         disabled={busy}
-                        className={`rounded-md px-4 py-2 text-sm font-medium text-white disabled:opacity-60 ${focusRing} ${
+                        className={`rounded-md px-4 py-2 text-sm font-medium text-white disabled:opacity-60 ${FOCUS_RING} ${
                             tone === 'danger' ? 'bg-danger hover:bg-danger/90' : 'bg-primary hover:bg-primary-hover'
                         }`}
                     >

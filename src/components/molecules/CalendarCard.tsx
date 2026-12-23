@@ -1,5 +1,5 @@
 import type { Calendar } from "../../types";
-import { listRowClass } from "./listRow";
+import { listRowClass } from "../../theme/styles";
 import { days } from "../../data";
 
 export type CalendarCardProps = {

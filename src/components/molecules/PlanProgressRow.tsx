@@ -1,6 +1,7 @@
 import { formatElapsed, useElapsed } from '../../hooks/useElapsed';
 import { planProgressLabel } from '../../services/planProgress';
 import type { PlanProgress } from '../../services/planProgress';
+import { LINK_BUTTON } from '../../theme/styles';
 
 /** A running plan: its current step, the elapsed time and cancel */
 export default function PlanProgressRow({ progress, startedAt, onCancel }: {
@@ -17,7 +18,7 @@ export default function PlanProgressRow({ progress, startedAt, onCancel }: {
             <button
                 type="button"
                 onClick={onCancel}
-                className="rounded text-xs font-medium text-primary-ink underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus"
+                className={LINK_BUTTON}
             >
                 cancel
             </button>
