@@ -1,4 +1,4 @@
-import { FOCUS_RING } from '../../theme/styles';
+import { FOCUS_RING } from '../../../theme/styles';
 export type PlannerAreaStepProps = {
     /** Corners placed so far */
     pointCount: number;

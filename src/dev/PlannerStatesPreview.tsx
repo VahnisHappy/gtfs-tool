@@ -9,13 +9,13 @@
 import { useState, type ReactNode } from 'react';
 import useDarkClass from '../hooks/useDarkClass';
 import { DETAIL_PANEL_FILL, PANEL_FRAME } from '../theme/styles';
-import PlannerSavedNotice from '../components/molecules/PlannerSavedNotice';
-import ScanProgress from '../components/molecules/ScanProgress';
-import PlanProgressRow from '../components/molecules/PlanProgressRow';
-import PlannerAreaPoisStep from '../components/molecules/PlannerAreaPoisStep';
+import PlannerSavedNotice from '../components/organisms/planner/PlannerSavedNotice';
+import ScanProgress from '../components/organisms/planner/ScanProgress';
+import PlanProgressRow from '../components/organisms/planner/PlanProgressRow';
+import PlannerAreaPoisStep from '../components/organisms/planner/PlannerAreaPoisStep';
 import Notice from '../components/molecules/Notice';
-import PlannerStepper from '../components/molecules/PlannerStepper';
-import PlannerStep from '../components/molecules/PlannerStep';
+import PlannerStepper from '../components/organisms/planner/PlannerStepper';
+import PlannerStep from '../components/organisms/planner/PlannerStep';
 import { plannerStepStatuses } from '../services/plannerSteps';
 import { scanFailure } from '../services/scanArea';
 

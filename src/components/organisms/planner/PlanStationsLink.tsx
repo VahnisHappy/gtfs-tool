@@ -1,5 +1,5 @@
-import { useEditorNavigation } from '../../hooks/editorNavigation';
-import { PLANNER_AVAILABLE } from '../../config/studyCondition';
+import { useEditorNavigation } from '../../../hooks/editorNavigation';
+import { PLANNER_AVAILABLE } from '../../../config/studyCondition';
 
 export type PlanStationsLinkProps = {
     /** "or " before the label (the empty stop list offers it as the alternative to "new stop") */

@@ -1,9 +1,9 @@
 import { useSelector } from 'react-redux';
-import type { RootState } from '../../store';
-import { routeBufferMeters } from '../../services/routeArea';
-import { UI_PULL_RADIUS } from '../../services/stationPlanRunner';
-import { usePlanMethod } from '../../hooks/usePlanMethod';
-import StopShapeIcon from '../atoms/StopShapeIcon';
+import type { RootState } from '../../../store';
+import { routeBufferMeters } from '../../../services/routeArea';
+import { UI_PULL_RADIUS } from '../../../services/stationPlanRunner';
+import { usePlanMethod } from '../../../hooks/usePlanMethod';
+import StopShapeIcon from '../../atoms/StopShapeIcon';
 
 /**
  * Map legend shown while the planner follows a GTFS route: the same colours

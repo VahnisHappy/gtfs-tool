@@ -8,7 +8,7 @@ import MapActions from "../../store/slices/mapSlice"
 import { useEffect, useRef, useState } from "react"
 import 'mapbox-gl/dist/mapbox-gl.css'
 import SearchLocation from "../molecules/SearchLocation"
-import PlanStationsButton from "../molecules/PlanStationsButton"
+import PlanStationsButton from "./planner/PlanStationsButton"
 import { MAP_STYLES } from "../../data"
 import { isAnyDetailOpen } from "../../store/slices/appSlice"
 import { followContainerSize } from "../../services/followContainerSize"

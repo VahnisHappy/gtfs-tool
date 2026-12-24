@@ -11,12 +11,12 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import MapDisplay from "./organisms/MapDisplay";
 import StopDisplay from "./molecules/StopDisplay";
 import PathDisplay from "./organisms/PathDisplay";
-import AreaDisplay from "./organisms/AreaDisplay";
-import PolygonResultsPanel from "./organisms/PolygonResultsPanel";
-import StationPlanDisplay from "./organisms/StationPlanDisplay";
+import AreaDisplay from "./organisms/planner/AreaDisplay";
+import PolygonResultsPanel from "./organisms/planner/PolygonResultsPanel";
+import StationPlanDisplay from "./organisms/planner/StationPlanDisplay";
 import MapLabelsDisplay from "./organisms/MapLabelsDisplay";
 import SectionErrorBoundary from "./organisms/SectionErrorBoundary";
-import RouteLegend from "./molecules/RouteLegend";
+import RouteLegend from "./organisms/planner/RouteLegend";
 import { useEditedRouteShape } from "../hooks/useEditedRouteShape";
 import type { MapMouseEvent } from "react-map-gl/mapbox";
 

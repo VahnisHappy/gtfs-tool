@@ -1,4 +1,4 @@
-import type { RouteOption, RouteReview } from '../../types';
+import type { RouteOption, RouteReview } from '../../../types';
 
 interface Props {
     review: RouteReview;

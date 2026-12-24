@@ -1,6 +1,6 @@
-import type { CandidateMethod } from '../../types';
-import { CANDIDATE_METHODS, methodLabel } from '../../constants/methods';
-import { METHOD_HELP } from '../../constants/plannerMethod';
+import type { CandidateMethod } from '../../../types';
+import { CANDIDATE_METHODS, methodLabel } from '../../../constants/methods';
+import { METHOD_HELP } from '../../../constants/plannerMethod';
 
 interface Props {
     customStationCount: number | null;

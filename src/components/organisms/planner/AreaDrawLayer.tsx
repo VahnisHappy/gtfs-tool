@@ -1,8 +1,8 @@
 import { Source, Layer } from 'react-map-gl/mapbox';
 import { useMemo } from 'react';
-import type { Point } from '../../types';
-import { useMapTheme } from '../../hooks/useMapTheme';
-import { PALETTE } from '../../theme/colors';
+import type { Point } from '../../../types';
+import { useMapTheme } from '../../../hooks/useMapTheme';
+import { PALETTE } from '../../../theme/colors';
 
 export type AreaDrawLayerProps = {
     /** Prefix of the map source and layer ids (unique per area) */

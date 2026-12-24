@@ -1,11 +1,11 @@
-import type { AreaStep } from '../../store/states';
-import type { ScanStatus } from '../../hooks/usePoiScan';
-import type { ScanFailure } from '../../services/scanArea';
-import { poiCategoryColor, poiCategoryLabel } from '../../services/poiCategories';
+import type { AreaStep } from '../../../store/states';
+import type { ScanStatus } from '../../../hooks/usePoiScan';
+import type { ScanFailure } from '../../../services/scanArea';
+import { poiCategoryColor, poiCategoryLabel } from '../../../services/poiCategories';
 import PlannerAreaStep from './PlannerAreaStep';
 import ScanProgress from './ScanProgress';
-import Notice from './Notice';
-import { FOCUS_RING, LINK_BUTTON } from '../../theme/styles';
+import Notice from '../../molecules/Notice';
+import { FOCUS_RING, LINK_BUTTON } from '../../../theme/styles';
 
 interface Props {
     step: AreaStep;

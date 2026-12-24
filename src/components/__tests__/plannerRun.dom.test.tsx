@@ -15,7 +15,7 @@ import {
     acceptRoute, closePlanner, editRoute, finishArea, addAreaVertex, openPlanner, setAreaCategories, setAreaPOIs, setPlannedStations,
     setPriorityCategoryIds, setRouteOptions, setStationPlanPointA, setStationPlanPointB, startArea,
 } from '../../store/slices/appSlice';
-import PolygonResultsPanel from '../organisms/PolygonResultsPanel';
+import PolygonResultsPanel from '../organisms/planner/PolygonResultsPanel';
 import type { POI } from '../../types';
 
 vi.mock('../../services/routeSuggestion', () => ({

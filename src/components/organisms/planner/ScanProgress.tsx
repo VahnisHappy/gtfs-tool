@@ -1,5 +1,5 @@
-import { formatElapsed, useElapsed } from '../../hooks/useElapsed';
-import { LINK_BUTTON } from '../../theme/styles';
+import { formatElapsed, useElapsed } from '../../../hooks/useElapsed';
+import { LINK_BUTTON } from '../../../theme/styles';
 
 /** A running POI scan: spinner, label, elapsed time and cancel */
 export default function ScanProgress({ label, startedAt, onCancel }: { label: string, startedAt: number | null, onCancel: () => void }) {

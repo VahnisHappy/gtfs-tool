@@ -1,61 +1,61 @@
 import { useSelector, useDispatch } from 'react-redux';
-import RightPanel from './RightPanel';
-import type { RootState } from '../../store';
+import RightPanel from '../RightPanel';
+import type { RootState } from '../../../store';
 import {
     startArea, finishArea, clearAreaDrawing, planSaved, setAreaPOIs, setAreaCategories, discardPlan, closePlanner,
     setStationCount, setPlannedStations, clearStationPlan, setMode, setStationPlanRoutePath, setCoverageReport,
     setPriorityCategoryIds, setRouteOptions, selectRouteOption, startAdjustRoute, setAdjustedRoutePath, resetAdjustRoute,
     acceptRoute, editRoute,
-} from '../../store/slices/appSlice';
-import { MapActions, StopActions, RouteActions } from '../../store/actions';
+} from '../../../store/slices/appSlice';
+import { MapActions, StopActions, RouteActions } from '../../../store/actions';
 import { useState, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
-import { usePlanMethod } from '../../hooks/usePlanMethod';
-import { MAP_STYLES, poi_categories } from '../../data';
-import { findOptimalStationCountGridSa } from '../../services/stationPlanner';
-import { haversine } from '../../factory';
-import type { CandidateMethod, PlannedStation, PlanRoute, RouteOption } from '../../types';
-import { poisInCategories, scanPOIs } from '../../services/scanArea';
-import type { ScanSource } from '../../services/scanArea';
-import { corridorLeavesArea, corridorPOIs } from '../../services/corridorCoverage';
-import type { ScannedArea } from '../../services/corridorCoverage';
-import { usePoiScan } from '../../hooks/usePoiScan';
-import { useCorridorPath } from '../../hooks/useCorridorPath';
-import { usePlanRun } from '../../hooks/usePlanRun';
-import type { PlanRequest } from '../../hooks/usePlanRun';
-import { plannerStepStatuses } from '../../services/plannerSteps';
+import { usePlanMethod } from '../../../hooks/usePlanMethod';
+import { MAP_STYLES, poi_categories } from '../../../data';
+import { findOptimalStationCountGridSa } from '../../../services/stationPlanner';
+import { haversine } from '../../../factory';
+import type { CandidateMethod, PlannedStation, PlanRoute, RouteOption } from '../../../types';
+import { poisInCategories, scanPOIs } from '../../../services/scanArea';
+import type { ScanSource } from '../../../services/scanArea';
+import { corridorLeavesArea, corridorPOIs } from '../../../services/corridorCoverage';
+import type { ScannedArea } from '../../../services/corridorCoverage';
+import { usePoiScan } from '../../../hooks/usePoiScan';
+import { useCorridorPath } from '../../../hooks/useCorridorPath';
+import { usePlanRun } from '../../../hooks/usePlanRun';
+import type { PlanRequest } from '../../../hooks/usePlanRun';
+import { plannerStepStatuses } from '../../../services/plannerSteps';
 import {
     UI_PULL_RADIUS,
     buildComparisonExport,
     comparisonExportFileName,
     importedPlanRoute,
-} from '../../services/stationPlanRunner';
-import type { PlanRunResult } from '../../services/stationPlanRunner';
-import { errorReason, stopsApi, routesApi } from '../../services/api';
-import { PLAN_ROUTE_COLOR, planHasRoute, planRouteDefaults, planStopLabels, savePlan } from '../../services/planSave';
-import type { PlanStopLabel } from '../../services/planSave';
-import Notice from '../molecules/Notice';
-import ConfirmDialog from '../molecules/ConfirmDialog';
-import { idInUse } from '../../services/uniqueIds';
-import type { Route } from '../../types';
-import PlannerStepper from '../molecules/PlannerStepper';
-import PlannerStep from '../molecules/PlannerStep';
-import PlannerSavedNotice from '../molecules/PlannerSavedNotice';
-import { stationHighlight } from '../../services/stopHighlight';
-import { plannedStationNames } from '../../services/mapLabels';
-import type { SavedNotice } from '../../services/plannerSavedNotice';
-import PlannerRouteStep from '../molecules/PlannerRouteStep';
-import PlannerAreaPoisStep from '../molecules/PlannerAreaPoisStep';
-import PlannerSettingsStep from '../molecules/PlannerSettingsStep';
-import PlanProgressRow from '../molecules/PlanProgressRow';
-import PlannerWhySection from '../molecules/PlannerWhySection';
-import { areaCategoryCounts, categoryCoverage } from '../../services/areaDisplay';
-import { SCAN_CORRIDOR_METERS } from '../../services/scanArea';
-import { APP_PLAN_SETTINGS, DEFAULT_CANDIDATE_METHOD } from '../../constants/plannerMethod';
-import { routeThrough, suggestRoutes } from '../../services/routeSuggestion';
-import RouteReviewPanel from '../molecules/RouteReviewPanel';
-import { planMethod } from '../../services/planMethod';
-import StopShapeIcon from '../atoms/StopShapeIcon';
-import { FOCUS_RING } from '../../theme/styles';
+} from '../../../services/stationPlanRunner';
+import type { PlanRunResult } from '../../../services/stationPlanRunner';
+import { errorReason, stopsApi, routesApi } from '../../../services/api';
+import { PLAN_ROUTE_COLOR, planHasRoute, planRouteDefaults, planStopLabels, savePlan } from '../../../services/planSave';
+import type { PlanStopLabel } from '../../../services/planSave';
+import Notice from '../../molecules/Notice';
+import ConfirmDialog from '../../molecules/ConfirmDialog';
+import { idInUse } from '../../../services/uniqueIds';
+import type { Route } from '../../../types';
+import PlannerStepper from './PlannerStepper';
+import PlannerStep from './PlannerStep';
+import PlannerSavedNotice from './PlannerSavedNotice';
+import { stationHighlight } from '../../../services/stopHighlight';
+import { plannedStationNames } from '../../../services/mapLabels';
+import type { SavedNotice } from '../../../services/plannerSavedNotice';
+import PlannerRouteStep from './PlannerRouteStep';
+import PlannerAreaPoisStep from './PlannerAreaPoisStep';
+import PlannerSettingsStep from './PlannerSettingsStep';
+import PlanProgressRow from './PlanProgressRow';
+import PlannerWhySection from './PlannerWhySection';
+import { areaCategoryCounts, categoryCoverage } from '../../../services/areaDisplay';
+import { SCAN_CORRIDOR_METERS } from '../../../services/scanArea';
+import { APP_PLAN_SETTINGS, DEFAULT_CANDIDATE_METHOD } from '../../../constants/plannerMethod';
+import { routeThrough, suggestRoutes } from '../../../services/routeSuggestion';
+import RouteReviewPanel from './RouteReviewPanel';
+import { planMethod } from '../../../services/planMethod';
+import StopShapeIcon from '../../atoms/StopShapeIcon';
+import { FOCUS_RING } from '../../../theme/styles';
 
 /** The result of the last "plan" click, with the inputs needed to export it */
 type LastRun = {

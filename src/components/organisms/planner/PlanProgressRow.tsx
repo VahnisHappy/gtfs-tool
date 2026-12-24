@@ -1,7 +1,7 @@
-import { formatElapsed, useElapsed } from '../../hooks/useElapsed';
-import { planProgressLabel } from '../../services/planProgress';
-import type { PlanProgress } from '../../services/planProgress';
-import { LINK_BUTTON } from '../../theme/styles';
+import { formatElapsed, useElapsed } from '../../../hooks/useElapsed';
+import { planProgressLabel } from '../../../services/planProgress';
+import type { PlanProgress } from '../../../services/planProgress';
+import { LINK_BUTTON } from '../../../theme/styles';
 
 /** A running plan: its current step, the elapsed time and cancel */
 export default function PlanProgressRow({ progress, startedAt, onCancel }: {

@@ -8,7 +8,7 @@ import ListRow from "../molecules/ListRow";
 import ListCount from "../molecules/ListCount";
 import LoadFailed from "../molecules/LoadFailed";
 import ScrollArea from "../molecules/ScrollArea";
-import PlanStationsLink from "../molecules/PlanStationsLink";
+import PlanStationsLink from "../organisms/planner/PlanStationsLink";
 import { indexesSortedById } from "../../services/naturalSort";
 import { useStartNewStop } from "../../hooks/useStartNewStop";
 import { useUnsavedChanges } from "../../hooks/unsavedChanges";

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import type { Point } from '../../types';
-import PointPicker from '../atoms/PointPicker';
+import type { Point } from '../../../types';
+import PointPicker from './PointPicker';
 
 interface Props {
     pointA: Point | null;
