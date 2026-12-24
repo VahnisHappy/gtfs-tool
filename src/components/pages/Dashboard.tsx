@@ -7,7 +7,7 @@ import ProjectCard from "../molecules/ProjectCard";
 import { AgencyActions } from "../../store/actions";
 import { agencyApi } from "../../services/api";
 import { projectDeleteFailure } from "../../services/projectDeleteFailure";
-import ErrorMessage from "../molecules/ErrorMessage";
+import Notice from "../molecules/Notice";
 import type { Agency } from "../../types";
 
 export default function Dashboard() {
@@ -52,10 +52,9 @@ export default function Dashboard() {
                 <ButtonAction label="new project" onClick={() => setIsCreateOpen(true)} />
             </div>
 
-            <ErrorMessage
-                message={deleteFailure && `Couldn't delete ${undeleted ? `"${undeleted.name.value}"` : 'the project'}: ${deleteFailure.reason}. The project is still here.`}
-                className="mb-6"
-            />
+            <Notice className="mb-6">
+                {deleteFailure && `Couldn't delete ${undeleted ? `"${undeleted.name.value}"` : 'the project'}: ${deleteFailure.reason}. The project is still here.`}
+            </Notice>
 
             {agencies.length > 0 ? (
                 <div>

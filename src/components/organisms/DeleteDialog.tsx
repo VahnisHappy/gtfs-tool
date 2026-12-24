@@ -1,5 +1,5 @@
 import ConfirmDialog from '../molecules/ConfirmDialog';
-import ErrorMessage from '../molecules/ErrorMessage';
+import Notice from '../molecules/Notice';
 import type { DeleteFlowState } from '../../hooks/useDeleteFlow';
 
 export type DeleteDialogProps = {
@@ -62,7 +62,7 @@ export default function DeleteDialog({ itemLabel, state, onConfirm, onCancel }: 
                     )}
                 </>
             )}
-            <ErrorMessage message={state.error} />
+            <Notice>{state.error}</Notice>
         </ConfirmDialog>
     );
 }

@@ -12,8 +12,8 @@ import { DETAIL_PANEL_FILL, PANEL_FRAME } from '../theme/styles';
 import PlannerSavedNotice from '../components/molecules/PlannerSavedNotice';
 import ScanProgress from '../components/molecules/ScanProgress';
 import PlanProgressRow from '../components/molecules/PlanProgressRow';
-import ScanFailureMessage from '../components/molecules/ScanFailureMessage';
-import ErrorMessage from '../components/molecules/ErrorMessage';
+import PlannerAreaPoisStep from '../components/molecules/PlannerAreaPoisStep';
+import Notice from '../components/molecules/Notice';
 import PlannerStepper from '../components/molecules/PlannerStepper';
 import PlannerStep from '../components/molecules/PlannerStep';
 import { plannerStepStatuses } from '../services/plannerSteps';
@@ -106,12 +106,17 @@ export default function PlannerStatesPreview() {
             <Group title="errors">
                 <State label="scan error (timed out)">
                     <PlannerStep id="preview-scan-error" title="area & POIs">
-                        <ScanFailureMessage status="error" failure={scanFailure(null, 'timeout')} onRetry={noop} onRedraw={noop} />
+                        <PlannerAreaPoisStep
+                            step="drawn" pointCount={4} loaded={false} status="error" failure={scanFailure(null, 'timeout')} startedAt={null}
+                            counts={[]} selected={[]} priority={[]} dark={false}
+                            onDraw={noop} onScan={noop} onClearCorners={noop} onRedraw={noop} onCancel={noop} onRetry={noop}
+                            onSelectedChange={noop} onTogglePriority={noop}
+                        />
                     </PlannerStep>
                 </State>
                 <State label="planning error">
                     <PlannerStep id="preview-plan-error" title="settings">
-                        <ErrorMessage message="OSRM returned HTTP 429: Too Many Requests" className="mt-2" />
+                        <Notice className="mt-2">OSRM returned HTTP 429: Too Many Requests</Notice>
                     </PlannerStep>
                 </State>
             </Group>

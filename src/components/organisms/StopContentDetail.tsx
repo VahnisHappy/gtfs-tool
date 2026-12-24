@@ -13,7 +13,7 @@ import { errorReason, routesApi, stopsApi } from '../../services/api';
 import { reshapeRoutesForMovedStop } from '../../services/routeShape';
 import RouteShapeWarning from '../molecules/RouteShapeWarning';
 import { ID_RULES, duplicateIdMessage, idInUse } from '../../services/uniqueIds';
-import ErrorMessage from '../molecules/ErrorMessage';
+import Notice from '../molecules/Notice';
 import { roundCoord } from '../../factory';
 import { FormProvider, useForm } from 'react-hook-form';
 import FormInput from '../molecules/FormInput';
@@ -346,7 +346,7 @@ export default function StopContentDetail() {
         closeLabel="Close stop panel"
         onSubmit={handleSubmit(onSubmit)}
         footer={<>
-          <ErrorMessage message={saveError} className="mx-4" />
+          <Notice className="mx-4">{saveError}</Notice>
           {unrouted.length > 0 && (
             <div className="mx-4">
               <RouteShapeWarning

@@ -15,7 +15,7 @@ import { CalendarActions } from "../../store/actions";
 import FormInput from "../molecules/FormInput";
 import ExceptionSection from "../molecules/ExceptionSection";
 import { calendarsApi, calendarDatesApi, errorReason } from "../../services/api";
-import ErrorMessage from "../molecules/ErrorMessage";
+import Notice from "../molecules/Notice";
 import { ID_FALLBACK_PREFIX, ID_LOCKED_HINT, ID_RULES, duplicateIdMessage, idInUse, suggestId } from "../../services/uniqueIds";
 import RightPanel from './RightPanel';
 import DeleteDialog from "./DeleteDialog";
@@ -312,7 +312,7 @@ export default function CalendarContentDetail() {
                 closeLabel="Close calendar panel"
                 onSubmit={attemptSave}
                 footer={<>
-                        <ErrorMessage message={saveError} className="mx-4" />
+                        <Notice className="mx-4">{saveError}</Notice>
 
                         <CancelSaveButton
                             onCancel={requestClose}

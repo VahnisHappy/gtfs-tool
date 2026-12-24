@@ -4,7 +4,7 @@ import type { ScanFailure } from '../../services/scanArea';
 import { poiCategoryColor, poiCategoryLabel } from '../../services/poiCategories';
 import PlannerAreaStep from './PlannerAreaStep';
 import ScanProgress from './ScanProgress';
-import ScanFailureMessage from './ScanFailureMessage';
+import Notice from './Notice';
 import { FOCUS_RING, LINK_BUTTON } from '../../theme/styles';
 
 interface Props {
@@ -89,9 +89,19 @@ export default function PlannerAreaPoisStep({
         <>
             {status === 'loading' && <ScanProgress label="scanning places" startedAt={startedAt} onCancel={onCancel} />}
 
-            {(status === 'error' || status === 'cancelled') && failure && (
-                <ScanFailureMessage status={status} failure={failure} onRetry={onRetry} onRedraw={onRedraw} />
-            )}
+            {/* A failed scan is an error notice; a cancelled one plain muted text. "try again" is not offered for a truncated result */}
+            {(status === 'error' || status === 'cancelled') && failure && (() => {
+                const reason = failure.kind === 'truncated' ? 'too many places to load completely; draw a smaller area' : failure.message;
+                const links = (
+                    <span className="ml-2 inline-flex gap-2">
+                        {failure.kind !== 'truncated' && <button type="button" onClick={onRetry} className={LINK_BUTTON}>try again</button>}
+                        <button type="button" onClick={onRedraw} className={LINK_BUTTON}>redraw area</button>
+                    </span>
+                );
+                return status === 'error'
+                    ? <Notice>{reason}{links}</Notice>
+                    : <div role="status" className="text-sm text-ink-muted">{reason}{links}</div>;
+            })()}
 
             {loaded && (
                 <>

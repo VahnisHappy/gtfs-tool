@@ -33,7 +33,7 @@ import type { PlanRunResult } from '../../services/stationPlanRunner';
 import { errorReason, stopsApi, routesApi } from '../../services/api';
 import { PLAN_ROUTE_COLOR, planHasRoute, planRouteDefaults, planStopLabels, savePlan } from '../../services/planSave';
 import type { PlanStopLabel } from '../../services/planSave';
-import ErrorMessage from '../molecules/ErrorMessage';
+import Notice from '../molecules/Notice';
 import ConfirmDialog from '../molecules/ConfirmDialog';
 import { idInUse } from '../../services/uniqueIds';
 import type { Route } from '../../types';
@@ -599,7 +599,7 @@ export default function PolygonResultsPanel() {
                             onCancel={handleCancelPlan}
                         />
                     )}
-                    <ErrorMessage message={planRun.error} className="mt-2" />
+                    <Notice className="mt-2">{planRun.error}</Notice>
                 </PlannerStep>
             )}
 
@@ -726,7 +726,7 @@ export default function PolygonResultsPanel() {
                             clear
                         </button>
                     </div>
-                    <ErrorMessage message={saveError} className="mt-2" />
+                    <Notice className="mt-2">{saveError}</Notice>
                 </PlannerStep>
             )}
 

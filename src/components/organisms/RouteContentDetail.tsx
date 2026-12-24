@@ -7,7 +7,7 @@ import { RouteActions } from "../../store/actions";
 import { selectEditedRoute } from "../../store/slices/routeSlice";
 import { detailTitle } from "../../services/panelTitle";
 import { routesApi, errorReason } from "../../services/api";
-import ErrorMessage from "../molecules/ErrorMessage";
+import Notice from "../molecules/Notice";
 import { ID_FALLBACK_PREFIX, ID_LOCKED_HINT, ID_RULES, duplicateIdMessage, idInUse, suggestId } from "../../services/uniqueIds";
 import { routeTypeOptions } from "../../data";
 import RouteOptional from "../molecules/RouteOptional";
@@ -242,7 +242,7 @@ export default function RouteContentDetail() {
                 closeLabel="Close route panel"
                 onSubmit={handleSubmit(onSubmit)}
                 footer={<>
-                        <ErrorMessage message={saveError} className="mx-4" />
+                        <Notice className="mx-4">{saveError}</Notice>
                         {editingRoute && (
                             <CancelSaveButton
                                 onCancel={requestClose}

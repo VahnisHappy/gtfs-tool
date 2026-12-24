@@ -15,7 +15,7 @@ import FormInput from "../molecules/FormInput";
 import { routeStopSequence, tripStopSequence, tripStopTimesPayload } from "../../services/tripStopTimes";
 import type { TripStopSequenceItem } from "../../services/tripStopTimes";
 import { ID_FALLBACK_PREFIX, ID_LOCKED_HINT, ID_RULES, suggestId } from "../../services/uniqueIds";
-import ErrorMessage from "../molecules/ErrorMessage";
+import Notice from "../molecules/Notice";
 import RightPanel from './RightPanel';
 import DeleteDialog from "./DeleteDialog";
 import { useDeleteFlow } from "../../hooks/useDeleteFlow";
@@ -265,7 +265,7 @@ export default function TripContentDetail() {
                 closeLabel="Close trip panel"
                 onSubmit={attemptSave}
                 footer={<>
-                    <ErrorMessage message={saveError} className="mx-4" />
+                    <Notice className="mx-4">{saveError}</Notice>
                     <CancelSaveButton
                         onCancel={requestClose}
                         onSave={attemptSave}
