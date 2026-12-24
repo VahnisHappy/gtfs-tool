@@ -4,7 +4,7 @@ import type { RootState } from "../../store";
 import { openStopDetail } from "../../store/slices/appSlice";
 import { StopActions } from "../../store/actions";
 import ButtonAction from "../atoms/ButtonAction";
-import StopCard from "../molecules/StopCard";
+import ListRow from "../molecules/ListRow";
 import ListCount from "../molecules/ListCount";
 import LoadFailed from "../molecules/LoadFailed";
 import ScrollArea from "../molecules/ScrollArea";
@@ -74,12 +74,12 @@ export default function StopContent() {
                         </div>
                     ) : (
                         <ul className="space-y-0">
-                            {/* Sorted by ID for display; each card keeps its position in the stop list */}
+                            {/* Sorted by ID for display; each row keeps its position in the stop list */}
                             {displayOrder.map(index => (
-                                <StopCard
+                                <ListRow
                                     key={stops[index].id.value || `new-${index}`}
-                                    stop={stops[index]}
-                                    index={index}
+                                    id={stops[index].id.value}
+                                    name={stops[index].name.value}
                                     isSelected={selectedStopIndex === index}
                                     onSelect={() => handleOpenStop(index)}
                                 />

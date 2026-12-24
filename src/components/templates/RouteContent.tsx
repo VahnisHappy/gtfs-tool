@@ -4,7 +4,7 @@ import { openRouteDetail } from "../../store/slices/appSlice"
 import { RouteActions, AppActions } from "../../store/actions"
 import ButtonAction from "../atoms/ButtonAction"
 import { useMemo, useRef } from "react"
-import RouteCard from "../molecules/RouteCard"
+import ListRow from "../molecules/ListRow"
 import ListCount from "../molecules/ListCount"
 import LoadFailed from "../molecules/LoadFailed"
 import ScrollArea from "../molecules/ScrollArea"
@@ -70,12 +70,12 @@ export default function RouteContent() {
                         <p className="text-ink-muted text-sm px-4 py-4 text-center">no route created yet. click "new route" and select at least 2 stops to add one.</p>
                     ) : (
                         <ul className="space-y-0">
-                            {/* Sorted by ID for display; each card keeps its position in the route list */}
+                            {/* Sorted by ID for display; each row keeps its position in the route list */}
                             {displayOrder.map(index => (
-                                <RouteCard
+                                <ListRow
                                     key={index}
-                                    route={routes[index]}
-                                    index={index}
+                                    id={routes[index].id.value}
+                                    name={routes[index].name.value}
                                     isSelected={selectedRouteIndex === index}
                                     onSelect={() => handleOpenRoute(index)}
                                 />
