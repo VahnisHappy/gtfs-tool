@@ -13,7 +13,7 @@ export type NoticeProps = {
 export default function Notice({ children, actions, className = '' }: NoticeProps) {
     if (children === null || children === undefined || children === false || children === '') return null;
     return (
-        <div role="alert" className={`border border-danger-ink/40 bg-danger/10 rounded p-3 text-sm text-danger-ink ${className}`}>
+        <div role="alert" className={`rounded bg-danger/10 p-3 text-sm text-ink ${className}`}>
             <p><StatusIcon kind="error" />{children}</p>
             {actions && <div>{actions}</div>}
         </div>
