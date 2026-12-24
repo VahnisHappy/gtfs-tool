@@ -16,8 +16,8 @@ import PlannerAreaPoisStep from '../components/organisms/planner/PlannerAreaPois
 import Notice from '../components/molecules/Notice';
 import PlannerStepper from '../components/organisms/planner/PlannerStepper';
 import PlannerStep from '../components/organisms/planner/PlannerStep';
-import { plannerStepStatuses } from '../services/plannerSteps';
-import { scanFailure } from '../services/scanArea';
+import { plannerStepStatuses } from '../services/planner/plannerSteps';
+import { scanFailure } from '../services/planner/scanArea';
 
 const noop = () => {};
 

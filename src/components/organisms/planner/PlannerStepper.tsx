@@ -1,5 +1,5 @@
-import { PLANNER_STEPS } from '../../../services/plannerSteps';
-import type { PlannerStepId, PlannerStepStatus } from '../../../services/plannerSteps';
+import { PLANNER_STEPS } from '../../../services/planner/plannerSteps';
+import type { PlannerStepId, PlannerStepStatus } from '../../../services/planner/plannerSteps';
 
 const STATUS_TEXT: Record<PlannerStepStatus, string> = { done: 'done', current: 'current step', next: 'not started' };
 

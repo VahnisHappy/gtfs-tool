@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { configureStore } from '@reduxjs/toolkit';
-import appSlice, { clearStationPlan, closePlanner, discardPlan, openPlanner, setPlannedStations, setRouteOptions } from '../../store/slices/appSlice';
+import appSlice, { clearStationPlan, closePlanner, discardPlan, openPlanner, setPlannedStations, setRouteOptions } from '../../../store/slices/appSlice';
 import { methodOfStations, planMethod } from '../planMethod';
-import type { PlannedStation } from '../../types';
+import type { PlannedStation } from '../../../types';
 
 const stations = (n: number): PlannedStation[] =>
     Array.from({ length: n }, (_, i) => ({ position: { lat: 13.7 + i / 1000, lng: 100.5 }, index: i + 1, nearbyPOIs: [] }));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { areaCategoryCounts, areaDotsVisible, categoryCoverage, corridorPathOf } from '../areaDisplay';
-import type { POI } from '../../types';
+import type { POI } from '../../../types';
 
 const path1 = [{ lat: 1, lng: 1 }, { lat: 2, lng: 2 }];
 const path2 = [{ lat: 3, lng: 3 }, { lat: 4, lng: 4 }];

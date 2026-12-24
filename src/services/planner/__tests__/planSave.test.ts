@@ -9,12 +9,12 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { CreateRoutePayload, CreateStopPayload } from '../api';
+import type { CreateRoutePayload, CreateStopPayload } from '../../api';
 import { planHasRoute, savePlan, splitRouteAtStations, stationRoutePath } from '../planSave';
 import type { PlanSaveApi } from '../planSave';
-import { backendRouteToRoute } from '../routeMapper';
-import { routeStopSequence, tripStopTimesPayload } from '../tripStopTimes';
-import type { PlannedStation, Point, Stop } from '../../types';
+import { backendRouteToRoute } from '../../routeMapper';
+import { routeStopSequence, tripStopTimesPayload } from '../../tripStopTimes';
+import type { PlannedStation, Point, Stop } from '../../../types';
 
 // A straight path east, ~100 m between points
 const path: Point[] = Array.from({ length: 10 }, (_, i) => ({ lat: 60.17, lng: 24.93 + i * 0.0018 }));

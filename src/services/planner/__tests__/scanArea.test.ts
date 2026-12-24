@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { Point, POI } from '../../types';
-import { filterPOIsNearPath, routeBufferGeoJSON, routeQueryRing } from '../routeArea';
+import type { Point, POI } from '../../../types';
+import { filterPOIsNearPath, routeBufferGeoJSON, routeQueryRing } from '../../routeArea';
 import { SCAN_CORRIDOR_METERS, corridorGeoJSON, poisInCategories, scanPOIs } from '../scanArea';
 
 /** A known route: an L through Bangkok, ~2.5 km */
@@ -14,7 +14,7 @@ const poi = (id: string, lat: number, lng: number, categoryLabel = 'food'): POI 
 
 describe('scan area: route corridor', () => {
     it('is the experiments\' 700 m POI buffer (experiments/config.json poiAreaBufferM)', () => {
-        const config = JSON.parse(readFileSync(new URL('../../../experiments/config.json', import.meta.url), 'utf8'));
+        const config = JSON.parse(readFileSync(new URL('../../../../experiments/config.json', import.meta.url), 'utf8'));
         expect(SCAN_CORRIDOR_METERS).toBe(700);
         expect(SCAN_CORRIDOR_METERS).toBe(config.poiAreaBufferM);
     });

@@ -4,10 +4,10 @@
  * a corridor partly outside still plans, with the area's POIs within 700 m.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Point, POI } from '../../types';
+import type { Point, POI } from '../../../types';
 import { scanPOIs } from '../scanArea';
-import { filterPOIsNearPath } from '../routeArea';
-import { poiKey } from '../../factory';
+import { filterPOIsNearPath } from '../../routeArea';
+import { poiKey } from '../../../factory';
 import { SCAN_CORRIDOR_METERS } from '../scanArea';
 import { corridorLeavesArea, corridorPOIs, effectiveCorridorGeoJSON } from '../corridorCoverage';
 import type { ScannedArea } from '../corridorCoverage';

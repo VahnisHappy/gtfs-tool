@@ -18,7 +18,7 @@ import {
 import PolygonResultsPanel from '../organisms/planner/PolygonResultsPanel';
 import type { POI } from '../../types';
 
-vi.mock('../../services/routeSuggestion', () => ({
+vi.mock('../../services/planner/routeSuggestion', () => ({
     suggestRoutes: vi.fn(() => new Promise(() => {})),
     routeThrough: vi.fn(() => new Promise(() => {})),
 }));

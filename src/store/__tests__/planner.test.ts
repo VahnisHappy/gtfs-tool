@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import appSlice, { addAreaVertex, clearAreaDrawing, discardPlan, finishArea, isAreaScanned, setAreaPOIs, startArea, acceptRoute, editRoute, selectRouteOption, setRouteOptions, setStationPlanPointA, setStationPlanRoutePath, closePlanner, hasUnsavedPlan, openPlanner, setImportedRoute, setPlannedStations, planSaved } from '../slices/appSlice';
-import { plannerStepStatuses } from '../../services/plannerSteps';
-import { savedNoticeText } from '../../services/plannerSavedNotice';
+import { plannerStepStatuses } from '../../services/planner/plannerSteps';
+import { savedNoticeText } from '../../services/planner/plannerSavedNotice';
 import { studyConditionFrom } from '../../config/studyCondition';
 import type { AppState } from '../states';
 

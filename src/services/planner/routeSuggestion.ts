@@ -12,10 +12,10 @@
  * route is a single route.
  */
 
-import { geoApi } from './api';
-import type { OsrmRoute } from './api';
-import { haversine } from '../factory';
-import type { Point, RouteOption } from '../types';
+import { geoApi } from '../api';
+import type { OsrmRoute } from '../api';
+import { haversine } from '../../factory';
+import type { Point, RouteOption } from '../../types';
 
 /** Routes shown to the user (OSRM's main route + alternatives) */
 export const MAX_ROUTE_SUGGESTIONS = 3;

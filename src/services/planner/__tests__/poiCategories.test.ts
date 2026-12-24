@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { poi_categories, UNKNOWN_POI_COLOR } from '../../data';
+import { poi_categories, UNKNOWN_POI_COLOR } from '../../../data';
 import { poiCategoryColor, poiCategoryLabel, poiColorExpression } from '../poiCategories';
-import { OSM_TAG_TO_CATEGORY } from '../poiSearch';
+import { OSM_TAG_TO_CATEGORY } from '../../poiSearch';
 
 // Every source file except the tests, as text
 const sources = import.meta.glob('/src/**/*.{ts,tsx,css}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;

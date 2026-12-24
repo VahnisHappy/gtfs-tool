@@ -2,7 +2,7 @@ import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../store"
 import { StopActions, RouteActions, MapActions } from "../store/actions";
 import { addAreaVertex, setStationPlanPointA, setStationPlanPointB, setMode, setViaPoints } from "../store/slices/appSlice";
-import { insertViaPoint } from "../services/routeSuggestion";
+import { insertViaPoint } from "../services/planner/routeSuggestion";
 import { useMoveOpenStop } from "../hooks/useMoveOpenStop";
 import { selectEditedRoute } from "../store/slices/routeSlice";
 import type { Point, StopIndex } from "../types";

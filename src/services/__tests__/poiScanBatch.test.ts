@@ -12,7 +12,7 @@ import type { Point } from '../../types';
 import { frozenPois } from '../../batch/batchRunner';
 import type { BatchRoute } from '../../batch/gtfsZip';
 import { BATCH_POI_LIMIT, PoiTruncatedError } from '../poiSearch';
-import { SCAN_CORRIDOR_METERS, scanFailure, scanPOIs } from '../scanArea';
+import { SCAN_CORRIDOR_METERS, scanFailure, scanPOIs } from '../planner/scanArea';
 
 /** A known route: an L through Bangkok, ~2.5 km */
 const shape: Point[] = [

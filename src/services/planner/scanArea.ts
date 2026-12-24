@@ -15,10 +15,10 @@
  * an error instead of a cut list when the limit is reached.
  */
 import type { Feature, MultiPolygon, Polygon } from 'geojson';
-import type { Point, POI } from '../types';
-import { filterPOIsNearPath, routeBufferGeoJSON, routeBufferMeters, routeQueryRing } from './routeArea';
-import { UI_PULL_RADIUS } from './stationPlanRunner';
-import { PoiTruncatedError, searchPOIsComplete } from './poiSearch';
+import type { Point, POI } from '../../types';
+import { filterPOIsNearPath, routeBufferGeoJSON, routeBufferMeters, routeQueryRing } from '../routeArea';
+import { UI_PULL_RADIUS } from '../stationPlanRunner';
+import { PoiTruncatedError, searchPOIsComplete } from '../poiSearch';
 
 /** Width of the route corridor on each side, in meters (fixed; not user-editable) */
 export const SCAN_CORRIDOR_METERS = routeBufferMeters(UI_PULL_RADIUS);

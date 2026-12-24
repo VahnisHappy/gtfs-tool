@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Point } from '../../types';
-import { explorePOIsFor, ringWithin, scanPOIs, scanWithExplored } from '../scanArea';
+import { explorePOIsFor, ringWithin, scanPOIs, scanWithExplored } from '../planner/scanArea';
 
 /** A known route: an L through Bangkok, ~2.5 km */
 const route: Point[] = [

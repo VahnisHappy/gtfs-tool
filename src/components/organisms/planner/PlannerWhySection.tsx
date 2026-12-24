@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import type { CandidateMethod, PlannedStation } from '../../../types';
 import type { CoverageEntry } from '../../../store/states';
 import type { PlanRunResult } from '../../../services/stationPlanRunner';
-import { poiCategoryLabel } from '../../../services/poiCategories';
+import { poiCategoryLabel } from '../../../services/planner/poiCategories';
 import { routeStatusLabel } from '../../../services/stationPlanRunner';
 import { FOCUS_RING } from '../../../theme/styles';
 

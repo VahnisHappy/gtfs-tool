@@ -1,6 +1,6 @@
-import { createViewStore } from './viewStore';
-import type { CandidateMethod } from '../constants/methods';
-import type { PlannedStation } from '../types';
+import { createViewStore } from '../viewStore';
+import type { CandidateMethod } from '../../constants/methods';
+import type { PlannedStation } from '../../types';
 
 /** A plan's stations (the very array put in Redux) and the method stored with its result */
 export type ShownPlan = { stations: readonly PlannedStation[]; method: CandidateMethod };

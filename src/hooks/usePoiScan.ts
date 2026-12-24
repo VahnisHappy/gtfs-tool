@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { SCAN_TIMEOUT_MS, scanFailure } from '../services/scanArea';
-import type { ScanAbortReason, ScanFailure } from '../services/scanArea';
+import { SCAN_TIMEOUT_MS, scanFailure } from '../services/planner/scanArea';
+import type { ScanAbortReason, ScanFailure } from '../services/planner/scanArea';
 
 export type ScanStatus = 'idle' | 'loading' | 'error' | 'cancelled' | 'done';
 

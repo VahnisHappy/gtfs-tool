@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Point, RouteOption } from '../../types';
+import type { Point, RouteOption } from '../../../types';
 
-vi.mock('../api', () => ({ geoApi: { route: vi.fn() } }));
+vi.mock('../../api', () => ({ geoApi: { route: vi.fn() } }));
 
-import { geoApi } from '../api';
-import type { OsrmRouteResponse } from '../api';
+import { geoApi } from '../../api';
+import type { OsrmRouteResponse } from '../../api';
 import { insertViaPoint, routeThrough, suggestRoutes } from '../routeSuggestion';
 import appSlice, {
     acceptRoute,
@@ -17,7 +17,7 @@ import appSlice, {
     setStationPlanPointB,
     setViaPoints,
     startAdjustRoute,
-} from '../../store/slices/appSlice';
+} from '../../../store/slices/appSlice';
 
 const A: Point = { lat: 13.75, lng: 100.50 };
 const B: Point = { lat: 13.75, lng: 100.52 };

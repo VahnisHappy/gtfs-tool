@@ -7,10 +7,10 @@
  * into stop indexes and the route can be used to build trips (stop_times).
  */
 
-import type { CreateRoutePayload, CreateStopPayload } from './api';
-import { roundCoord } from '../factory';
-import type { PlannedStation, Point, Stop } from '../types';
-import { freeNumbers, numberedId } from './uniqueIds';
+import type { CreateRoutePayload, CreateStopPayload } from '../api';
+import { roundCoord } from '../../factory';
+import type { PlannedStation, Point, Stop } from '../../types';
+import { freeNumbers, numberedId } from '../uniqueIds';
 
 /** Colour and GTFS route_type of a planned route (bus) */
 export const PLAN_ROUTE_COLOR = '#00A8E8';

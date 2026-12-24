@@ -1,7 +1,7 @@
 import type { AreaStep } from '../../../store/states';
 import type { ScanStatus } from '../../../hooks/usePoiScan';
-import type { ScanFailure } from '../../../services/scanArea';
-import { poiCategoryColor, poiCategoryLabel } from '../../../services/poiCategories';
+import type { ScanFailure } from '../../../services/planner/scanArea';
+import { poiCategoryColor, poiCategoryLabel } from '../../../services/planner/poiCategories';
 import PlannerAreaStep from './PlannerAreaStep';
 import ScanProgress from './ScanProgress';
 import Notice from '../../molecules/Notice';

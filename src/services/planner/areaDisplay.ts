@@ -1,6 +1,6 @@
-import { haversine, poiToPoint } from '../factory';
-import type { AreaStep, CoverageEntry } from '../store/states';
-import type { PlannedStation, Point, POI, RouteReview } from '../types';
+import { haversine, poiToPoint } from '../../factory';
+import type { AreaStep, CoverageEntry } from '../../store/states';
+import type { PlannedStation, Point, POI, RouteReview } from '../../types';
 
 /**
  * The route the 700 m corridor is drawn and checked around, from the route

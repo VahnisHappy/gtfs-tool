@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api';
 import { freeNumbers, numberedId, idInUse } from '../uniqueIds';
-import { planRouteDefaults, planStopLabels } from '../planSave';
+import { planRouteDefaults, planStopLabels } from '../planner/planSave';
 
 describe('free ids', () => {
     it('numbers ids with three digits', () => {

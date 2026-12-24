@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mapLabelFeatures, MAP_LABELS_FROM_ZOOM } from '../mapLabels';
-import { planStopLabels } from '../planSave';
+import { planStopLabels } from '../planner/planSave';
 
 const stop = (name: string, lat: number, lng: number) => ({ name: { value: name }, lat, lng });
 const stops = [stop('Siam', 13.745, 100.534), stop('', 13.75, 100.54), stop('Chit Lom', 13.744, 100.543)];

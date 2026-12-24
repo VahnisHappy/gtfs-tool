@@ -11,8 +11,8 @@
 import { intersect } from '@turf/intersect';
 import { featureCollection, polygon } from '@turf/helpers';
 import type { Feature, MultiPolygon, Polygon } from 'geojson';
-import type { Point, POI } from '../types';
-import { filterPOIsNearPath } from './routeArea';
+import type { Point, POI } from '../../types';
+import { filterPOIsNearPath } from '../routeArea';
 import { SCAN_CORRIDOR_METERS, corridorGeoJSON, ringWithin } from './scanArea';
 
 /** What step 1 scanned: the drawn area and its complete POIs */

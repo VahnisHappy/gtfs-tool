@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store';
-import { corridorPathOf } from '../services/areaDisplay';
+import { corridorPathOf } from '../services/planner/areaDisplay';
 import type { Point } from '../types';
 
 /** The route the 700 m corridor follows (see corridorPathOf); null before there is one */

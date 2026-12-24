@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { SAVED_NOTICE_MS, savedNoticeText } from '../../../services/plannerSavedNotice';
-import type { SavedNotice } from '../../../services/plannerSavedNotice';
+import { SAVED_NOTICE_MS, savedNoticeText } from '../../../services/planner/plannerSavedNotice';
+import type { SavedNotice } from '../../../services/planner/plannerSavedNotice';
 
 /**
  * A short banner after the planner saved: what was saved. It goes after

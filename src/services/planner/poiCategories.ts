@@ -1,5 +1,5 @@
 import type { ExpressionSpecification } from 'mapbox-gl';
-import { poi_categories, UNKNOWN_POI_COLOR } from '../data';
+import { poi_categories, UNKNOWN_POI_COLOR } from '../../data';
 
 /** A category's label; an unknown id is shown as it is */
 export function poiCategoryLabel(id: string): string {
