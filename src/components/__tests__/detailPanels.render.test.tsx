@@ -167,7 +167,7 @@ describe('calendar panel', () => {
         expect(app().isCalendarDetailOpen).toBe(false);
     });
 
-    it('day toggles read sun … sat (full names for assistive tech); "add exception date" is a plain secondary button', async () => {
+    it('day toggles read sun … sat (full names for assistive tech); "exception date" is a plain secondary button', async () => {
         store.dispatch(openCalendarDetail({ mode: 'new' }));
         const user = open(<CalendarContentDetail />);
         const shown = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
@@ -176,7 +176,7 @@ describe('calendar panel', () => {
             .map(day => screen.getByRole('button', { name: day }).parentElement?.querySelector('span')?.textContent);
         expect(shown).toEqual(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']);
 
-        const add = screen.getByRole('button', { name: 'add exception date' });
+        const add = screen.getByRole('button', { name: 'exception date' });
         expect(add.className).toContain('border-line');
         expect(add.querySelector('svg')).toBeTruthy();
         // No dashed borders anywhere in the panel

@@ -36,12 +36,12 @@ export default function ExceptionSection({
                 <button
                     type="button"
                     onClick={onAddException}
-                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line px-3 text-sm text-ink transition-colors hover:bg-glass-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus"
+                    className="inline-flex h-8 shrink-0 bg-penel-tint items-center gap-1.5 rounded-md border border-line px-3 text-sm text-ink transition-colors hover:bg-glass-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus"
                 >
                     <svg aria-hidden="true" viewBox="0 0 256 256" className="size-3.5" fill="currentColor">
                         <path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z" />
                     </svg>
-                    add exception date
+                    exception date
                 </button>
             </div>
 
@@ -60,7 +60,7 @@ export default function ExceptionSection({
                     const dateErrorId = `exception-${id}-date-error`;
                     const typeErrorId = `exception-${id}-type-error`;
                     return (
-                        <div key={id} className="flex flex-col gap-1.5 p-2 rounded-md border border-line">
+                        <div key={id} className="flex flex-col gap-1.5 px-2 py-3 rounded-md bg-panel-inset/50">
                             <div className="flex items-center gap-2">
                                 <div className="min-w-0 flex-1">
                                     <SelectDate

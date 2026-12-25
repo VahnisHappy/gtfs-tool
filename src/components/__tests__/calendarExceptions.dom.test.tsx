@@ -47,7 +47,7 @@ async function pickDay(user: User, field: HTMLElement, day: number) {
     await user.click(field);
     await user.click(within(picker()).getByRole('button', { name: String(day) }));
 }
-const addRow = (user: User) => user.click(screen.getByRole('button', { name: 'add exception date' }));
+const addRow = (user: User) => user.click(screen.getByRole('button', { name: 'exception date' }));
 
 /** The weekday calendar (valid, January 15 removed), open for editing */
 function openWeekday() {
