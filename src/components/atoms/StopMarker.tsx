@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import type { Stop } from "../../types";
 import { Marker } from 'react-map-gl/mapbox';
 import type { MarkerDragEvent, MarkerEvent } from 'react-map-gl/mapbox';
+import { STOP_MARKER_HIT_AREA, stopMarkerDotClass } from '../../theme/styles';
 
 export type StopMarkerProps = {
     stop: Stop;
@@ -66,16 +67,9 @@ export default function StopMarker({ stop, isSelected = false, isDraggable = fal
                 <div
                     // A new press starts fresh, so a drag that ended without a click can't swallow this one
                     onPointerDown={() => { dragEnded.current = false; }}
-                    className={`flex size-6 items-center justify-center ${isDraggable ? 'cursor-grab active:cursor-grabbing' : isPlacing ? 'cursor-crosshair' : 'cursor-pointer'}`}>
-                    <div
-                        // One size, scaled around its centre (18 px selected, 9 px otherwise): growing never moves it.
-                        // Both with a white ring (MAP_THEME.editorStop / editorStopSelected in theme/colors.ts);
-                        // selected: primary, with a dark edge so it also stands out on the light map
-                        className={`size-[18px] rounded-full border-[3px] border-white transition-[transform,background-color] duration-200 motion-reduce:transition-none ${isSelected
-                            ? `scale-100 bg-primary ring-1 ring-black/50 ${isDraggable ? 'shadow-[0_0_8px] shadow-primary/50' : 'shadow-md'}`
-                            : 'scale-50 bg-ink-muted-fixed'
-                            }`}
-                    />
+                    className={`${STOP_MARKER_HIT_AREA} ${isDraggable ? 'cursor-grab active:cursor-grabbing' : isPlacing ? 'cursor-crosshair' : 'cursor-pointer'}`}>
+                    {/* The dot: theme/styles.ts (one size, scaled around its centre; white ring) */}
+                    <div className={stopMarkerDotClass(isSelected, isDraggable)} />
                 </div>
             </Marker>
 

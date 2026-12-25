@@ -15,10 +15,8 @@ import { keepLayersBelow } from '../../../services/keepLayersBelow';
 import type { LayerBelowMap } from '../../../services/keepLayersBelow';
 import { splitRouteAtStations } from '../../../services/planner/planSave';
 import type { Point } from '../../../types';
+import { ANCHOR_PIN, PLAN_LINES, REAL_STOP_ICON_SIZE, STATION_HIGHLIGHT, STATION_ICON_SIZE } from '../../../theme/mapMarkers';
 
-/** Marker sizes (CSS px): larger than the POI dots (at most ~17 px across) */
-export const REAL_STOP_ICON_SIZE = 20;
-export const STATION_ICON_SIZE = 22 as const;
 /** The POI layers (AreaDisplay), kept under the stops whichever was added first */
 const POI_LAYERS = ['area-dots', 'area-dot-labels'];
 const STOP_LAYERS = ['route-import-real-stop-icons', 'station-plan-station-highlight'];
@@ -168,7 +166,7 @@ export default function StationPlanDisplay() {
                     <Layer
                         id="scan-corridor-outline"
                         type="line"
-                        paint={{ 'line-color': theme.area, 'line-width': 1.5, 'line-dasharray': [3, 2] }}
+                        paint={{ 'line-color': theme.area, 'line-width': PLAN_LINES.corridor.width, 'line-dasharray': [...PLAN_LINES.corridor.dash] }}
                     />
                 </Source>
             )}
@@ -180,7 +178,7 @@ export default function StationPlanDisplay() {
                         id="station-plan-alternative-lines"
                         type="line"
                         layout={{ 'line-join': 'round', 'line-cap': 'round' }}
-                        paint={{ 'line-color': theme.routeAlt, 'line-width': 2, 'line-dasharray': [2, 1.5] }}
+                        paint={{ 'line-color': theme.routeAlt, 'line-width': PLAN_LINES.dashed.width, 'line-dasharray': [...PLAN_LINES.dashed.dash] }}
                     />
                 </Source>
             )}
@@ -193,7 +191,7 @@ export default function StationPlanDisplay() {
                         id="station-plan-line-ends"
                         type="line"
                         layout={{ 'line-join': 'round', 'line-cap': 'round' }}
-                        paint={{ 'line-color': theme.route, 'line-width': 2, 'line-dasharray': [2, 1.5] }}
+                        paint={{ 'line-color': theme.route, 'line-width': PLAN_LINES.dashed.width, 'line-dasharray': [...PLAN_LINES.dashed.dash] }}
                     />
                 </Source>
             )}
@@ -209,7 +207,7 @@ export default function StationPlanDisplay() {
                             layout={{ 'line-join': 'round', 'line-cap': 'round' }}
                             paint={{
                                 'line-color': theme.route,
-                                'line-width': 3,
+                                'line-width': PLAN_LINES.imported,
                             }}
                         />
                     ) : (
@@ -221,8 +219,8 @@ export default function StationPlanDisplay() {
                             paint={{
                                 // Solid once accepted; lighter while the user is still choosing or adjusting
                                 'line-color': theme.route,
-                                'line-width': routeReview === 'accepted' ? 4 : 3,
-                                'line-opacity': routeReview === 'accepted' ? 1 : 0.6,
+                                'line-width': routeReview === 'accepted' ? PLAN_LINES.route.accepted : PLAN_LINES.route.reviewing,
+                                'line-opacity': routeReview === 'accepted' ? 1 : PLAN_LINES.route.reviewingOpacity,
                             }}
                         />
                     )}
@@ -273,10 +271,10 @@ export default function StationPlanDisplay() {
                         id="station-plan-anchor-circles"
                         type="circle"
                         paint={{
-                            'circle-radius': 10,
+                            'circle-radius': ANCHOR_PIN.radius,
                             'circle-color': theme.anchor.fill,
                             'circle-stroke-color': theme.anchor.outline,
-                            'circle-stroke-width': 1.5,
+                            'circle-stroke-width': ANCHOR_PIN.outline,
                         }}
                     />
                     <Layer
@@ -284,8 +282,8 @@ export default function StationPlanDisplay() {
                         type="symbol"
                         layout={{
                             'text-field': ['get', 'label'],
-                            'text-size': 12,
-                            'text-font': ['DIN Pro Bold', 'Arial Unicode MS Bold'],
+                            'text-size': ANCHOR_PIN.letterSize,
+                            'text-font': [...ANCHOR_PIN.font],
                             'text-allow-overlap': true,
                         }}
                         paint={{
@@ -305,11 +303,11 @@ export default function StationPlanDisplay() {
                         type="circle"
                         filter={['==', ['get', 'index'], highlighted ?? -1]}
                         paint={{
-                            'circle-radius': 16,
+                            'circle-radius': STATION_HIGHLIGHT.radius,
                             'circle-color': station.fill,
-                            'circle-opacity': 0.3,
+                            'circle-opacity': STATION_HIGHLIGHT.fillOpacity,
                             'circle-stroke-color': station.fill,
-                            'circle-stroke-width': 2,
+                            'circle-stroke-width': STATION_HIGHLIGHT.outline,
                         }}
                     />
                 </Source>

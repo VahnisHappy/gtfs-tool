@@ -12,11 +12,10 @@ import { SCAN_CORRIDOR_METERS } from '../../../services/planner/scanArea';
 import { useCorridorPath } from '../../../hooks/useCorridorPath';
 import { useIsDarkMap, useMapTheme } from '../../../hooks/useMapTheme';
 import { PALETTE } from '../../../theme/colors';
+import { POI_DOT, zoomInterpolate } from '../../../theme/mapMarkers';
 
 /** From this zoom on, each dot gets its place's name beside it */
 const NAMES_FROM_ZOOM = 16;
-/** Dot opacity inside the corridor (or before there is one), and outside it */
-const DOT_OPACITY = { full: 0.9, light: 0.3 } as const;
 
 /**
  * The planner's area (step 1) on the map: its outline and its POIs as dots
@@ -54,7 +53,7 @@ export default function AreaDisplay() {
 
     const drawing = areaStep === 'drawing';
     const categoryFilter = ['in', ['get', 'category'], ['literal', categories]];
-    const opacity: ExpressionSpecification = ['case', ['get', 'inCorridor'], DOT_OPACITY.full, DOT_OPACITY.light];
+    const opacity: ExpressionSpecification = ['case', ['get', 'inCorridor'], POI_DOT.opacity.full, POI_DOT.opacity.faded];
 
     return (
         <>
@@ -74,13 +73,12 @@ export default function AreaDisplay() {
                         type="circle"
                         filter={categoryFilter}
                         paint={{
-                            // ~3 px at zoom 12 up to ~7 px at zoom 17
-                            'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 3, 17, 7],
+                            'circle-radius': zoomInterpolate(POI_DOT.radius),
                             'circle-color': poiColorExpression(dark),
                             'circle-opacity': opacity,
                             // A thin white rim keeps overlapping dots apart
                             'circle-stroke-color': PALETTE.white,
-                            'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 12, 0.5, 17, 1.5],
+                            'circle-stroke-width': zoomInterpolate(POI_DOT.rim),
                             'circle-stroke-opacity': opacity,
                         }}
                     />

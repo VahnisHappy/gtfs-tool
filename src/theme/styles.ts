@@ -118,3 +118,18 @@ export function listRowClass(isSelected: boolean | undefined): string {
             : NAV_HOVER
     }`;
 }
+
+/**
+ * The editor's stop on the map (StopMarker): a 24 x 24 px transparent hit area
+ * (easy to click and drag) around one 18 px dot with a 3 px white ring, scaled
+ * around its centre (18 px selected, 9 px otherwise), so growing never moves it.
+ * Colours: MAP_THEME.editorStop / editorStopSelected (theme/colors.ts);
+ * selected is primary, with a dark edge so it also stands out on the light map.
+ */
+export const STOP_MARKER_HIT_AREA = 'flex size-6 items-center justify-center';
+export function stopMarkerDotClass(selected: boolean, draggable: boolean): string {
+    return `size-[18px] rounded-full border-[3px] border-white transition-[transform,background-color] duration-200 motion-reduce:transition-none ${selected
+        ? `scale-100 bg-primary ring-1 ring-black/50 ${draggable ? 'shadow-[0_0_8px] shadow-primary/50' : 'shadow-md'}`
+        : 'scale-50 bg-ink-muted-fixed'
+    }`;
+}
