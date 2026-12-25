@@ -38,6 +38,8 @@
   --ink: #1f1d1a;
   --ink-muted: #5f5a52;
   --success-soft: #d1ffdd;
+  --success: #2e7d24;
+  --success-ink: #ffffff;
   --danger: #b91c1c;
   --danger-ink: #b91c1c;
   --placeholder: #6f6a61;
@@ -148,6 +150,8 @@
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-success-soft: var(--success-soft);
+  --color-success: var(--success);
+  --color-success-ink: var(--success-ink);
   --color-danger: var(--danger);
   --color-danger-ink: var(--danger-ink);
   --color-placeholder: var(--placeholder);

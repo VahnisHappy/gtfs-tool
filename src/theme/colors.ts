@@ -35,6 +35,8 @@ export const PALETTE = {
     /** Alternative routes, placeholders and input borders */
     inkSubtle: '#6f6a61',
     successSoft: '#d1ffdd',
+    /** The planner's saved notice (white text, 5.15:1) */
+    success: '#2e7d24',
     danger: '#b91c1c',
     route: '#4a4640',
     stopGravity: '#00695c',
@@ -92,6 +94,9 @@ export const THEME_TOKENS = {
         ink: PALETTE.ink,
         'ink-muted': PALETTE.inkMuted,
         'success-soft': PALETTE.successSoft,
+        // The planner's saved notice and its text; the same in both themes
+        success: PALETTE.success,
+        'success-ink': PALETTE.white,
         // Destructive fills (white text); the same in both themes
         danger: PALETTE.danger,
         // Error text

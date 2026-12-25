@@ -19,8 +19,8 @@ export default function PlannerSavedNotice({ notice, onDismiss, autoHide = true 
     return (
         <div aria-live="polite" className="px-4 pt-3 empty:hidden">
             {notice && (
-                <div className="flex items-center gap-2 rounded-md py-3 pl-3 pr-1.5 text-sm text-ink-fixed bg-[#37902b] text-center">
-                    <p className="flex-1 font-medium text-[#ffffff] ">{savedNoticeText(notice)}</p>
+                <div className="flex items-center gap-2 rounded-md py-3 pl-3 pr-1.5 text-sm text-success-ink bg-success text-center">
+                    <p className="flex-1 font-medium">{savedNoticeText(notice)}</p>
                 </div>
             )}
         </div>

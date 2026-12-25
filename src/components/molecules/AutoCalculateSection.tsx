@@ -3,7 +3,7 @@ import NumberInput from '../atoms/NumberInput';
 import ConfirmDialog from './ConfirmDialog';
 import { normalizeTime } from '../../services/gtfsTime';
 import type { AutoTimesInput } from '../../services/autoStopTimes';
-import StatusIcon from '../atoms/StatusIcon';
+import Notice from './Notice';
 
 interface AutoCalculateSectionProps {
     /** Some stop has a time already: asks before overwriting */
@@ -114,11 +114,7 @@ export default function AutoCalculateSection({ hasTimes, onCalculate }: AutoCalc
                             </div>
 
                             {/* Error Message */}
-                            {error && (
-                                <div className="p-3 bg-danger/10 border border-danger-ink/40 rounded-md">
-                                    <p className="text-sm text-danger-ink"><StatusIcon kind="error" />{error}</p>
-                                </div>
-                            )}
+                            <Notice>{error}</Notice>
                         </div>
 
                         {/* Footer */}

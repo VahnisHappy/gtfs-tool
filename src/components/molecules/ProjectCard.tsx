@@ -4,6 +4,7 @@ import { useDispatch } from 'react-redux';
 import type { Agency } from '../../types';
 import { AppActions, AgencyActions } from '../../store/actions';
 import { agencyApi, gtfsApi } from '../../services/api';
+import Notice from './Notice';
 
 export type ProjectCardProps = {
   agency: Agency;
@@ -69,7 +70,7 @@ export default function ProjectCard({ agency, onEdit }: ProjectCardProps) {
       setTimeout(() => setImportResult(null), 5000);
     } catch (error: any) {
       console.error('Failed to import GTFS:', error);
-      setImportResult({ status: 'error', message: `✗ ${error.message || 'Import failed'}` });
+      setImportResult({ status: 'error', message: error.message || 'Import failed' });
       setTimeout(() => setImportResult(null), 5000);
     } finally {
       setImporting(false);
@@ -144,15 +145,12 @@ export default function ProjectCard({ agency, onEdit }: ProjectCardProps) {
         </div>
 
         {/* Import result toast */}
-        {importResult && (
-          <div className={`text-xs px-2 py-1.5 rounded mb-2 ${
-            importResult.status === 'success'
-              ? 'bg-success-soft text-ink-fixed border border-ink-fixed/15'
-              : 'bg-danger/10 text-danger-ink border border-danger-ink/40'
-          }`}>
+        {importResult?.status === 'success' && (
+          <div className="text-xs px-2 py-1.5 rounded mb-2 bg-success-soft text-ink-fixed border border-ink-fixed/15">
             {importResult.message}
           </div>
         )}
+        {importResult?.status === 'error' && <Notice className="mb-2">{importResult.message}</Notice>}
 
         {/* Hidden file input for GTFS import */}
         <input
