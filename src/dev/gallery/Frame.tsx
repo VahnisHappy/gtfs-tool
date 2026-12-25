@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Provider } from 'react-redux';
 import { ModalHost } from '../../components/atoms/modalHost';
 import { DETAIL_PANEL_FILL, PANEL_FRAME } from '../../theme/styles';
@@ -116,4 +116,20 @@ export function ScreenState({ label, width, height, children }: { label: string;
 export function Elapsed({ seconds, children }: { seconds: number; children: (startedAt: number) => ReactNode }) {
     const [startedAt] = useState(() => Date.now() - seconds * 1000);
     return <>{children(startedAt)}</>;
+}
+
+/**
+ * A state reached by one click (a section that starts collapsed): clicks the
+ * first element matching `selector` inside, once, after mounting, as a user would
+ */
+export function ClickedOnce({ selector, children }: { selector: string; children: ReactNode }) {
+    const ref = useRef<HTMLDivElement>(null);
+    // Once only: StrictMode runs effects twice in development, and a second click would undo the first
+    const clicked = useRef(false);
+    useEffect(() => {
+        if (clicked.current) return;
+        clicked.current = true;
+        ref.current?.querySelector<HTMLElement>(selector)?.click();
+    }, [selector]);
+    return <div ref={ref}>{children}</div>;
 }
