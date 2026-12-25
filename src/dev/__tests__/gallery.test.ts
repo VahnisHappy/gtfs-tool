@@ -7,7 +7,7 @@
 import '../../test/dom';
 import { describe, expect, it } from 'vitest';
 import type { GalleryGroupMeta, GalleryGroupSamples } from '../gallery/galleryContext';
-import { usageOf } from '../gallery/usage';
+import { filesMatching, usageOf } from '../gallery/usage';
 
 const metas = import.meta.glob<GalleryGroupMeta>('../gallery/groups/*.meta.ts', { eager: true, import: 'default' });
 const samples = import.meta.glob<GalleryGroupSamples>('../gallery/groups/*.tsx', { import: 'default' });
@@ -39,5 +39,12 @@ describe('UI gallery', () => {
         const notice = await usageOf('src/components/molecules/Notice.tsx');
         expect(notice.files).toContain('src/components/molecules/ProjectCard.tsx');
         expect(notice.tests.every(f => f.includes('__tests__/'))).toBe(true);
+        // A side-effect import counts too
+        expect((await usageOf('src/index.css')).files).toEqual(['src/main.tsx']);
+    });
+
+    it('finds the files that use a class', async () => {
+        const usage = await filesMatching(/(?<![\w-])bg-plan(?![\w-])/);
+        expect(usage.files).toContain('src/components/organisms/planner/PlanStationsButton.tsx');
     });
 });

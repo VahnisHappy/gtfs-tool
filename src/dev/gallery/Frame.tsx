@@ -1,28 +1,27 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Provider } from 'react-redux';
 import { ModalHost } from '../../components/atoms/modalHost';
 import { DETAIL_PANEL_FILL, PANEL_FRAME } from '../../theme/styles';
 import { PANEL_WIDTH } from '../../services/mapFocus';
 import MapActions from '../../store/slices/mapSlice';
 import { MAP_STYLES } from '../../data';
-import { usageOf, type Usage } from './usage';
+import { countText, usageOf, type Usage } from './usage';
 import { makeGalleryStore, type GalleryDispatch } from './galleryStore';
 import { useGalleryDark } from './galleryContext';
 
-/** "used by 7 files (+3 tests)", with the list on opening */
-function UsageLine({ file }: { file: string }) {
+/** A count of files, generated from the sources, with their list on opening */
+export function UsageDetails({ label, load }: { label: ReactNode; load: () => Promise<Usage> }) {
     const [usage, setUsage] = useState<Usage | null>(null);
     useEffect(() => {
         let live = true;
-        usageOf(file).then(u => { if (live) setUsage(u); });
+        load().then(u => { if (live) setUsage(u); });
         return () => { live = false; };
-    }, [file]);
+    }, [load]);
     return (
         <details className="text-xs">
             <summary className="cursor-pointer text-ink-muted">
-                <code className="text-ink">{file}</code>
-                {' · '}
-                {usage === null ? 'counting…' : `used by ${usage.files.length} file${usage.files.length === 1 ? '' : 's'}${usage.tests.length ? ` (+${usage.tests.length} test${usage.tests.length === 1 ? '' : 's'})` : ''}`}
+                {label}
+                {usage === null ? 'counting…' : countText(usage)}
             </summary>
             {usage && (
                 <ul className="mt-1 ml-4 list-disc text-ink-muted">
@@ -31,6 +30,12 @@ function UsageLine({ file }: { file: string }) {
             )}
         </details>
     );
+}
+
+/** "path · used by 7 files (+3 tests)": the files that import it */
+function UsageLine({ file }: { file: string }) {
+    const load = useCallback(() => usageOf(file), [file]);
+    return <UsageDetails load={load} label={<><code className="text-ink">{file}</code>{' · used by '}</>} />;
 }
 
 /** One component: its name (a link to it alone), the files an edit touches with who uses them, and its states */
