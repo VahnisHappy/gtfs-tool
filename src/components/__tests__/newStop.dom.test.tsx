@@ -20,7 +20,7 @@ import { closeStopDetail } from '../../store/slices/appSlice';
 import { RouteActions, StopActions } from '../../store/actions';
 import StopContentDetail from '../organisms/StopContentDetail';
 import UnsavedChangesProvider from '../organisms/UnsavedChangesProvider';
-import { useStartNewStop } from '../../hooks/useStartNewStop';
+import { useStartNewStop } from '../../hooks/useStopPanel';
 import { useMoveOpenStop } from '../../hooks/useMoveOpenStop';
 import { ApiError, stopsApi } from '../../services/api';
 import { mapLabelFeatures } from '../../services/mapLabels';

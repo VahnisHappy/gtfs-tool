@@ -54,9 +54,10 @@ export default function SearchLocation({ map, placeholder = 'Search for a locati
     if (open && present) inputRef.current?.focus()
   }, [open, present])
 
-  // A click outside the button and the popover closes it, and so does the map style menu opening
+  // A click outside the button and the popover closes it (on the map it does nothing else), and so
+  // does the map style menu opening
   const dismiss = useCallback(() => close(false), [close])
-  usePopoverDismiss(open, rootRef, dismiss)
+  usePopoverDismiss(open, rootRef, dismiss, { shieldMap: true })
 
   const handleSearch = useCallback(async () => {
     const trimmed = query.trim()

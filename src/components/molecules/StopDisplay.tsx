@@ -1,14 +1,17 @@
 import { useSyncExternalStore } from "react";
 import { useSelector, useDispatch } from "react-redux";
+import { useMap } from "react-map-gl/mapbox";
 import type { RootState } from "../../store";
 import { StopActions, AppActions } from "../../store/actions";
 import StopMarker from "../atoms/StopMarker";
 import { stopHighlight } from "../../services/stopHighlight";
 import { stopDrag } from "../../services/mapLabels";
-import type { Stop } from "../../types";
+import type { Point, Stop } from "../../types";
+import { PLANNER_DRAWING_MODES } from "../../data";
 
 export type StopDisplayProps = {
-    onClick?: (index: number) => void;
+    /** A stop clicked, and the map position under the pointer (null if the map isn't there) */
+    onClick?: (index: number, point: Point | null) => void;
 }
 
 export default function StopDisplay({ onClick }: StopDisplayProps) {
@@ -17,7 +20,11 @@ export default function StopDisplay({ onClick }: StopDisplayProps) {
     const selectedIndex = useSelector((state: RootState) => state.stopState.selectedIndex);
     const selectedStop = useSelector((state: RootState) => state.appState.selectedStop);
     const isStopDetailOpen = useSelector((state: RootState) => state.appState.isStopDetailOpen);
-    const placing = useSelector((state: RootState) => state.appState.mode === 'mark');
+    const mode = useSelector((state: RootState) => state.appState.mode);
+    const placing = mode === 'mark';
+    // Drawing a planner area or point: a click on a stop places it there, and stops stay put
+    const drawing = PLANNER_DRAWING_MODES.includes(mode);
+    const { current: map } = useMap();
     // A stop hovered or focused in a list (the route's stop sequence): shown like the selection
     const highlighted = useSyncExternalStore(stopHighlight.subscribe, stopHighlight.get);
 
@@ -25,6 +32,14 @@ export default function StopDisplay({ onClick }: StopDisplayProps) {
     const editingStopIndex = isStopDetailOpen && selectedStop?.stopIndex !== undefined
         ? selectedStop.stopIndex
         : null;
+
+    /** The map position under the pointer of a click */
+    const pointAt = (event: MouseEvent): Point | null => {
+        if (!map) return null;
+        const rect = map.getCanvas().getBoundingClientRect();
+        const { lat, lng } = map.unproject([event.clientX - rect.left, event.clientY - rect.top]);
+        return { lat, lng };
+    };
 
     const handleDragEnd = (index: number, lat: number, lng: number) => {
         // Update stop coordinates in the stop state
@@ -47,8 +62,8 @@ export default function StopDisplay({ onClick }: StopDisplayProps) {
                 key="draft"
                 stop={draft}
                 isSelected
-                isDraggable
-                isPlacing={placing}
+                isDraggable={!drawing}
+                isPlacing={placing || drawing}
                 onDragEnd={(lat, lng) => dispatch(AppActions.updateStopCoordinates({ lat, lng }))}
             />
         )}
@@ -57,9 +72,9 @@ export default function StopDisplay({ onClick }: StopDisplayProps) {
                 key={index}
                 stop={stop}
                 isSelected={selectedIndex === index || editingStopIndex === index || (highlighted !== null && stop.id.value === highlighted)}
-                isDraggable={editingStopIndex === index}
-                isPlacing={placing}
-                onClick={() => onClick?.(index)}
+                isDraggable={editingStopIndex === index && !drawing}
+                isPlacing={placing || drawing}
+                onClick={(_stop, event) => onClick?.(index, pointAt(event))}
                 // Its map label follows the marker while it's dragged
                 onDrag={(lat, lng) => stopDrag.set({ index, lat, lng })}
                 onDragEnd={(lat, lng) => handleDragEnd(index, lat, lng)}

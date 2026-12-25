@@ -1,15 +1,16 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Stop } from "../../types";
 import { Marker } from 'react-map-gl/mapbox';
-import type { MarkerDragEvent } from 'react-map-gl/mapbox';
+import type { MarkerDragEvent, MarkerEvent } from 'react-map-gl/mapbox';
 
 export type StopMarkerProps = {
     stop: Stop;
     isSelected?: boolean;
     isDraggable?: boolean;
-    /** A new stop is being placed: a click here places it, so the cursor is a crosshair */
+    /** A click here places something (a new stop, an area vertex, a planner point), so the cursor is a crosshair */
     isPlacing?: boolean;
-    onClick?: (stop: Stop) => void;
+    /** A click (not the one that ends a drag), with its mouse event */
+    onClick?: (stop: Stop, event: MouseEvent) => void;
     /** The marker is being dragged and is here now */
     onDrag?: (lat: number, lng: number) => void;
     onDragEnd?: (lat: number, lng: number) => void;
@@ -18,6 +19,8 @@ export type StopMarkerProps = {
 export default function StopMarker({ stop, isSelected = false, isDraggable = false, isPlacing = false, onClick, onDrag, onDragEnd }: StopMarkerProps) {
     const [dragCoords, setDragCoords] = useState<{ lat: number; lng: number } | null>(null);
     const [isDragging, setIsDragging] = useState(false);
+    /** A drag just ended: the click that the browser sends on release is not a click on the stop */
+    const dragEnded = useRef(false);
 
     const handleDragStart = () => {
         setIsDragging(true);
@@ -31,6 +34,7 @@ export default function StopMarker({ stop, isSelected = false, isDraggable = fal
 
     const handleDragEnd = (e: MarkerDragEvent) => {
         setIsDragging(false);
+        dragEnded.current = true;
         setDragCoords({ lat: e.lngLat.lat, lng: e.lngLat.lng });
         onDragEnd?.(e.lngLat.lat, e.lngLat.lng);
         // Keep overlay visible briefly, then clear
@@ -46,14 +50,23 @@ export default function StopMarker({ stop, isSelected = false, isDraggable = fal
                 onDragStart={handleDragStart}
                 onDrag={handleDrag}
                 onDragEnd={handleDragEnd}
-                onClick={() => onClick?.(stop)}
+                onClick={(e: MarkerEvent<MouseEvent>) => {
+                    if (dragEnded.current) {
+                        dragEnded.current = false;
+                        return;
+                    }
+                    onClick?.(stop, e.originalEvent);
+                }}
                 // Anchored at its centre: a selected marker grows in place
                 anchor="center"
                 // Above the other stops, below the map's controls (z-index 2)
                 className={isSelected ? 'z-1' : ''}
             >
                 {/* A 24 x 24 px transparent hit area (easy to click and drag) around the small visible dot */}
-                <div className={`flex size-6 items-center justify-center ${isDraggable ? 'cursor-grab active:cursor-grabbing' : isPlacing ? 'cursor-crosshair' : 'cursor-pointer'}`}>
+                <div
+                    // A new press starts fresh, so a drag that ended without a click can't swallow this one
+                    onPointerDown={() => { dragEnded.current = false; }}
+                    className={`flex size-6 items-center justify-center ${isDraggable ? 'cursor-grab active:cursor-grabbing' : isPlacing ? 'cursor-crosshair' : 'cursor-pointer'}`}>
                     <div
                         // One size, scaled around its centre (18 px selected, 9 px otherwise): growing never moves it.
                         // Both with a white ring (MAP_THEME.editorStop / editorStopSelected in theme/colors.ts);

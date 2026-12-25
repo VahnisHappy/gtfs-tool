@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 import type { RootState } from '../../store';
 import { isAnyDetailOpen } from '../../store/slices/appSlice';
 import { useEditorNavigation } from '../../hooks/editorNavigation';
-import { useStartNewStop } from '../../hooks/useStartNewStop';
+import { useStartNewStop } from '../../hooks/useStopPanel';
 import { PLANNER_AVAILABLE } from '../../config/studyCondition';
 import { showStartScreen } from '../../services/startScreen';
 import { DETAIL_PANEL_FILL, PANEL_FRAME, FOCUS_RING } from '../../theme/styles';

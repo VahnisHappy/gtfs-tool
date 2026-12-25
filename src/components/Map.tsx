@@ -4,6 +4,8 @@ import { StopActions, RouteActions, MapActions } from "../store/actions";
 import { addAreaVertex, setStationPlanPointA, setStationPlanPointB, setMode, setViaPoints } from "../store/slices/appSlice";
 import { insertViaPoint } from "../services/planner/routeSuggestion";
 import { useMoveOpenStop } from "../hooks/useMoveOpenStop";
+import { useOpenStop } from "../hooks/useStopPanel";
+import { PLANNER_DRAWING_MODES } from "../data";
 import { selectEditedRoute } from "../store/slices/routeSlice";
 import type { Point, StopIndex } from "../types";
 import { geoApi } from "../services/api";
@@ -24,7 +26,6 @@ export default function Map() {
   const dispatch = useDispatch()
   const { mode, stationPlanPointA, stationPlanPointB, viaPoints } = useSelector((state: RootState) => state.appState)
   const stops = useSelector((state: RootState) => state.stopState.data)
-  const currentRoute = useSelector((state: RootState) => state.routeState.currentRoute)
   const { data: agencies, activeAgencyId } = useSelector((state: RootState) => state.agencyState)
   const { viewState } = useSelector((state: RootState) => state.mapState)
 
@@ -97,17 +98,12 @@ export default function Map() {
     };
   }, [stops])
 
-  const handleMapDisplayClick = useCallback((e: MapMouseEvent) => {
-    const target = e.originalEvent.target as HTMLElement
-    if (target !== e.target.getCanvas()) return
-    const point = e.lngLat as Point
-
-    console.log('Map clicked at:', {
-      latitude: point.lat,
-      longitude: point.lng,
-      mode: mode
-    })
-
+  /**
+   * A click at `point` while placing something: a new stop, an area vertex, point A or B,
+   * or a via point. What a map click does, and a click on a stop in the planner's drawing
+   * modes (PLANNER_DRAWING_MODES).
+   */
+  const placeAt = useCallback((point: Point) => {
     if (mode === 'mark') {
       handleMark(point)
     } else if (mode === 'area') {
@@ -124,32 +120,43 @@ export default function Map() {
     }
   }, [mode, stationPlanPointA, stationPlanPointB, viaPoints, handleMark, dispatch])
 
-  const handleDisplayStopClick = (index: number) => {
+  const handleMapDisplayClick = useCallback((e: MapMouseEvent) => {
+    // Only clicks on the map itself (markers handle their own)
+    const target = e.originalEvent.target as HTMLElement
+    if (target !== e.target.getCanvas()) return
+    placeAt(e.lngLat as Point)
+  }, [placeAt])
+
+  /** The stops list's handler: select and open the stop, or close the one that is open */
+  const openStop = useOpenStop()
+
+  const handleDisplayStopClick = (index: number, point: Point | null) => {
     // Placing a new stop: a click on another stop's marker places it there instead of opening that stop
     if (mode === 'mark') {
       const clicked = stops[index]
       if (clicked) handleMark({ lat: clicked.lat, lng: clicked.lng })
       return
     }
-    console.log('Stop clicked:', {
-      index,
-      mode,
-      stop: stops[index],
-      currentRoute: currentRoute,
-      currentEditedRoute: currentEditedRoute
-    })
-
-    // Select the clicked stop; the map stays where it is
-    const currentSelected = stops[index] ? index : null;
-    dispatch(StopActions.selectStop(currentSelected));
+    // Drawing the planner's area or points: the click places a vertex or point where it is,
+    // as on the map; the stop isn't selected
+    if (PLANNER_DRAWING_MODES.includes(mode)) {
+      if (point) placeAt(point)
+      return
+    }
 
     if (mode === 'draw') {
+      // Drawing a route: select the clicked stop and add it to the route
+      dispatch(StopActions.selectStop(stops[index] ? index : null))
       if (!currentEditedRoute) {
         console.error('No route being edited! Click "New Route" first.')
         return
       }
       handleDrawPath(index)
+      return
     }
+
+    // Otherwise as in the stops list: open the stop, or close it when it is the open one
+    openStop(index)
   }
 
   return (

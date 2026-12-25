@@ -1,8 +1,6 @@
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { useMemo, useRef } from "react";
 import type { RootState } from "../../store";
-import { openStopDetail } from "../../store/slices/appSlice";
-import { StopActions } from "../../store/actions";
 import ButtonAction from "../atoms/ButtonAction";
 import ListRow from "../molecules/ListRow";
 import ListCount from "../molecules/ListCount";
@@ -10,42 +8,20 @@ import LoadFailed from "../molecules/LoadFailed";
 import ScrollArea from "../molecules/ScrollArea";
 import PlanStationsLink from "../organisms/planner/PlanStationsLink";
 import { indexesSortedById } from "../../services/naturalSort";
-import { useStartNewStop } from "../../hooks/useStartNewStop";
-import { useUnsavedChanges } from "../../hooks/unsavedChanges";
+import { useOpenStop, useStartNewStop } from "../../hooks/useStopPanel";
 
 export default function StopContent() {
     const stops = useSelector((state: RootState) => state.stopState.data);
     const selectedStopIndex = useSelector((state: RootState) => state.stopState.selectedIndex);
-    const selectedStop = useSelector((state: RootState) => state.appState.selectedStop);
-    const isStopDetailOpen = useSelector((state: RootState) => state.appState.isStopDetailOpen);
     /** The stops couldn't be loaded: an empty list doesn't mean there are none */
     const loadFailed = useSelector((state: RootState) => state.loadState.stops.error !== null);
-    const dispatch = useDispatch();
     const stopListRef = useRef<HTMLDivElement>(null);
     // Sorted by id (the lists hold saved items only: a new one is in its panel until saved)
     const displayOrder = useMemo(() => indexesSortedById(stops, item => item.id.value), [stops]);
 
-    const { guard } = useUnsavedChanges();
-
     const handleNewStop = useStartNewStop();
-
-    /**
-     * Row click: select the stop and open its panel (where it can be moved, edited or
-     * deleted). The map stays where it is ("zoom to stop" in the panel moves it). A click
-     * on the selected stop deselects it and closes the panel (asking first about unsaved
-     * changes).
-     */
-    const handleOpenStop = (index: number) => {
-        if (isStopDetailOpen && selectedStop?.mode === 'edit' && selectedStop.stopIndex === index) {
-            guard();
-            return;
-        }
-        guard(() => {
-            const stop = stops[index];
-            dispatch(StopActions.selectStop(index));
-            dispatch(openStopDetail({ mode: 'edit', ...stop, stopIndex: index }));
-        });
-    };
+    /** Row click: select the stop and open its panel; a click on the open stop closes it (useOpenStop) */
+    const handleOpenStop = useOpenStop();
 
     return ( // TODO Can search stops by name or id (searchbox)
         

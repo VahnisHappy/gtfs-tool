@@ -29,3 +29,29 @@ export function useStartNewStop(): () => void {
         }));
     }), [guard, dispatch, store]);
 }
+
+/**
+ * A stop clicked in the stops list or on the map: select it and open its panel
+ * (where it can be moved, edited or deleted); the map stays where it is. A
+ * click on the stop whose panel is open deselects it and closes the panel.
+ * Either way an open panel with unsaved changes asks first.
+ */
+export function useOpenStop(): (index: number) => void {
+    const dispatch = useDispatch();
+    const store = useStore<RootState>();
+    const { guard } = useUnsavedChanges();
+
+    return useCallback((index: number) => {
+        const { isStopDetailOpen, selectedStop } = store.getState().appState;
+        if (isStopDetailOpen && selectedStop?.mode === 'edit' && selectedStop.stopIndex === index) {
+            guard();
+            return;
+        }
+        guard(() => {
+            const stop = store.getState().stopState.data[index];
+            if (!stop) return;
+            dispatch(StopActions.selectStop(index));
+            dispatch(openStopDetail({ mode: 'edit', ...stop, stopIndex: index }));
+        });
+    }, [guard, dispatch, store]);
+}

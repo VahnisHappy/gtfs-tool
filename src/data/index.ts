@@ -1,6 +1,11 @@
 export const sidebarContent = ['stops', 'routes', 'calendar', 'trips', 'exportGTFS']
 export const modes = ['view', 'mark', 'draw', 'drag', 'new', 'pickA', 'pickB', 'addVia', 'area']
 /**
+ * The planner's drawing modes (scan area vertices, point A, point B, a via point): a click on
+ * the map places one there, a click on a stop too (the stop isn't selected), and stops can't be dragged
+ */
+export const PLANNER_DRAWING_MODES: readonly string[] = ['area', 'pickA', 'pickB', 'addVia'];
+/**
  * GTFS route_type codes with their display labels (lowercase). Only the label is
  * shown; the numeric code is what is stored, sent to the backend and exported.
  */
