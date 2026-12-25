@@ -1,6 +1,7 @@
 import { useId } from "react";
 import FieldError from "./FieldError";
 import { describedBy } from "../../services/fieldError";
+import { fieldClass } from "../../theme/styles";
 
 export type TextInputProps = {
     label: string;
@@ -39,9 +40,7 @@ export default function TextInput({ label, value, onChange, onBlur, placeholder 
                 aria-invalid={invalid || undefined}
                 aria-describedby={describedBy(errorMessage && errorId, hint && hintId)}
                 // Read-only: the same solid border as the other fields, a muted fill and muted text
-                className={`border ${
-                    invalid ? 'border-danger-ink' : 'border-input-border focus:border-primary'
-                } placeholder:text-placeholder ${disabled ? 'bg-field-readonly ink-field cursor-not-allowed' : readOnly ? 'bg-field-readonly text-ink-muted' : 'bg-field ink-field'}`}
+                className={fieldClass({ invalid, disabled, readOnly })}
             />
             <FieldError id={errorId} message={errorMessage} />
             {hint && <p id={hintId} className="mt-1 text-xs text-ink-muted">{hint}</p>}

@@ -142,7 +142,8 @@ export default function Login() {
         }
 
         .google-btn:hover {
-          border-color: var(--input-border);
+          /* #6f6a61, the field border before fields got lighter: the login page keeps it */
+          border-color: var(--placeholder);
           background: var(--surface);
         }
 

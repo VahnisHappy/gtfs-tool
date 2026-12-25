@@ -55,7 +55,7 @@ import { routeThrough, suggestRoutes } from '../../../services/planner/routeSugg
 import RouteReviewPanel from './RouteReviewPanel';
 import { planMethod } from '../../../services/planner/planMethod';
 import StopShapeIcon from '../../atoms/StopShapeIcon';
-import { FOCUS_RING } from '../../../theme/styles';
+import { FOCUS_RING, fieldClass } from '../../../theme/styles';
 
 /** The result of the last "plan" click, with the inputs needed to export it */
 type LastRun = {
@@ -66,7 +66,8 @@ type LastRun = {
 /** A change that drops later work, waiting for "Discard the current plan?" */
 type PendingDiscard = { change: () => void, message: string };
 
-const fieldClass = 'min-w-0 flex-1 rounded border border-input-border bg-field px-2 py-1.5 text-xs text-ink placeholder:text-placeholder focus:border-primary';
+/** The stop naming and route fields: a field filling the row beside its label */
+const namingField = (invalid = false) => `min-w-0 flex-1 ${fieldClass({ invalid })}`;
 
 /**
  * Sensitivity analysis (thesis experiment, dev only), logged to the console. It runs on the
@@ -653,12 +654,12 @@ export default function PolygonResultsPanel() {
                         <p className="text-xs font-semibold text-ink-muted">stop naming</p>
                         <div className="flex items-center gap-2">
                             <label htmlFor="planner-id-prefix" className="w-16 shrink-0">ID prefix</label>
-                            <input id="planner-id-prefix" type="text" value={idPrefix} onChange={e => setIdPrefix(e.target.value)} className={fieldClass} placeholder="station" />
+                            <input id="planner-id-prefix" type="text" value={idPrefix} onChange={e => setIdPrefix(e.target.value)} className={namingField()} placeholder="station" />
                             <span className="whitespace-nowrap text-xs text-ink-muted">→ {idPrefix}_001</span>
                         </div>
                         <div className="flex items-center gap-2">
                             <label htmlFor="planner-name-prefix" className="w-16 shrink-0">name</label>
-                            <input id="planner-name-prefix" type="text" value={namePrefix} onChange={e => setNamePrefix(e.target.value)} className={fieldClass} placeholder="Station" />
+                            <input id="planner-name-prefix" type="text" value={namePrefix} onChange={e => setNamePrefix(e.target.value)} className={namingField()} placeholder="Station" />
                             <span className="whitespace-nowrap text-xs text-ink-muted">→ {namePrefix} 1</span>
                         </div>
                     </div>
@@ -684,7 +685,7 @@ export default function PolygonResultsPanel() {
                                         value={routeId}
                                         onChange={e => setRouteIdInput(e.target.value)}
                                         aria-describedby={routeIdTaken ? 'planner-route-id-taken' : undefined}
-                                        className={`${fieldClass} ${routeIdTaken ? 'border-danger-ink!' : ''}`}
+                                        className={namingField(routeIdTaken)}
                                         placeholder={routeDefaults.id}
                                     />
                                 </div>
@@ -700,7 +701,7 @@ export default function PolygonResultsPanel() {
                                         type="text"
                                         value={routeName}
                                         onChange={e => setRouteNameInput(e.target.value)}
-                                        className={fieldClass}
+                                        className={namingField()}
                                         placeholder={routeDefaults.name}
                                     />
                                 </div>

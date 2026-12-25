@@ -32,8 +32,10 @@ export const PALETTE = {
     // Warm neutral greys
     ink: '#1f1d1a',
     inkMuted: '#5f5a52',
-    /** Alternative routes, placeholders and input borders */
+    /** Alternative routes and placeholders */
     inkSubtle: '#6f6a61',
+    /** Field borders (light): 1 px, at least 3:1 on the field and the panel */
+    fieldBorder: '#918c82',
     successSoft: '#d1ffdd',
     /** The planner's saved notice (white text, 5.15:1) */
     success: '#2e7d24',
@@ -91,7 +93,7 @@ export const THEME_TOKENS = {
         // Dividers and decorative borders
         line: PALETTE.line,
         // Input, select and checkbox borders
-        'input-border': PALETTE.inkSubtle,
+        'input-border': PALETTE.fieldBorder,
         ink: PALETTE.ink,
         'ink-muted': PALETTE.inkMuted,
         'success-soft': PALETTE.successSoft,

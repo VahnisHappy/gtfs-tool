@@ -8,6 +8,26 @@
 export const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus';
 /** The same ring, touching the element (inset rows, fields, tabs) */
 export const FOCUS_RING_FLUSH = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
+/**
+ * Form fields: text, number, select and date (inputs, and the buttons that open a
+ * list, a calendar or a colour picker). The keyboard focus ring is the global
+ * :focus-visible outline (index.css: 2 px in the focus token).
+ *
+ * FIELD_SIZE: 32 px high, 14 px text. fieldFrame: the 1 px input-border line (the
+ * primary colour while focused, danger when invalid), the radius and the fill;
+ * disabled and read-only fields get the neutral read-only fill.
+ */
+export const FIELD_SIZE = 'h-8 px-2.5 text-sm';
+export function fieldFrame({ invalid = false, disabled = false, readOnly = false }: { invalid?: boolean, disabled?: boolean, readOnly?: boolean } = {}): string {
+    const border = invalid ? 'border-danger-ink' : 'border-input-border focus:border-primary';
+    const fill = disabled ? 'bg-field-readonly text-ink cursor-not-allowed' : readOnly ? 'bg-field-readonly text-ink-muted' : 'bg-field text-ink';
+    return `rounded-md border ${border} ${fill} placeholder:text-placeholder`;
+}
+/** A field at the usual size: FIELD_SIZE and fieldFrame */
+export const fieldClass = (state?: Parameters<typeof fieldFrame>[0]) => `${FIELD_SIZE} ${fieldFrame(state)}`;
+/** The "optional fields" toggle: a field's height and text, with the lighter line border */
+export const FIELD_TOGGLE = 'flex h-8 w-full items-center justify-between rounded-md border border-line bg-field px-2.5 text-sm text-ink transition-colors hover:bg-glass-hover';
+
 /** A small text button that reads as a link ("cancel", "try again", "all") */
 export const LINK_BUTTON = `rounded text-xs font-medium text-primary-ink underline-offset-2 hover:underline ${FOCUS_RING}`;
 

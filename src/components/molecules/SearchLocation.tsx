@@ -169,7 +169,7 @@ export default function SearchLocation({ map, placeholder = 'Search for a locati
               onChange={(e) => setQuery(e.target.value)}
               placeholder={placeholder}
               aria-label={placeholder}
-              className="min-w-0 flex-1 border-none bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
+              className="h-9 min-w-0 flex-1 border-none bg-transparent px-3 text-sm text-ink outline-none placeholder:text-ink-muted"
             />
             {loading && (
               <svg aria-hidden="true" className="size-4 shrink-0 animate-spin text-ink-muted" viewBox="0 0 24 24">

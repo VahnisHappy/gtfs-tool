@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useId, useLayoutEffect } from 'react';
 import type { KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import FieldError from './FieldError';
+import { fieldClass } from '../../theme/styles';
 import { formatDate } from '../../services/dates';
 import { placePopover } from '../../services/popoverPlacement';
 import type { ADate } from '../../types';
@@ -206,11 +207,9 @@ export default function SelectDate({ label, value, onChange, placeholder = "sele
                 aria-invalid={error || undefined}
                 aria-describedby={error ? describedBy : undefined}
                 onClick={() => setIsOpen(!isOpen)}
-                className={`h-9 w-full bg-field border rounded-md px-3 text-sm text-left flex items-center justify-between gap-1 ${
-                    error ? 'border-danger-ink' : 'border-input-border focus:border-primary'
-                } ${value ? 'text-ink' : 'text-placeholder'}`}
+                className={`flex w-full items-center justify-between gap-1 text-left ${fieldClass({ invalid: !!error })}`}
             >
-                <span className="min-w-0 truncate">{value ? formatDate(value) : placeholder}</span>
+                <span className={`min-w-0 truncate ${value ? '' : 'text-placeholder'}`}>{value ? formatDate(value) : placeholder}</span>
                 <svg className="w-4 h-4 shrink-0 text-ink-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>

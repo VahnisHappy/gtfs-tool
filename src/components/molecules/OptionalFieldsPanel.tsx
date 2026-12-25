@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
+import { FIELD_TOGGLE, FOCUS_RING_FLUSH } from '../../theme/styles';
 
 interface OptionalFieldsPanelProps {
     label?: string;
@@ -21,7 +22,7 @@ export default function OptionalFieldsPanel({ label = 'optional fields', childre
                 onClick={() => setIsOpen(!isOpen)}
                 aria-expanded={isOpen}
                 aria-controls={contentId}
-                className="flex h-9 w-full items-center justify-between rounded-md border border-line bg-field px-3 text-sm text-ink transition-colors hover:bg-glass-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                className={`${FIELD_TOGGLE} ${FOCUS_RING_FLUSH}`}
             >
                 <span>{label}</span>
                 <svg

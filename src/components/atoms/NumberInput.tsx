@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import FieldError from "./FieldError";
+import { fieldClass } from "../../theme/styles";
 
 export type NumberInputProps = {
     label: string;
@@ -78,9 +79,7 @@ export default function NumberInput({
                 max={max}
                 aria-invalid={error || !!errorMessage || undefined}
                 aria-describedby={errorMessage ? errorId : undefined}
-                className={`border ${
-                    error ? 'border-danger-ink' : 'border-input-border focus:border-primary'
-                } placeholder:text-placeholder ${disabled ? 'bg-field-readonly ink-field cursor-not-allowed' : 'bg-field ink-field'}`}
+                className={fieldClass({ invalid: error, disabled })}
             />
             <FieldError id={errorId} message={errorMessage} />
         </div>

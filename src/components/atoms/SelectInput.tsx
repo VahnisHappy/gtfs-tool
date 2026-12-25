@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo, useId } from "react";
 import FieldError from "./FieldError";
+import { fieldClass } from "../../theme/styles";
 
 export type SelectInputProps = {
     label: string;
@@ -80,7 +81,7 @@ export default function SelectInput({ label, value, onChange, options = [], plac
                     onClick={handleToggle}
                     aria-invalid={invalid || undefined}
                     aria-describedby={errorMessage ? errorId : undefined}
-                    className={`flex h-9 w-full items-center justify-between px-3 text-sm border rounded-md bg-field text-left ${invalid ? 'border-danger-ink' : 'border-input-border'}`}
+                    className={`flex w-full items-center justify-between text-left ${fieldClass({ invalid })}`}
                 >
                     <span className={`block truncate mr-2 ${selectedOption ? 'text-ink' : 'text-placeholder'}`}
                         title={displayText}>
@@ -107,7 +108,7 @@ export default function SelectInput({ label, value, onChange, options = [], plac
                                     value={search}
                                     onChange={e => setSearch(e.target.value)}
                                     placeholder="search…"
-                                    className="w-full px-2 py-1.5 text-sm border border-input-border rounded placeholder:text-placeholder focus:border-primary"
+                                    className={fieldClass()}
                                 />
                             </div>
                         )}

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import TextInput from "./TextInput";
+import { fieldClass } from "../../theme/styles";
 
 export type ColorPickerProps = {
     value: string;
@@ -49,7 +50,7 @@ export default function ColorPicker({ value, onChange, label }: ColorPickerProps
                 ref={triggerRef}
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className="flex h-9 items-center gap-3 px-2 text-sm border border-input-border rounded-md transition-colors bg-field hover:bg-panel-hover"
+                className={`flex items-center gap-3 transition-colors hover:bg-panel-hover ${fieldClass()}`}
             >
                 <svg aria-hidden="true" viewBox="0 0 32 24" className="h-6 w-8 shrink-0 rounded-sm border border-line">
                     <rect width="32" height="24" fill={value} />

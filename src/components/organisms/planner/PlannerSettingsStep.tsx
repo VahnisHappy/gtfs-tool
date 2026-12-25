@@ -1,6 +1,7 @@
 import type { CandidateMethod } from '../../../types';
 import { CANDIDATE_METHODS, methodLabel } from '../../../constants/methods';
 import { METHOD_HELP } from '../../../constants/plannerMethod';
+import { fieldClass } from '../../../theme/styles';
 
 interface Props {
     customStationCount: number | null;
@@ -35,7 +36,7 @@ export default function PlannerSettingsStep({ customStationCount, candidateMetho
                                 }
                             }
                         }}
-                        className="flex-1 px-2.5 py-1.5 text-sm border border-input-border rounded-md bg-field text-ink placeholder:text-placeholder transition-colors"
+                        className={`flex-1 ${fieldClass()}`}
                     />
                     {customStationCount !== null && (
                         <button

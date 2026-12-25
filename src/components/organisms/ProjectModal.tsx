@@ -10,6 +10,7 @@ import agencySlice from '../../store/slices/agencySlice';
 import { AgencyActions } from '../../store/actions';
 import { timezoneOptions } from '../../data';
 import { agencyApi, ApiError } from '../../services/api';
+import { FIELD_TOGGLE } from '../../theme/styles';
 
 export type ProjectModalProps = {
   isOpen: boolean;
@@ -107,7 +108,7 @@ export default function ProjectModal({ isOpen, onClose, agency }: ProjectModalPr
 
             {/* Optional Fields */}
             <div className="relative w-full mt-6 pt-4 border-t border-line">
-                <button type="button" className="w-full flex justify-between items-center py-2 px-3 border border-line rounded bg-white hover:bg-surface transition-colors"
+                <button type="button" className={FIELD_TOGGLE}
                     onClick={() => setShowOptionalFields(!showOptionalFields)}
                 >
                     <span>optional fields</span>

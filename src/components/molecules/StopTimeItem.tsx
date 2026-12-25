@@ -6,6 +6,7 @@ import FormInput from './FormInput';
 import FormSelectInput from './FormSelectInput';
 import { normalizeTime } from '../../services/gtfsTime';
 import type { StopTimeProblem, TripStopSequenceItem } from '../../services/tripStopTimes';
+import { fieldFrame } from '../../theme/styles';
 
 interface StopTimeItemProps {
     stop: TripStopSequenceItem;
@@ -63,8 +64,8 @@ export default function StopTimeItem({ stop, index, count, color, problems, onTo
                     if (time && time !== value) setValue(fieldName(field), time, { shouldDirty: true });
                     onTouched();
                 }}
-                className={`h-7! w-[60px]! shrink-0 rounded-md border bg-field px-1! text-center text-xs! tabular-nums text-ink placeholder:text-placeholder ${
-                    invalid ? 'border-danger-ink' : 'border-input-border focus:border-primary'}`}
+                // A field's frame and height; 12 px text and little padding, so hh:mm:ss fits 60 px
+                className={`h-8 w-[60px] shrink-0 px-1 text-center text-xs tabular-nums ${fieldFrame({ invalid })}`}
             />
         );
     };
