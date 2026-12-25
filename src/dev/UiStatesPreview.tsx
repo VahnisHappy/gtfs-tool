@@ -1,176 +1,179 @@
 /**
- * Development only: UI states of the station planner (without running a plan)
- * and of the editor's dialogs. Opened at #/dev/ui-states (main.tsx mounts it before the router and
- * auth, only when import.meta.env.DEV, so it is not in the production build).
+ * Development only: a gallery of the app's UI, at #/dev/ui-states. main.tsx
+ * mounts it before the router and auth, only when import.meta.env.DEV, so it
+ * needs no login and is not in the production build. It makes no API calls
+ * (blockApiCalls).
  *
- * Every state renders the REAL component with fixed props: edit the
- * component, and the app and this page both change. No store, no API calls.
+ * Every sample renders the REAL component: edit the component and the app and
+ * this page both change. Components that read Redux get a store of their own
+ * (gallery/galleryStore.ts) with the app's reducers and mock data.
+ *
+ * Groups live in gallery/groups: `<id>.meta.ts` (the menu: names and files,
+ * loaded with the page) and `<id>.tsx` (the samples, loaded when the group is
+ * opened). Links: #/dev/ui-states?g=<group>, ?c=<component>, &theme=dark.
  */
-import { useState, type ReactNode } from 'react';
-import { ModalHost } from '../components/atoms/modalHost';
-import AutoCalculateSection from '../components/molecules/AutoCalculateSection';
-import { calculateStopTimes } from '../services/autoStopTimes';
-import type { Route } from '../types';
+import { useEffect, useMemo, useState } from 'react';
 import useDarkClass from '../hooks/useDarkClass';
-import { DETAIL_PANEL_FILL, PANEL_FRAME } from '../theme/styles';
-import PlannerSavedNotice from '../components/organisms/planner/PlannerSavedNotice';
-import ScanProgress from '../components/organisms/planner/ScanProgress';
-import PlanProgressRow from '../components/organisms/planner/PlanProgressRow';
-import PlannerAreaPoisStep from '../components/organisms/planner/PlannerAreaPoisStep';
-import Notice from '../components/molecules/Notice';
-import PlannerStepper from '../components/organisms/planner/PlannerStepper';
-import PlannerStep from '../components/organisms/planner/PlannerStep';
-import { plannerStepStatuses } from '../services/planner/plannerSteps';
-import { scanFailure } from '../services/planner/scanArea';
+import { FOCUS_RING, fieldClass, navItemClass } from '../theme/styles';
+import { GalleryDark, type GalleryGroupMeta, type GalleryGroupSamples } from './gallery/galleryContext';
+import { blockApiCalls } from './gallery/galleryStore';
+import { Entry } from './gallery/Frame';
 
-const noop = () => {};
+blockApiCalls();
 
-/** The real message for a start time that is not a time (the check runs before the route is needed) */
-function startTimeError(startTime: string): string {
-    try {
-        calculateStopTimes([], { id: { value: 'R1' }, stopIds: [], path: [] } as Pick<Route, 'id' | 'stopIds' | 'path'>, { startTime, speedKph: 40, dwellSeconds: 30 });
-        return '';
-    } catch (err) {
-        return (err as Error).message;
-    }
+const BASE = '#/dev/ui-states';
+
+/** The menu's groups, in order; one without files yet shows as coming later */
+const GROUPS: { id: string; title: string }[] = [
+    { id: 'foundations', title: 'theme colours and text styles' },
+    { id: 'map', title: 'map' },
+    { id: 'planner', title: 'planner' },
+    { id: 'atoms', title: 'atoms' },
+    { id: 'molecules', title: 'molecules' },
+    { id: 'panels', title: 'panels' },
+    { id: 'dialogs', title: 'dialogs' },
+];
+
+const groupId = (path: string) => path.split('/').pop()!.replace(/\.meta\.ts$|\.tsx$/, '');
+const METAS: Record<string, GalleryGroupMeta> = Object.fromEntries(
+    Object.entries(import.meta.glob<GalleryGroupMeta>('./gallery/groups/*.meta.ts', { eager: true, import: 'default' }))
+        .map(([path, meta]) => [groupId(path), meta]),
+);
+const SAMPLES: Record<string, () => Promise<GalleryGroupSamples>> = Object.fromEntries(
+    Object.entries(import.meta.glob<GalleryGroupSamples>('./gallery/groups/*.tsx', { import: 'default' }))
+        .map(([path, load]) => [groupId(path), load]),
+);
+
+type Route = { group: string | null; component: string | null; dark: boolean };
+
+function readRoute(): Route {
+    const query = new URLSearchParams(location.hash.split('?')[1] ?? '');
+    return { group: query.get('g'), component: query.get('c'), dark: query.get('theme') === 'dark' };
 }
 
-/** A state that opens a dialog over its panel: the panel is as tall as the trip panel's dialog needs, and hosts it (Modal `contained`) */
-function PanelState({ label, children }: { label: string, children: ReactNode }) {
-    const [host, setHost] = useState<HTMLElement | null>(null);
-    return (
-        <figure className="m-0">
-            <figcaption className="mb-1.5 font-mono text-xs text-ink-muted">{label}</figcaption>
-            <div ref={setHost} className={`relative h-[600px] w-[338px] p-4 ${PANEL_FRAME} ${DETAIL_PANEL_FILL}`}>
-                <ModalHost.Provider value={host}>{children}</ModalHost.Provider>
-            </div>
-        </figure>
-    );
+function href(route: Partial<Route>, dark: boolean): string {
+    const query = new URLSearchParams();
+    if (route.component) query.set('c', route.component);
+    else if (route.group) query.set('g', route.group);
+    if (dark) query.set('theme', 'dark');
+    const text = query.toString();
+    return text ? `${BASE}?${text}` : BASE;
 }
 
-/** One state: its label above a panel as wide as the planner (RightPanel: 338 px), on the same glass */
-function State({ label, children }: { label: string, children: ReactNode }) {
-    return (
-        <figure className="m-0">
-            <figcaption className="mb-1.5 font-mono text-xs text-ink-muted">{label}</figcaption>
-            <div className={`w-[338px] overflow-hidden ${PANEL_FRAME} ${DETAIL_PANEL_FILL}`}>{children}</div>
-        </figure>
-    );
-}
-
-function Group({ title, children }: { title: string, children: ReactNode }) {
-    return (
-        <section className="mb-10">
-            <h2 className="mb-3 text-sm font-semibold text-ink">{title}</h2>
-            <div className="flex flex-wrap items-start gap-6">{children}</div>
-        </section>
-    );
+/** A group's samples, loaded the first time it is opened */
+function useSamples(id: string | null): GalleryGroupSamples | null {
+    const [loaded, setLoaded] = useState<Record<string, GalleryGroupSamples>>({});
+    useEffect(() => {
+        if (!id || loaded[id] || !SAMPLES[id]) return;
+        let live = true;
+        SAMPLES[id]().then(samples => { if (live) setLoaded(l => ({ ...l, [id]: samples })); });
+        return () => { live = false; };
+    }, [id, loaded]);
+    return id ? loaded[id] ?? null : null;
 }
 
 export default function UiStatesPreview() {
-    const [dark, setDark] = useState(false);
-    useDarkClass(dark);
-    // Fixed start times: the elapsed time counts up from 1:23 and 0:42
-    const [scanStart] = useState(() => Date.now() - 83_000);
-    const [planStart] = useState(() => Date.now() - 42_000);
+    const [route, setRoute] = useState(readRoute);
+    useEffect(() => {
+        const onHash = () => setRoute(readRoute());
+        window.addEventListener('hashchange', onHash);
+        return () => window.removeEventListener('hashchange', onHash);
+    }, []);
+    useDarkClass(route.dark);
+    const [search, setSearch] = useState('');
+
+    // The component asked for, its group; else the group asked for, else the first one there is
+    const componentGroup = route.component
+        ? Object.values(METAS).find(g => g.entries.some(e => e.name === route.component))?.id ?? null
+        : null;
+    const openGroup = componentGroup ?? (route.group && METAS[route.group] ? route.group : GROUPS.find(g => METAS[g.id])?.id ?? null);
+    const samples = useSamples(openGroup);
+    const meta = openGroup ? METAS[openGroup] : null;
+    const shown = meta?.entries.filter(e => !route.component || e.name === route.component) ?? [];
+
+    const query = search.trim().toLowerCase();
+    const menu = useMemo(() => GROUPS.map(g => ({
+        ...g,
+        entries: (METAS[g.id]?.entries ?? []).filter(e => !query || e.name.toLowerCase().includes(query)),
+        available: !!METAS[g.id],
+    })), [query]);
 
     return (
-        // A map-like backdrop behind the glass (the light and dark map styles' land colour)
-        <div className="min-h-screen bg-[#eceae6] p-8 text-ink dark:bg-[#2b2b2b]">
-            <header className="mb-8 flex items-center gap-4">
-                <h1 className="text-lg font-bold text-ink">ui states (dev)</h1>
-                <div role="group" aria-label="theme" className="flex overflow-hidden rounded-md border border-line">
-                    {(['light', 'dark'] as const).map(theme => (
-                        <button
-                            key={theme}
-                            type="button"
-                            aria-pressed={dark === (theme === 'dark')}
-                            onClick={() => setDark(theme === 'dark')}
-                            className={`px-3 py-1 text-sm ${dark === (theme === 'dark') ? 'bg-primary text-white' : 'bg-panel-solid text-ink'}`}
-                        >
-                            {theme}
-                        </button>
+        <GalleryDark.Provider value={route.dark}>
+            {/* A map-like backdrop behind the glass (the light and dark map styles' land colour) */}
+            <div className="flex min-h-screen bg-[#eceae6] text-ink dark:bg-[#2b2b2b]">
+                <nav aria-label="gallery" className="sticky top-0 flex h-screen w-64 shrink-0 flex-col gap-3 overflow-y-auto border-r border-line bg-panel-solid p-4">
+                    <h1 className="text-base font-bold text-ink">UI gallery (dev)</h1>
+                    <div role="group" aria-label="theme" className="flex overflow-hidden rounded-md border border-line">
+                        {(['light', 'dark'] as const).map(theme => (
+                            <a
+                                key={theme}
+                                href={href({ group: route.component ? null : openGroup, component: route.component }, theme === 'dark')}
+                                aria-current={route.dark === (theme === 'dark') ? 'true' : undefined}
+                                className={`flex-1 py-1 text-center text-sm ${navItemClass(route.dark === (theme === 'dark'))}`}
+                            >
+                                {theme}
+                            </a>
+                        ))}
+                    </div>
+                    <input
+                        type="search"
+                        value={search}
+                        onChange={e => setSearch(e.target.value)}
+                        placeholder="search by name"
+                        aria-label="search components by name"
+                        className={fieldClass()}
+                    />
+                    {menu.map(group => (
+                        <div key={group.id}>
+                            {group.available ? (
+                                <a
+                                    href={href({ group: group.id }, route.dark)}
+                                    aria-current={openGroup === group.id && !route.component ? 'page' : undefined}
+                                    className={`block rounded-md px-2 py-1 text-sm font-semibold ${navItemClass(openGroup === group.id && !route.component)}`}
+                                >
+                                    {group.title}
+                                </a>
+                            ) : (
+                                <p className="px-2 py-1 text-sm font-semibold text-ink-muted">{group.title} <span className="font-normal">(next round)</span></p>
+                            )}
+                            <ul className="mt-0.5">
+                                {group.entries.map(entry => (
+                                    <li key={entry.name}>
+                                        <a
+                                            href={href({ component: entry.name }, route.dark)}
+                                            aria-current={route.component === entry.name ? 'page' : undefined}
+                                            className={`block truncate rounded-md py-0.5 pr-2 pl-4 text-xs ${navItemClass(route.component === entry.name)}`}
+                                        >
+                                            {entry.name}
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                     ))}
-                </div>
-            </header>
+                </nav>
 
-            <Group title="saved notice (does not hide here; the app hides it after 6 s)">
-                <State label="17 stations and route">
-                    <PlannerSavedNotice notice={{ kind: 'stops-and-route', stations: 17 }} onDismiss={noop} autoHide={false} />
-                    <div className="h-3" />
-                </State>
-                <State label="17 stations only">
-                    <PlannerSavedNotice notice={{ kind: 'stops', stations: 17 }} onDismiss={noop} autoHide={false} />
-                    <div className="h-3" />
-                </State>
-                <State label="1 station">
-                    <PlannerSavedNotice notice={{ kind: 'stops', stations: 1 }} onDismiss={noop} autoHide={false} />
-                    <div className="h-3" />
-                </State>
-            </Group>
-
-            <Group title="scanning places">
-                <State label="scanning, elapsed time and cancel">
-                    <PlannerStep id="preview-scan" title="area & POIs">
-                        <ScanProgress label="scanning places" startedAt={scanStart} onCancel={noop} />
-                    </PlannerStep>
-                </State>
-            </Group>
-
-            <Group title="planning">
-                <State label="walking distances 8/21">
-                    <PlannerStep id="preview-plan-count" title="settings">
-                        <PlanProgressRow progress={{ step: 'distances', done: 8, total: 21 }} startedAt={planStart} onCancel={noop} />
-                    </PlannerStep>
-                </State>
-                <State label="a stage with no count (nothing reported yet)">
-                    <PlannerStep id="preview-plan-none" title="settings">
-                        <PlanProgressRow progress={null} startedAt={planStart} onCancel={noop} />
-                    </PlannerStep>
-                </State>
-            </Group>
-
-            <Group title="errors">
-                <State label="scan error (timed out)">
-                    <PlannerStep id="preview-scan-error" title="area & POIs">
-                        <PlannerAreaPoisStep
-                            step="drawn" pointCount={4} loaded={false} status="error" failure={scanFailure(null, 'timeout')} startedAt={null}
-                            counts={[]} selected={[]} priority={[]} dark={false}
-                            onDraw={noop} onScan={noop} onClearCorners={noop} onRedraw={noop} onCancel={noop} onRetry={noop}
-                            onSelectedChange={noop} onTogglePriority={noop}
-                        />
-                    </PlannerStep>
-                </State>
-                <State label="planning error">
-                    <PlannerStep id="preview-plan-error" title="settings">
-                        <Notice className="mt-2">OSRM returned HTTP 429: Too Many Requests</Notice>
-                    </PlannerStep>
-                </State>
-            </Group>
-
-            <Group title="step bar">
-                <State label="at step 1">
-                    <PlannerStepper statuses={plannerStepStatuses({ areaReady: false, routeReady: false, planned: false })} />
-                </State>
-                <State label="at step 2">
-                    <PlannerStepper statuses={plannerStepStatuses({ areaReady: true, routeReady: false, planned: false })} />
-                </State>
-                <State label="all complete">
-                    <PlannerStepper statuses={plannerStepStatuses({ areaReady: true, routeReady: true, planned: true })} />
-                </State>
-            </Group>
-
-            <Group title="trip: fill in times">
-                <PanelState label="normal (the trip has times)">
-                    <AutoCalculateSection hasTimes stopCount={12} onCalculate={noop} initial={{}} />
-                </PanelState>
-                <PanelState label="no existing times">
-                    <AutoCalculateSection hasTimes={false} stopCount={12} onCalculate={noop} initial={{}} />
-                </PanelState>
-                <PanelState label="with a validation error">
-                    <AutoCalculateSection hasTimes stopCount={12} onCalculate={noop} initial={{ startTime: '8 am', error: startTimeError('8 am') }} />
-                </PanelState>
-            </Group>
-        </div>
+                <main className="min-w-0 flex-1 p-8">
+                    {meta && (
+                        <header className="mb-8">
+                            <p className="text-xs text-ink-muted">
+                                {route.component
+                                    ? <a href={href({ group: meta.id }, route.dark)} className={`underline ${FOCUS_RING}`}>{meta.title}</a>
+                                    : meta.title}
+                            </p>
+                            <p className="mt-1 text-xs text-ink-muted">hover and keyboard focus are live: point at a control, or Tab to it</p>
+                        </header>
+                    )}
+                    {!meta && <p className="text-sm text-ink-muted">no such component or group</p>}
+                    {meta && !samples && <p className="text-sm text-ink-muted">loading…</p>}
+                    {meta && samples && shown.map(entry => (
+                        <Entry key={entry.name} name={entry.name} files={entry.files}>
+                            {samples[entry.name]?.() ?? <p className="text-sm text-danger-ink">no samples for “{entry.name}”</p>}
+                        </Entry>
+                    ))}
+                </main>
+            </div>
+        </GalleryDark.Provider>
     );
 }

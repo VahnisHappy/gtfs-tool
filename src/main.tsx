@@ -10,7 +10,7 @@ import AuthProvider from "./components/organisms/AuthProvider";
 
 const root = ReactDOM.createRoot(document.getElementById('root')!);
 
-// Development only: UI states of the planner and the editor (src/dev), before the router and auth, so it needs no
+// Development only: the UI gallery (src/dev), before the router and auth, so it needs no
 // login and calls no API. import.meta.env.DEV is false in a production build, which drops this
 // branch and the page with it.
 const DEV_UI_STATES = '#/dev/ui-states';
@@ -18,8 +18,8 @@ if (import.meta.env.DEV && location.hash.startsWith(DEV_UI_STATES)) {
     import('./dev/UiStatesPreview').then(({ default: UiStatesPreview }) => {
         root.render(<React.StrictMode><UiStatesPreview /></React.StrictMode>);
     });
-    // Leaving the page (or coming to it from the app) reloads into the right tree
-    window.addEventListener('hashchange', () => location.reload());
+    // Leaving the page reloads into the app (its own links, ?c= and ?g=, stay on the page)
+    window.addEventListener('hashchange', () => { if (!location.hash.startsWith(DEV_UI_STATES)) location.reload(); });
 } else {
     if (import.meta.env.DEV) {
         window.addEventListener('hashchange', () => { if (location.hash.startsWith(DEV_UI_STATES)) location.reload(); });
