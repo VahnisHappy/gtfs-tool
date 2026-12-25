@@ -40,8 +40,8 @@
   --success-soft: #d1ffdd;
   --success: #2e7d24;
   --success-ink: #ffffff;
-  --danger: #b91c1c;
-  --danger-ink: #b91c1c;
+  --danger: #c9030c;
+  --danger-ink: #c9030c;
   --placeholder: #6f6a61;
   --anchor: #ffffff;
   --anchor-ink: #1f1d1a;
@@ -219,7 +219,7 @@
   --focus: #0055aa;
   --primary-soft: #c7dfff;
   --primary-soft-ink: #1f1d1a;
-  --danger-ink: #b91c1c;
+  --danger-ink: #c9030c;
   /* end of popup light tokens */
 }
 

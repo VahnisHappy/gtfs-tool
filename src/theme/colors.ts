@@ -37,7 +37,8 @@ export const PALETTE = {
     successSoft: '#d1ffdd',
     /** The planner's saved notice (white text, 5.15:1) */
     success: '#2e7d24',
-    danger: '#b91c1c',
+    /** Error text and destructive fills: 6.0:1 on white, white text 6.0:1 */
+    danger: '#c9030c',
     route: '#4a4640',
     stopGravity: '#00695c',
     stopGrid: '#5b2a6e',
