@@ -33,7 +33,7 @@ export const LINK_BUTTON = `rounded text-xs font-medium text-primary-ink underli
 
 /**
  * The frosted-glass surface shared by the floating editor panel and the map
- * controls (style switcher, search). Colours are the theme tokens of
+ * controls (map style, search). Colours are the theme tokens of
  * index.css, so they follow the `dark` class.
  *
  * GLASS_FRAME: radius, border, shadow. GLASS_FILL: translucent background and
@@ -56,17 +56,33 @@ export const PANEL_FILL = 'bg-panel-glass backdrop-blur-[var(--glass-blur)] back
 export const DETAIL_PANEL_FILL = 'bg-panel-glass-detail backdrop-blur-[var(--glass-blur)] backdrop-saturate-[var(--glass-saturate)] inset-shadow-[0_1px_0_var(--color-panel-glass-highlight)]';
 
 /**
- * The top map controls (style switcher, "plan stations", search): one shape so
- * they can't drift apart. 38 px high, the style switcher's height (4 px padding
- * around 28 px items, 1 px border), with the glass frame's radius, border and shadow.
+ * The top map controls ("plan stations", map style, search): one shape so
+ * they can't drift apart. 38 px high, with the glass frame's radius, border and shadow.
  * MAP_CONTROL_SHAPE has no colours (the lime "plan stations" adds its own);
  * MAP_CONTROL is the glass version.
  */
 export const MAP_CONTROL_SHAPE = 'h-9.5 rounded-xl border shadow-lg';
 export const MAP_CONTROL = `${MAP_CONTROL_SHAPE} border-glass-border ${GLASS_FILL}`;
+/** A square icon button among the top map controls (map style, search); MAP_ICON_BUTTON_OPEN while its popover is open */
+export const MAP_ICON_BUTTON = `${MAP_CONTROL} flex w-9.5 items-center justify-center text-ink transition-colors ${FOCUS_RING_FLUSH}`;
+export const MAP_ICON_BUTTON_OPEN = 'bg-glass-hover!';
 
 /**
- * State colours shared by the left panel's tabs and the map style control
+ * The popovers of the top map controls: right-aligned 8 px below their button,
+ * in the right panels' glass. Motion: opens in 180 ms (fade in, 4 px down,
+ * scale 0.98 → 1, ease-out), closes in 150 ms (the reverse, ease-in);
+ * POPOVER_TIMEOUT_MS is usePresence's fallback for the exit.
+ */
+export const MAP_POPOVER = `absolute right-0 top-full mt-2 ${PANEL_FRAME} ${DETAIL_PANEL_FILL}`;
+export const POPOVER_TIMEOUT_MS = 250;
+export const POPOVER_MOTION = {
+    base: 'origin-top-right transition-[opacity,translate,scale] motion-reduce:transition-none',
+    shown: 'translate-y-0 scale-100 opacity-100 duration-180 ease-out',
+    hidden: '-translate-y-1 scale-98 opacity-0 duration-150 ease-in',
+} as const;
+
+/**
+ * State colours shared by the left panel's tabs and the map style menu
  * (streets / light / dark), defined once. List rows use the same hover and
  * focus (NAV_HOVER, NAV_FOCUS); their selected tint is their own (listRow.ts).
  *
@@ -79,7 +95,7 @@ export const NAV_SELECTED = 'bg-nav-selected text-nav-selected-ink';
 export const NAV_HOVER = 'hover:bg-nav-hover hover:text-nav-hover-ink';
 export const NAV_FOCUS = FOCUS_RING_FLUSH;
 
-/** A tab or map style button: its state colours */
+/** A tab or map style menu item: its state colours */
 export function navItemClass(selected: boolean): string {
     // Offset by 1 px, so the ring stands clear of a selected item too
     return `${NAV_FOCUS} focus-visible:ring-offset-1 ${selected ? NAV_SELECTED : `text-ink ${NAV_HOVER}`}`;

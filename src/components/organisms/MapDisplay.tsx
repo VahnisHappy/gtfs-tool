@@ -9,14 +9,12 @@ import { useEffect, useRef, useState } from "react"
 import 'mapbox-gl/dist/mapbox-gl.css'
 import SearchLocation from "../molecules/SearchLocation"
 import PlanStationsButton from "./planner/PlanStationsButton"
-import { MAP_STYLES } from "../../data"
+import MapStyleMenu from "./MapStyleMenu"
 import { isAnyDetailOpen } from "../../store/slices/appSlice"
 import { followContainerSize } from "../../services/followContainerSize"
 import { mapCovers, revealShift } from "../../services/revealMarker"
 import { rightPanelOpen, zoomToBoundsPadding, zoomToPoint } from "../../services/mapFocus"
 import { CONTROL_ZONE_GAP, rightPanelBottom, shouldShiftBottomControls } from "../../services/rightPanelBounds"
-import { TOP_CONTROL_GAP, planButtonCompact } from "../../services/topControlsLayout"
-import { MAP_CONTROL, navItemClass } from '../../theme/styles';
 
 export type MapDisplayProps = {
     data?: MapData,
@@ -40,14 +38,7 @@ const BOTTOM_CONTROLS = {
 } as const
 
 /** Where the top-right controls end: 10 px from the right edge, or 12 px left of an open right panel (12 + 338 + 10) */
-const TOP_CONTROLS_RIGHT = { closed: 10, open: 360 } as const
 const TOP_CONTROLS_RIGHT_CLASS = { closed: 'right-2.5', open: 'right-[360px]' } as const
-
-/** The style switcher, centred between the left panel (344 px) and an open right panel (362 px) */
-const SWITCHER_CENTRE = {
-    closed: 'left-[calc(50%+172px)]',
-    open: 'left-[calc(50%-9px)]',
-} as const
 
 export default function MapDisplay(props: MapDisplayProps) {
     const dispatch = useDispatch()
@@ -64,28 +55,6 @@ export default function MapDisplay(props: MapDisplayProps) {
     const store = useStore<RootState>()
     /** Read when a zoom-to runs (not a dependency: a panel opening or closing never moves the map) */
     const rightOpenNow = () => rightPanelOpen(store.getState().appState, isAnyDetailOpen(store.getState().appState))
-
-    // ── Top-right controls ("plan stations", search): they end 10 px from the right edge, or
-    // left of an open right panel. The room between them and the style switcher decides whether
-    // "plan stations" shows its label, so they never overlap it (the search button never grows;
-    // its popover opens below, clear of the switcher).
-    const switcherRef = useRef<HTMLDivElement>(null)
-    const [topSpace, setTopSpace] = useState<number | null>(null)
-    useEffect(() => {
-        const container = containerRef.current
-        const switcher = switcherRef.current
-        if (!container || !switcher) return
-        const controlsRight = isRightPanelOpen ? TOP_CONTROLS_RIGHT.open : TOP_CONTROLS_RIGHT.closed
-        const measure = () => {
-            const end = container.getBoundingClientRect().right - controlsRight
-            setTopSpace(Math.floor(end - switcher.getBoundingClientRect().right - TOP_CONTROL_GAP))
-        }
-        const observer = new ResizeObserver(measure) // also runs once when observing starts
-        observer.observe(container)
-        observer.observe(switcher)
-        return () => observer.disconnect()
-    }, [isRightPanelOpen])
-    const planCompact = planButtonCompact(topSpace)
 
     // Bottom-right controls move aside only while the open right panel reaches into their zone
     // (their top minus a 12 px gap). Re-checked when the panel's bottom edge changes, when the
@@ -204,39 +173,16 @@ export default function MapDisplay(props: MapDisplayProps) {
                 {props.children}
             </Mapbox>
 
-            {/* Top-right controls, 12 px apart, fixed in size (the search opens a popover below) */}
+            {/* Top-right controls, 12 px apart, fixed in size (the map style and search buttons open popovers below) */}
             <div data-covers-map="control" className={`absolute top-3 z-[1000] flex items-start gap-3 ${TOP_CONTROLS_RIGHT_CLASS[isRightPanelOpen ? 'open' : 'closed']}`}>
-                <PlanStationsButton compact={planCompact} />
+                <PlanStationsButton />
+                <MapStyleMenu />
                 {mapLoaded && (
                     <SearchLocation
                         placeholder="Search for a location"
                         map={mapRef.current?.getMap() || null}
                     />
                 )}
-            </div>
-
-            {/* Map style selector */}
-            {/* Centred in the map area between the floating editor panel and an open right panel */}
-            <div ref={switcherRef} data-covers-map="control" className={`absolute top-3 ${SWITCHER_CENTRE[isRightPanelOpen ? 'open' : 'closed']} z-10 flex -translate-x-1/2 items-center gap-1 px-1 ${MAP_CONTROL}`}>
-                {MAP_STYLES.map((style) => (
-                    <button
-                        key={style.id}
-                        onClick={() => dispatch(MapActions.actions.setMapStyle(style.id))}
-                        title={style.label}
-                        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${navItemClass(mapStyle === style.id)}`}
-                    >
-                        {style.label === 'streets' && (
-                            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256"><path d="M228.92,49.69a8,8,0,0,0-6.86-1.45L160.93,63.52,99.58,32.84a8,8,0,0,0-5.52-.6l-64,16A8,8,0,0,0,24,56V200a8,8,0,0,0,9.94,7.76l61.13-15.28,61.35,30.68A8.15,8.15,0,0,0,160,224a8,8,0,0,0,1.94-.24l64-16A8,8,0,0,0,232,200V56A8,8,0,0,0,228.92,49.69ZM104,52.94l48,24V203.06l-48-24ZM40,62.25l48-12v127.5l-48,12Zm176,131.5-48,12V78.25l48-12Z"></path></svg>
-                        )}
-                        {style.label === 'light' && (
-                            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"></path></svg>
-                        )}
-                        {style.label === 'dark' && (
-                            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.36A88,88,0,0,1,65.64,67.09,89,89,0,0,1,81.2,40.42C75.74,76.43,90.41,114.48,122,146S179.57,180.26,215.58,174.8A89,89,0,0,1,188.9,190.36Z"></path></svg>
-                        )}
-                        <span>{style.label}</span>
-                    </button>
-                ))}
             </div>
         </div>
     )

@@ -1,34 +1,26 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { geoApi } from '../../services/api'
 import type { GeocodingResult } from '../../services/api'
-import { DETAIL_PANEL_FILL, MAP_CONTROL, PANEL_FRAME } from '../../theme/styles'
+import { FOCUS_RING_FLUSH, MAP_ICON_BUTTON, MAP_ICON_BUTTON_OPEN, MAP_POPOVER, POPOVER_MOTION, POPOVER_TIMEOUT_MS } from '../../theme/styles'
 import { usePresence } from '../../hooks/usePresence'
+import { usePopoverDismiss } from '../../hooks/usePopoverDismiss'
 import { useStore } from 'react-redux'
 import type { RootState } from '../../store'
 import { isAnyDetailOpen } from '../../store/slices/appSlice'
 import { rightPanelOpen, zoomToBoundsPadding, zoomToPoint } from '../../services/mapFocus'
-import { FOCUS_RING_FLUSH } from '../../theme/styles';
 
 export type SearchLocationProps = {
   map: mapboxgl.Map | null
   placeholder?: string
 }
 
-/** Opens in 180 ms (ease-out) and closes in 150 ms (ease-in); the exit falls back to this timeout */
-const POPOVER_TIMEOUT_MS = 250
-/** Open: fade in, 4 px down, scale 0.98 → 1. Closed: the reverse */
-const POPOVER_MOTION = {
-  base: 'origin-top-right transition-[opacity,translate,scale] motion-reduce:transition-none',
-  shown: 'translate-y-0 scale-100 opacity-100 duration-180 ease-out',
-  hidden: '-translate-y-1 scale-98 opacity-0 duration-150 ease-in',
-} as const
-
 /**
  * The map's place search: a square button, the size of the other top controls,
  * that opens a popover below it (right-aligned, 8 px down, 320 px wide, in the
  * right panels' glass) with the field, a clear button and the suggestions.
  * The button never changes size, so nothing beside it moves. The popover
- * closes on the button, Esc, a picked result or a click outside; the clear
+ * closes on the button, Esc, a picked result, a click outside or the map
+ * style menu opening; the clear
  * button clears the text first and closes an empty search.
  */
 export default function SearchLocation({ map, placeholder = 'Search for a location' }: SearchLocationProps) {
@@ -62,15 +54,9 @@ export default function SearchLocation({ map, placeholder = 'Search for a locati
     if (open && present) inputRef.current?.focus()
   }, [open, present])
 
-  // A click outside the button and the popover closes it
-  useEffect(() => {
-    if (!open) return
-    const onPointerDown = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) close(false)
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    return () => document.removeEventListener('pointerdown', onPointerDown)
-  }, [open, close])
+  // A click outside the button and the popover closes it, and so does the map style menu opening
+  const dismiss = useCallback(() => close(false), [close])
+  usePopoverDismiss(open, rootRef, dismiss)
 
   const handleSearch = useCallback(async () => {
     const trimmed = query.trim()
@@ -140,9 +126,7 @@ export default function SearchLocation({ map, placeholder = 'Search for a locati
         aria-expanded={open}
         aria-controls={present ? popoverId : undefined}
         // Square, the top controls' shape; while open it shows as pressed
-        className={`${MAP_CONTROL} flex w-9.5 items-center justify-center transition-colors ${FOCUS_RING_FLUSH} ${
-          open ? 'bg-glass-hover! text-ink' : 'text-ink hover:text-ink'
-        }`}
+        className={`${MAP_ICON_BUTTON} ${open ? MAP_ICON_BUTTON_OPEN : ''}`}
       >
         <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256">
           <path d="M232.49,215.51,185,168a92.12,92.12,0,1,0-17,17l47.53,47.54a12,12,0,0,0,17-17ZM44,112a68,68,0,1,1,68,68A68.07,68.07,0,0,1,44,112Z"></path>
@@ -157,7 +141,7 @@ export default function SearchLocation({ map, placeholder = 'Search for a locati
           // Out of reach while closing
           inert={phase === 'exit'}
           onTransitionEnd={onTransitionEnd}
-          className={`absolute right-0 top-full mt-2 flex max-h-[min(360px,calc(100vh-5rem))] w-80 flex-col overflow-hidden ${PANEL_FRAME} ${DETAIL_PANEL_FILL} ${POPOVER_MOTION.base} ${
+          className={`${MAP_POPOVER} flex max-h-[min(360px,calc(100vh-5rem))] w-80 flex-col overflow-hidden ${POPOVER_MOTION.base} ${
             shown ? POPOVER_MOTION.shown : POPOVER_MOTION.hidden
           }`}
         >

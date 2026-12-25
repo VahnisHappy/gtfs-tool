@@ -26,7 +26,7 @@ export default function Tooltip({ id, text, show = true, placement = 'below', cl
                 role="tooltip"
                 className={`pointer-events-none invisible absolute top-full z-[1100] mt-1.5 w-max max-w-64 rounded-md border border-line bg-white px-2 py-1 text-xs font-medium ink-popup shadow-lg ${
                     placement === 'below-end' ? 'right-0' : 'left-0'
-                } ${show ? 'group-hover/tip:visible group-focus-within/tip:visible' : ''}`}
+                } ${show ? 'group-hover/tip:visible group-has-[:focus-visible]/tip:visible' : ''}`}
             >
                 {text}
             </span>
