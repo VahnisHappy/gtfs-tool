@@ -18,9 +18,13 @@ export type TextInputProps = {
     /** Short help under the field, announced with it */
     hint?: string;
     labelClassName?: string
+    maxLength?: number;
+    autoComplete?: string;
+    /** Gets the focus when the dialog it is in opens (Modal's data-autofocus) */
+    autoFocus?: boolean;
 }
 
-export default function TextInput({ label, value, onChange, onBlur, placeholder = "", error = false, errorMessage, disabled = false, readOnly = false, hint }: TextInputProps) {
+export default function TextInput({ label, value, onChange, onBlur, placeholder = "", error = false, errorMessage, disabled = false, readOnly = false, hint, maxLength, autoComplete, autoFocus = false }: TextInputProps) {
     const id = useId();
     const hintId = `${id}-hint`;
     const errorId = `${id}-error`;
@@ -37,6 +41,9 @@ export default function TextInput({ label, value, onChange, onBlur, placeholder 
                 placeholder={placeholder}
                 disabled={disabled}
                 readOnly={readOnly}
+                maxLength={maxLength}
+                autoComplete={autoComplete}
+                data-autofocus={autoFocus || undefined}
                 aria-invalid={invalid || undefined}
                 aria-describedby={describedBy(errorMessage && errorId, hint && hintId)}
                 // Read-only: the same solid border as the other fields, a muted fill and muted text

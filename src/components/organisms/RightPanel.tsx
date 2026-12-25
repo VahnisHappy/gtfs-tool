@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEventHandler, ReactNode } from 'react';
 import Tooltip from '../atoms/Tooltip';
+import { ModalHost } from '../atoms/modalHost';
 import { rightPanelBottom } from '../../services/rightPanelBounds';
 import { usePresence } from '../../hooks/usePresence';
 import { DETAIL_PANEL_FILL, PANEL_FRAME } from '../../theme/styles';
@@ -85,6 +86,8 @@ export default function RightPanel({
   // While open, report the panel's bottom edge (it changes with its content and the window
   // height), so the bottom-right map controls move aside only when the panel reaches them
   const panelRef = useRef<HTMLElement>(null);
+  // Dialogs opened inside cover only this panel (Modal `contained`)
+  const [modalHost, setModalHost] = useState<HTMLElement | null>(null);
   useEffect(() => {
     const panel = panelRef.current;
     if (!isOpen || !panel) return;
@@ -109,8 +112,9 @@ export default function RightPanel({
   );
 
   return (
+    <ModalHost.Provider value={modalHost}>
     <aside
-      ref={panelRef}
+      ref={el => { panelRef.current = el; setModalHost(el); }}
       // While open: a selected stop under it is panned out (revealMarker.ts)
       data-covers-map={isOpen ? 'panel' : undefined}
       aria-labelledby={label ? undefined : titleId}
@@ -160,5 +164,6 @@ export default function RightPanel({
         : content}
       {overlay}
     </aside>
+    </ModalHost.Provider>
   );
 }

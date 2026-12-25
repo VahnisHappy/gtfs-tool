@@ -63,6 +63,7 @@ export default function TripStopSequence({ routeId, error }: TripStopSequencePro
                 {sequence.length >= 2 && (
                     <AutoCalculateSection
                         hasTimes={sequence.some(s => s.stopTime?.arrivalTime || s.stopTime?.departureTime)}
+                        stopCount={sequence.length}
                         onCalculate={calculate}
                     />
                 )}

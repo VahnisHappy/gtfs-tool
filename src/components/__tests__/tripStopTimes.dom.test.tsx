@@ -159,14 +159,14 @@ describe('times that go backwards', () => {
     });
 });
 
-describe('auto calculate', () => {
-    const open = (user: User) => user.click(screen.getByRole('button', { name: 'auto calculate times' }));
-    const calculate = (user: User) => user.click(screen.getByRole('button', { name: 'calculate' }));
+describe('fill in times', () => {
+    const open = (user: User) => user.click(screen.getByRole('button', { name: 'fill in times' }));
+    const calculate = (user: User) => user.click(within(screen.getByRole('dialog', { name: 'fill in times' })).getByRole('button', { name: 'fill in times' }));
 
     it('asks before overwriting, then fills the rows with times in order, by the distance along the shape', async () => {
         const user = openTrip();
         await open(user);
-        await retype(user, screen.getByLabelText('start time') as HTMLInputElement, '23:59:00');
+        await retype(user, screen.getByLabelText('arrival at first stop') as HTMLInputElement, '23:59:00');
         await calculate(user);
         const question = screen.getByRole('dialog', { name: 'overwrite existing times?' });
         expect(values('arrival')[0]).toBe('08:00:00');
@@ -179,14 +179,28 @@ describe('auto calculate', () => {
         // a → b: about 1.2 km by road at 40 km/h, not the 111 m (10 s) in a straight line
         expect(all[2] - all[1]).toBeGreaterThan(100);
         expect(saveOff()).toBe(false);
-        expect(screen.queryByLabelText('start time')).toBeNull();
+        expect(screen.queryByLabelText('arrival at first stop')).toBeNull();
+    });
+
+    it('says how many stops get times; the note about replacing them only when there are some', async () => {
+        const note = /This replaces the times shown now/;
+        const user = openTrip();
+        await open(user);
+        const dialog = screen.getByRole('dialog', { name: 'fill in times' });
+        expect(within(dialog).getByText('Estimates times for all 3 stops from the distance between them.')).toBeTruthy();
+        expect(within(dialog).getByText(note)).toBeTruthy();
+        expect(document.activeElement).toBe(screen.getByLabelText('arrival at first stop'));
+        await user.click(within(dialog).getByRole('button', { name: 'cancel' }));
+        for (const input of [...inputs('arrival'), ...inputs('departure')]) await user.clear(input);
+        await open(user);
+        expect(screen.queryByText(note)).toBeNull();
     });
 
     it('cancelling the question keeps the times', async () => {
         const user = openTrip();
         await open(user);
         await calculate(user);
-        await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'cancel' }));
+        await user.click(within(screen.getByRole('dialog', { name: 'overwrite existing times?' })).getByRole('button', { name: 'cancel' }));
         expect(values('arrival')).toEqual(['08:00:00', '08:05:00', '08:14:42']);
     });
 

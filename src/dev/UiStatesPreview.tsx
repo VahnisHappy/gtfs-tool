@@ -1,12 +1,16 @@
 /**
- * Development only: the station planner's UI states, without running a plan.
- * Opened at #/dev/planner-states (main.tsx mounts it before the router and
+ * Development only: UI states of the station planner (without running a plan)
+ * and of the editor's dialogs. Opened at #/dev/ui-states (main.tsx mounts it before the router and
  * auth, only when import.meta.env.DEV, so it is not in the production build).
  *
  * Every state renders the REAL component with fixed props: edit the
  * component, and the app and this page both change. No store, no API calls.
  */
 import { useState, type ReactNode } from 'react';
+import { ModalHost } from '../components/atoms/modalHost';
+import AutoCalculateSection from '../components/molecules/AutoCalculateSection';
+import { calculateStopTimes } from '../services/autoStopTimes';
+import type { Route } from '../types';
 import useDarkClass from '../hooks/useDarkClass';
 import { DETAIL_PANEL_FILL, PANEL_FRAME } from '../theme/styles';
 import PlannerSavedNotice from '../components/organisms/planner/PlannerSavedNotice';
@@ -20,6 +24,29 @@ import { plannerStepStatuses } from '../services/planner/plannerSteps';
 import { scanFailure } from '../services/planner/scanArea';
 
 const noop = () => {};
+
+/** The real message for a start time that is not a time (the check runs before the route is needed) */
+function startTimeError(startTime: string): string {
+    try {
+        calculateStopTimes([], { id: { value: 'R1' }, stopIds: [], path: [] } as Pick<Route, 'id' | 'stopIds' | 'path'>, { startTime, speedKph: 40, dwellSeconds: 30 });
+        return '';
+    } catch (err) {
+        return (err as Error).message;
+    }
+}
+
+/** A state that opens a dialog over its panel: the panel is as tall as the trip panel's dialog needs, and hosts it (Modal `contained`) */
+function PanelState({ label, children }: { label: string, children: ReactNode }) {
+    const [host, setHost] = useState<HTMLElement | null>(null);
+    return (
+        <figure className="m-0">
+            <figcaption className="mb-1.5 font-mono text-xs text-ink-muted">{label}</figcaption>
+            <div ref={setHost} className={`relative h-[600px] w-[338px] p-4 ${PANEL_FRAME} ${DETAIL_PANEL_FILL}`}>
+                <ModalHost.Provider value={host}>{children}</ModalHost.Provider>
+            </div>
+        </figure>
+    );
+}
 
 /** One state: its label above a panel as wide as the planner (RightPanel: 338 px), on the same glass */
 function State({ label, children }: { label: string, children: ReactNode }) {
@@ -40,7 +67,7 @@ function Group({ title, children }: { title: string, children: ReactNode }) {
     );
 }
 
-export default function PlannerStatesPreview() {
+export default function UiStatesPreview() {
     const [dark, setDark] = useState(false);
     useDarkClass(dark);
     // Fixed start times: the elapsed time counts up from 1:23 and 0:42
@@ -51,7 +78,7 @@ export default function PlannerStatesPreview() {
         // A map-like backdrop behind the glass (the light and dark map styles' land colour)
         <div className="min-h-screen bg-[#eceae6] p-8 text-ink dark:bg-[#2b2b2b]">
             <header className="mb-8 flex items-center gap-4">
-                <h1 className="text-lg font-bold text-ink">planner states (dev)</h1>
+                <h1 className="text-lg font-bold text-ink">ui states (dev)</h1>
                 <div role="group" aria-label="theme" className="flex overflow-hidden rounded-md border border-line">
                     {(['light', 'dark'] as const).map(theme => (
                         <button
@@ -131,6 +158,18 @@ export default function PlannerStatesPreview() {
                 <State label="all complete">
                     <PlannerStepper statuses={plannerStepStatuses({ areaReady: true, routeReady: true, planned: true })} />
                 </State>
+            </Group>
+
+            <Group title="trip: fill in times">
+                <PanelState label="normal (the trip has times)">
+                    <AutoCalculateSection hasTimes stopCount={12} onCalculate={noop} initial={{}} />
+                </PanelState>
+                <PanelState label="no existing times">
+                    <AutoCalculateSection hasTimes={false} stopCount={12} onCalculate={noop} initial={{}} />
+                </PanelState>
+                <PanelState label="with a validation error">
+                    <AutoCalculateSection hasTimes stopCount={12} onCalculate={noop} initial={{ startTime: '8 am', error: startTimeError('8 am') }} />
+                </PanelState>
             </Group>
         </div>
     );

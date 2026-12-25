@@ -51,7 +51,7 @@ describe('calculateStopTimes', () => {
         expect(() => calculateStopTimes([a, b], { ...route, path: [] }, input)).toThrow(/R1 has no shape/);
         expect(() => calculateStopTimes([b, a, c], route, input)).toThrow(/don't follow the shape/);
         expect(() => calculateStopTimes([a, { stopId: 'x', point: null }], route, input)).toThrow('stop x not found');
-        expect(() => calculateStopTimes([a, b], route, { ...input, startTime: '8 AM' })).toThrow(/start time/);
+        expect(() => calculateStopTimes([a, b], route, { ...input, startTime: '8 AM' })).toThrow(/arrival at first stop/);
         expect(() => calculateStopTimes([a, b], route, { ...input, speedKph: 0 })).toThrow(/speed/);
     });
 });

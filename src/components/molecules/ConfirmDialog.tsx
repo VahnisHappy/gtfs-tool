@@ -16,26 +16,29 @@ export type ConfirmDialogProps = {
     busyLabel?: string;
     onConfirm?: () => void;
     onCancel: () => void;
+    /** Opened from a right panel: covers only that panel (Modal `contained`) */
+    contained?: boolean;
 };
 
 /**
  * A yes/no question in the glass style of the editor panel. Focus starts on
- * the cancelling button, so Enter never confirms by accident.
+ * the cancelling button, so Enter never confirms by accident (or on a field in
+ * `children` marked data-autofocus: a small form, like "fill in times").
  */
 export default function ConfirmDialog({
     isOpen, title, children, confirmLabel, cancelLabel = 'cancel', tone = 'neutral',
-    busy = false, busyLabel = 'working…', onConfirm, onCancel,
+    busy = false, busyLabel = 'working…', onConfirm, onCancel, contained = false,
 }: ConfirmDialogProps) {
     return (
         <Modal
             isOpen={isOpen}
             onClose={() => { if (!busy) onCancel(); }}
             title={title}
-            panelClassName={`max-w-md text-ink ${GLASS_FRAME} ${GLASS_FILL}`}
-            titleClassName="text-lg font-semibold text-ink"
-        >
-            <div className="space-y-3 text-sm text-ink">{children}</div>
-            <div className="mt-6 flex justify-end gap-3">
+            contained={contained}
+            // In a panel: solid, so the panel's own content doesn't show through
+            panelClassName={`max-w-md text-ink ${GLASS_FRAME} ${contained ? 'bg-panel-solid' : GLASS_FILL}`}
+            titleClassName="text-[17px] font-semibold text-ink"
+            footer={<>
                 <button
                     type="button"
                     data-autofocus
@@ -57,7 +60,9 @@ export default function ConfirmDialog({
                         {busy ? busyLabel : confirmLabel}
                     </button>
                 )}
-            </div>
+            </>}
+        >
+            <div className="space-y-3 text-sm text-ink">{children}</div>
         </Modal>
     );
 }

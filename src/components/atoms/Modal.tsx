@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef } from 'react';
+import { useContext, useEffect, useId, useRef } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { ModalHost } from './modalHost';
 
 export type ModalProps = {
   isOpen: boolean;
@@ -11,23 +12,30 @@ export type ModalProps = {
   panelClassName?: string;
   /** Classes of the title (default: large bold) */
   titleClassName?: string;
+  /** The dialog's buttons, aligned right under one thin line */
+  footer?: ReactNode;
+  /** Opened from inside a right panel: covers only that panel (rounded like it), not the page */
+  contained?: boolean;
 };
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
  * A modal dialog, rendered at the page root (a portal: an ancestor with a
- * transform or translate would otherwise trap a fixed overlay inside it).
+ * transform or translate would otherwise trap a fixed overlay inside it), or,
+ * `contained`, in the right panel it was opened from (ModalHost).
  * Escape closes it; focus moves into it (an element marked data-autofocus,
  * else the first focusable one), stays inside while it is open, and returns
  * to where it was when it closes.
  */
 export default function Modal({
-  isOpen, onClose, children, title,
+  isOpen, onClose, children, title, footer, contained = false,
   panelClassName = 'bg-white rounded-lg shadow-xl max-w-2xl',
   titleClassName = 'text-2xl font-bold',
 }: ModalProps) {
   const titleId = useId();
+  const panelHost = useContext(ModalHost);
+  const host = contained && panelHost ? panelHost : document.body;
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -63,9 +71,10 @@ export default function Modal({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[2000] flex items-center justify-center" onKeyDown={handleKeyDown}>
+    // In a panel: over its border too (-inset-px) and with its rounded corners
+    <div className={`${host === document.body ? 'fixed inset-0 z-[2000]' : 'absolute -inset-px z-[100] rounded-[inherit]'} flex items-center justify-center`} onKeyDown={handleKeyDown}>
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/30" aria-hidden="true" onClick={onClose} />
+      <div className="absolute inset-0 rounded-[inherit] bg-black/30" aria-hidden="true" onClick={onClose} />
 
       {/* Dialog */}
       <div
@@ -73,10 +82,10 @@ export default function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
-        className={`relative w-full mx-4 max-h-[90vh] overflow-y-auto ${panelClassName}`}
+        className={`relative w-full mx-4 ${host === document.body ? 'max-h-[90vh]' : 'max-h-[calc(100%-2rem)]'} overflow-y-auto ${panelClassName}`}
       >
         {title && (
-          <div className="flex items-center justify-between p-6 border-b border-line">
+          <div className="flex items-center justify-between px-6 pt-5">
             <h2 id={titleId} className={titleClassName}>{title}</h2>
             <button
               type="button"
@@ -90,11 +99,13 @@ export default function Modal({
         )}
 
         {/* Body */}
-        <div className="p-6">
+        <div className={title ? 'px-6 pt-3 pb-6' : 'p-6'}>
           {children}
         </div>
+
+        {footer && <div className="flex justify-end gap-3 border-t border-line px-6 py-4">{footer}</div>}
       </div>
     </div>,
-    document.body,
+    host,
   );
 }

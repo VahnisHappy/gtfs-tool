@@ -1,5 +1,5 @@
 /**
- * "auto calculate times": each stop's times from a start time, an average speed
+ * "fill in times": each stop's times from the arrival at the first stop, an average speed
  * and a dwell time. The distance between stops is measured along the route's
  * shape (the road), never as a straight line; without a usable shape it fails
  * with a message for the dialog.
@@ -49,7 +49,7 @@ export function stopDistancesAlongRoute(stops: readonly StopAt[], route: ShapedR
 /** Arrive, wait the dwell time, drive on; the last stop has no dwell time */
 export function calculateStopTimes(stops: readonly StopAt[], route: ShapedRoute, input: AutoTimesInput): CalculatedStopTime[] {
     const start = timeToSeconds(input.startTime);
-    if (start === null) throw new Error('start time must be a time like 08:00:00');
+    if (start === null) throw new Error('arrival at first stop must be a time like 08:00:00');
     if (!(input.speedKph > 0)) throw new Error('average speed must be more than 0');
     const { meters, exported } = stopDistancesAlongRoute(stops, route);
     const dwell = Math.max(0, Math.round(input.dwellSeconds));
