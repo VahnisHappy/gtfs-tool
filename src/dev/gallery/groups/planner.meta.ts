@@ -7,8 +7,9 @@ const meta: GalleryGroupMeta = {
     title: 'planner',
     entries: [
         { name: 'PlannerSavedNotice', files: [`${P}/PlannerSavedNotice.tsx`] },
-        { name: 'ScanProgress', files: [`${P}/ScanProgress.tsx`] },
-        { name: 'PlanProgressRow', files: [`${P}/PlanProgressRow.tsx`] },
+        { name: 'loader drawings', files: ['src/services/planner/loaderDrawings.ts', `${P}/ScanProgress.tsx`] },
+        { name: 'ScanProgress', files: [`${P}/ScanProgress.tsx`, 'src/hooks/useElapsed.ts'] },
+        { name: 'PlanProgressRow', files: [`${P}/PlanProgressRow.tsx`, 'src/services/planProgress.ts'] },
         { name: 'PlannerAreaPoisStep', files: [`${P}/PlannerAreaPoisStep.tsx`] },
         { name: 'PlannerStep', files: [`${P}/PlannerStep.tsx`] },
         { name: 'PlannerStepper', files: [`${P}/PlannerStepper.tsx`] },

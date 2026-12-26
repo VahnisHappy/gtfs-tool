@@ -13,6 +13,12 @@ export type ShownPlan = { stations: readonly PlannedStation[]; method: Candidate
 export const planMethod = createViewStore<ShownPlan>();
 
 /**
+ * Set while a new plan runs and will replace the stations on the map: they are
+ * dimmed until it finishes, and back at once when it is cancelled or fails.
+ */
+export const planDimmed = createViewStore<true>();
+
+/**
  * The method of `stations`: only while they are the stations it was set with.
  * Anything that replaces or clears the planned stations (results cleared, a
  * new plan, the planner closed, another project) makes it null, so a stale

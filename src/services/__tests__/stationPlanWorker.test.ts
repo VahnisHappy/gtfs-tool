@@ -12,7 +12,7 @@ import { APP_PLAN_SETTINGS } from '../../constants/plannerMethod';
 import { buildComparisonExport, runStationPlan } from '../stationPlanRunner';
 import type { PlanRunInput, PlanRunResult } from '../stationPlanRunner';
 import type { PlanProgress } from '../planProgress';
-import { planProgressLabel } from '../planProgress';
+import { planProgressLabel, planProgressStage } from '../planProgress';
 import { startPlanRun } from '../stationPlanWorker';
 import type { PlanWorker, PlanWorkerMessage } from '../stationPlanWorker';
 import { clearWalkingDistanceCache } from '../walkingDistanceMatrix';
@@ -161,9 +161,18 @@ describe('cancelled and older runs', () => {
     });
 });
 
-it('progress lines', () => {
-    expect(planProgressLabel(null)).toBe('preparing…');
-    expect(planProgressLabel({ step: 'distances', done: 3, total: 8 })).toBe('getting walking distances… 3/8');
-    expect(planProgressLabel({ step: 'testing', stations: 5, run: 2, runs: 3 })).toBe('testing 5 stations… run 2/3');
-    expect(planProgressLabel({ step: 'testing', stations: 1, run: 1, runs: 3 })).toBe('testing 1 station… run 1/3');
+it('progress lines: the stage, and the share of walking distances rounded down', () => {
+    expect(planProgressLabel(null)).toBe('getting ready…');
+    expect(planProgressLabel({ step: 'distances', done: 0, total: 21 })).toBe('measuring walking distances… 0%');
+    expect(planProgressLabel({ step: 'distances', done: 8, total: 21 })).toBe('measuring walking distances… 38%');
+    expect(planProgressLabel({ step: 'distances', done: 199, total: 200 })).toBe('measuring walking distances… 99%');
+    expect(planProgressLabel({ step: 'distances', done: 21, total: 21 })).toBe('measuring walking distances… 100%');
+    for (const progress of [
+        { step: 'testing', stations: 5, run: 2, runs: 3 },
+        { step: 'refining', stations: 5 },
+        { step: 'placing', stations: 1 },
+    ] as const) expect(planProgressLabel(progress)).toBe('choosing the best stations…');
+    expect(planProgressStage(null)).toBe('getting ready');
+    expect(planProgressStage({ step: 'distances', done: 8, total: 21 })).toBe('measuring walking distances');
+    expect(planProgressStage({ step: 'placing', stations: 3 })).toBe('choosing the best stations');
 });

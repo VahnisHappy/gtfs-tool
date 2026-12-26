@@ -16,3 +16,21 @@ export function useElapsed(startedAt: number | null): number {
     }, [startedAt]);
     return startedAt === null ? 0 : now - startedAt;
 }
+
+/**
+ * True once `active` has stayed true for `delayMs`, false again the moment it
+ * turns false: a loading state shows only when the wait is long enough to see,
+ * and never holds anything back.
+ */
+export function useShownAfter(active: boolean, delayMs: number): boolean {
+    const [shown, setShown] = useState(false);
+    useEffect(() => {
+        if (!active) return;
+        const timer = setTimeout(() => setShown(true), delayMs);
+        return () => { clearTimeout(timer); setShown(false); };
+    }, [active, delayMs]);
+    return active && shown;
+}
+
+/** Loading drawings and the dimming of replaced results wait this long */
+export const LOADING_SHOW_DELAY_MS = 300;

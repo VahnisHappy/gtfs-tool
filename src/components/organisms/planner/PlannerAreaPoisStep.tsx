@@ -87,7 +87,7 @@ export default function PlannerAreaPoisStep({
     // drawn: scanning, failed or loaded
     return (
         <>
-            {status === 'loading' && <ScanProgress label="scanning places" startedAt={startedAt} onCancel={onCancel} />}
+            {status === 'loading' && <ScanProgress label="scanning places" startedAt={startedAt} onCancel={onCancel} dark={dark} />}
 
             {/* A failed scan is an error notice; a cancelled one plain muted text. "try again" is not offered for a truncated result */}
             {(status === 'error' || status === 'cancelled') && failure && (() => {

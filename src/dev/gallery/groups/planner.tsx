@@ -1,7 +1,10 @@
 /* eslint-disable react-refresh/only-export-components -- the default export is the group's
    lazy-loaded map of samples, not a component; the gallery needs no fast refresh */
 import PlannerSavedNotice from '../../../components/organisms/planner/PlannerSavedNotice';
-import ScanProgress from '../../../components/organisms/planner/ScanProgress';
+import ScanProgress, { LoaderDrawingFrame, LoaderDrawingLoop } from '../../../components/organisms/planner/ScanProgress';
+import { DRAW_MS, FINISHED_MS, loadLoaderDrawings, SHAPE_IN_MS } from '../../../services/planner/loaderDrawings';
+import type { LoaderDrawing } from '../../../services/planner/loaderDrawings';
+import { DETAIL_PANEL_FILL, PANEL_FRAME } from '../../../theme/styles';
 import PlanProgressRow from '../../../components/organisms/planner/PlanProgressRow';
 import PlannerAreaPoisStep from '../../../components/organisms/planner/PlannerAreaPoisStep';
 import PlannerStepper from '../../../components/organisms/planner/PlannerStepper';
@@ -23,9 +26,41 @@ import { setContent, setImportedRoute, setPlannedStations, openPlanner } from '.
 import type { CandidateMethod, ImportedRoute, PlannedStation, Point, RouteOption, RouteReview } from '../../../types';
 import type { CoverageEntry } from '../../../store/states';
 import type { PlanRunResult } from '../../../services/stationPlanRunner';
-import { useState, type ComponentProps } from 'react';
-import { noop, type GalleryGroupSamples } from '../galleryContext';
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { noop, useGalleryDark, type GalleryGroupSamples } from '../galleryContext';
 import { ClickedOnce, Elapsed, PanelState, ScreenState, State, StoreState } from '../Frame';
+
+// ---- loading drawings ------------------------------------------------------------------------
+
+/** The gallery's light/dark switch, for a component that takes `dark` */
+function WithDark({ children }: { children: (dark: boolean) => ReactNode }) {
+    return <>{children(useGalleryDark())}</>;
+}
+
+/** Each category's drawing: finished (what reduced motion shows), half drawn, and playing its loop */
+function DrawingSamples() {
+    const dark = useGalleryDark();
+    const [drawings, setDrawings] = useState<LoaderDrawing[] | null>(null);
+    useEffect(() => { loadLoaderDrawings().then(setDrawings); }, []);
+    if (!drawings) return <p className="text-sm text-ink-muted">loading drawings…</p>;
+    const cell = (caption: string, drawing: ReactNode) => (
+        <div className="flex flex-col items-center gap-1">
+            {drawing}
+            <span className="font-mono text-[10px] text-ink-muted">{caption}</span>
+        </div>
+    );
+    return <>
+        {drawings.map(d => (
+            <State key={d.category} label={`${d.category} · ${d.lines.length} lines (${d.lines.filter(l => l.reveal.kind === 'circle').length} circular)`}>
+                <div className={`flex gap-3 p-3 ${PANEL_FRAME} ${DETAIL_PANEL_FILL}`}>
+                    {cell('finished (still)', <LoaderDrawingFrame drawing={d} ms={FINISHED_MS} dark={dark} />)}
+                    {cell('half drawn', <LoaderDrawingFrame drawing={d} ms={SHAPE_IN_MS + DRAW_MS / 2} dark={dark} />)}
+                    {cell('playing', <LoaderDrawingLoop drawings={[d]} dark={dark} />)}
+                </div>
+            </State>
+        ))}
+    </>;
+}
 
 // ---- mock data -------------------------------------------------------------------------------
 
@@ -113,11 +148,13 @@ const samples: GalleryGroupSamples = {
         </PanelState>
     </>,
 
+    'loader drawings': () => <DrawingSamples />,
+
     ScanProgress: () => (
-        <PanelState label="scanning, elapsed time and cancel">
+        <PanelState label="scanning: the drawings loop after 300 ms (all categories)">
             <Elapsed seconds={83}>{startedAt => (
                 <PlannerStep id="g-scan" title="area & POIs">
-                    <ScanProgress label="scanning places" startedAt={startedAt} onCancel={noop} />
+                    <WithDark>{dark => <ScanProgress label="scanning places" startedAt={startedAt} onCancel={noop} dark={dark} />}</WithDark>
                 </PlannerStep>
             )}</Elapsed>
         </PanelState>
@@ -125,16 +162,19 @@ const samples: GalleryGroupSamples = {
 
     PlanProgressRow: () => (
         <Elapsed seconds={42}>{startedAt => <>
-            <PanelState label="walking distances 8/21">
-                <PlannerStep id="g-plan-count" title="settings">
-                    <PlanProgressRow progress={{ step: 'distances', done: 8, total: 21 }} startedAt={startedAt} onCancel={noop} />
-                </PlannerStep>
-            </PanelState>
-            <PanelState label="a stage with no count (nothing reported yet)">
-                <PlannerStep id="g-plan-none" title="settings">
-                    <PlanProgressRow progress={null} startedAt={startedAt} onCancel={noop} />
-                </PlannerStep>
-            </PanelState>
+            {([
+                ['no count yet (getting ready)', null],
+                ['walking distances 0/21: 0%', { step: 'distances', done: 0, total: 21 }],
+                ['walking distances 8/21: 38%', { step: 'distances', done: 8, total: 21 }],
+                ['walking distances 21/21: 100%', { step: 'distances', done: 21, total: 21 }],
+                ['choosing stations (count search run 2/3)', { step: 'testing', stations: 5, run: 2, runs: 3 }],
+            ] as const).map(([label, progress]) => (
+                <PanelState key={label} label={label}>
+                    <PlannerStep id={`g-plan-${label}`} title="settings">
+                        <PlanProgressRow progress={progress} startedAt={startedAt} onCancel={noop} />
+                    </PlannerStep>
+                </PanelState>
+            ))}
         </>}</Elapsed>
     ),
 

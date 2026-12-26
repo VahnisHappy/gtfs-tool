@@ -16,6 +16,7 @@ import {
     setPriorityCategoryIds, setRouteOptions, setStationPlanPointA, setStationPlanPointB, startArea,
 } from '../../store/slices/appSlice';
 import PolygonResultsPanel from '../organisms/planner/PolygonResultsPanel';
+import { planDimmed } from '../../services/planner/planMethod';
 import type { POI } from '../../types';
 
 vi.mock('../../services/planner/routeSuggestion', () => ({
@@ -80,10 +81,10 @@ describe('a running plan', () => {
     it('shows its step and elapsed time, then the stations', async () => {
         const { worker } = await startPlanning();
         expect(worker.request.input).toMatchObject({ minStopSpacing: 150, gravityRadius: 700, method: 'gravity-sa', customStationCount: null });
-        screen.getByText('preparing…');
+        screen.getByText('getting ready…');
         screen.getByText('0:00');
         worker.send({ type: 'progress', progress: { step: 'testing', stations: 5, run: 3, runs: 3 } });
-        screen.getByText('testing 5 stations… run 3/3');
+        screen.getByText('choosing the best stations…');
         worker.finish();
         expect(stations()).toHaveLength(1);
         expect(screen.queryByRole('button', { name: 'cancel' })).toBeNull();
@@ -97,7 +98,7 @@ describe('a running plan', () => {
         await user.click(screen.getByRole('button', { name: 'plan (2 POIs)' }));
         worker.finish();
         expect(stations()).toEqual([]);
-        screen.getByText('preparing…'); // the new run goes on
+        screen.getByText('getting ready…'); // the new run goes on
         FakeWorker.all[1].finish();
         expect(stations()).toHaveLength(1);
     });
@@ -145,5 +146,40 @@ describe('a running plan', () => {
         expect(save().disabled).toBe(false);
         await user.click(screen.getByRole('button', { name: 'plan (2 POIs)' }));
         expect(save().disabled).toBe(true);
+    });
+
+    it('screen readers hear the stage, not the count', async () => {
+        const { worker } = await startPlanning();
+        const status = () => screen.getAllByRole('status').map(s => s.textContent);
+        expect(status()).toContain('getting ready');
+        worker.send({ type: 'progress', progress: { step: 'distances', done: 8, total: 21 } });
+        screen.getByText('measuring walking distances… 38%');
+        expect(status()).toContain('measuring walking distances');
+        expect(status().join(' ')).not.toContain('%');
+    });
+
+    it('a new plan dims the plan it replaces after a moment; cancel or an error brings it back', async () => {
+        const { user, worker } = await startPlanning();
+        await user.click(screen.getByRole('button', { name: 'cancel' }));
+        act(() => { store.dispatch(setPlannedStations([{ position: A, index: 1, nearbyPOIs: [] }])); });
+        const results = () => screen.getByRole('list', { name: 'planned stations' }).parentElement!;
+        const wait = (ms: number) => act(() => new Promise(resolve => setTimeout(resolve, ms)));
+
+        await user.click(screen.getByRole('button', { name: 'plan (2 POIs)' }));
+        expect(results().className).not.toContain('opacity-40'); // not at once: a quick plan never flickers
+        await wait(350);
+        expect(results().className).toContain('opacity-40');
+        expect(planDimmed.get()).toBe(true);
+        await user.click(screen.getByRole('button', { name: 'cancel' }));
+        expect(results().className).not.toContain('opacity-40');
+        expect(planDimmed.get()).toBeNull();
+
+        await user.click(screen.getByRole('button', { name: 'plan (2 POIs)' }));
+        await wait(350);
+        expect(planDimmed.get()).toBe(true);
+        FakeWorker.all[2].send({ type: 'error', message: 'no distances' });
+        expect(results().className).not.toContain('opacity-40');
+        expect(planDimmed.get()).toBeNull();
+        expect(worker.terminate).toHaveBeenCalled();
     });
 });

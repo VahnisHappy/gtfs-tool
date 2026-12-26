@@ -9,15 +9,24 @@ export type PlanProgress =
     /** A fixed count: its SA run */
     | { step: 'placing', stations: number };
 
-const stationCount = (n: number) => `${n} station${n !== 1 ? 's' : ''}`;
+/** Share of the walking distances measured, rounded down: 100 only when all are */
+export function distancesPercent(done: number, total: number): number {
+    return done >= total ? 100 : Math.floor((done / total) * 100);
+}
 
-/** The planner's line for a step, e.g. "testing 5 stations… run 2/3"; null: nothing reported yet */
+/** The planner's line for a step, e.g. "measuring walking distances… 38%"; null: nothing reported yet */
 export function planProgressLabel(progress: PlanProgress | null): string {
     switch (progress?.step) {
-        case undefined: return 'preparing…';
-        case 'distances': return `getting walking distances… ${progress.done}/${progress.total}`;
-        case 'testing': return `testing ${stationCount(progress.stations)}… run ${progress.run}/${progress.runs}`;
-        case 'refining': return `refining ${stationCount(progress.stations)}…`;
-        case 'placing': return `placing ${stationCount(progress.stations)}…`;
+        case undefined: return 'getting ready…';
+        case 'distances': return `measuring walking distances… ${distancesPercent(progress.done, progress.total)}%`;
+        // The count search and the placement: one stage for the reader
+        case 'testing':
+        case 'refining':
+        case 'placing': return 'choosing the best stations…';
     }
+}
+
+/** The stage alone, for screen readers: it changes a few times a run, not with every step */
+export function planProgressStage(progress: PlanProgress | null): string {
+    return planProgressLabel(progress).replace(/….*$/, '');
 }

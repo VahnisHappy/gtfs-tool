@@ -4,6 +4,7 @@ import { Source, Layer, Marker, useMap } from 'react-map-gl/mapbox';
 import { setViaPoints } from '../../../store/slices/appSlice';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { stationHighlight } from '../../../services/stopHighlight';
+import { planDimmed } from '../../../services/planner/planMethod';
 import { effectiveCorridorGeoJSON } from '../../../services/planner/corridorCoverage';
 import { useCorridorPath } from '../../../hooks/useCorridorPath';
 import { useMapTheme } from '../../../hooks/useMapTheme';
@@ -36,6 +37,8 @@ export default function StationPlanDisplay() {
     const plannedStations = useSelector((state: RootState) => state.appState.plannedStations);
     /** The station whose row in the results is hovered or focused */
     const highlighted = useSyncExternalStore(stationHighlight.subscribe, stationHighlight.get);
+    // A new plan is running: these stations are about to be replaced
+    const dimmed = useSyncExternalStore(planDimmed.subscribe, planDimmed.get) !== null;
     const routePath = useSelector((state: RootState) => state.appState.stationPlanRoutePath);
     const importedRoute = useSelector((state: RootState) => state.appState.importedRoute);
     const corridorPath = useCorridorPath();
@@ -320,7 +323,7 @@ export default function StationPlanDisplay() {
                 Mapbox sets pointer-events: auto inline on its markers) */}
             {plannedStations.map(s => (
                 // The hovered or focused station (its row in the results) on top of the others
-                <Marker key={s.index} longitude={s.position.lng} latitude={s.position.lat} anchor="center" className={`pointer-events-none! ${s.index === highlighted ? 'z-3' : 'z-2'}`}>
+                <Marker key={s.index} longitude={s.position.lng} latitude={s.position.lat} anchor="center" className={`pointer-events-none! transition-opacity ${s.index === highlighted ? 'z-3' : 'z-2'} ${dimmed ? 'opacity-40' : ''}`}>
                     <StopShapeIcon kind={station.kind} size={STATION_ICON_SIZE}>{s.index}</StopShapeIcon>
                 </Marker>
             ))}
