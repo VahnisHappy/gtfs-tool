@@ -8,6 +8,7 @@ const meta: GalleryGroupMeta = {
     title: 'map',
     entries: [
         { name: 'POI category selector', files: [`${P}/PlannerAreaPoisStep.tsx`, 'src/services/planner/poiCategories.ts', 'src/data/index.ts'] },
+        { name: 'POI colours', files: ['src/data/index.ts', 'src/services/planner/poiCategories.ts'] },
         { name: 'POI dots', files: [`${P}/AreaDisplay.tsx`, 'src/theme/mapMarkers.ts', 'src/services/planner/poiCategories.ts', 'src/data/index.ts'] },
         {
             name: 'station markers',

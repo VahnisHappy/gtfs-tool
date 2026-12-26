@@ -3,20 +3,18 @@ import { formatElapsed, LOADING_SHOW_DELAY_MS, useElapsed, useShownAfter } from 
 import { prefersReducedMotion } from '../../../hooks/usePresence';
 import { CYCLE_MS, FINISHED_MS, frameAt, loadedLoaderDrawings, loadLoaderDrawings } from '../../../services/planner/loaderDrawings';
 import type { LoaderDrawing } from '../../../services/planner/loaderDrawings';
-import { poiCategoryColor } from '../../../services/planner/poiCategories';
+import { DRAWING_SHAPE_OPACITY, poiDrawingColors } from '../../../services/planner/poiCategories';
 import { LINK_BUTTON } from '../../../theme/styles';
-
-/** The shape's opacity once it has faded in */
-const SHAPE_OPACITY = 0.4;
 
 /**
  * One category's drawing `ms` into its loop (FINISHED_MS: complete): the
- * shape in the category's POI colour, the lines in ink, each still-drawing
+ * shape and lines in the category's drawing colours (poiDrawingColors), each still-drawing
  * line through its mask (loaderDrawings). Decorative: hidden from screen readers.
  */
 export function LoaderDrawingFrame({ drawing, ms, dark }: { drawing: LoaderDrawing, ms: number, dark: boolean }) {
     const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
     const frame = frameAt(drawing, ms);
+    const colours = poiDrawingColors(drawing.category, dark);
     const [vx, vy, vw, vh] = drawing.viewBox.split(/[\s,]+/).map(Number);
     return (
         <svg viewBox={drawing.viewBox} aria-hidden="true" focusable="false" className="size-30" data-category={drawing.category}>
@@ -39,7 +37,7 @@ export function LoaderDrawingFrame({ drawing, ms, dark }: { drawing: LoaderDrawi
                 })}
             </defs>
             {/* Opacity on the group, so overlapping shape paths don't darken where they overlap */}
-            <g fill={poiCategoryColor(drawing.category, dark)} opacity={SHAPE_OPACITY * frame.shape}>
+            <g fill={colours.fill} opacity={DRAWING_SHAPE_OPACITY * frame.shape}>
                 {drawing.shape.map((s, i) => <path key={i} d={s.d} fillRule={s.fillRule as 'evenodd' | undefined} />)}
             </g>
             {drawing.lines.map((line, i) => {
@@ -47,12 +45,12 @@ export function LoaderDrawingFrame({ drawing, ms, dark }: { drawing: LoaderDrawi
                 if (p <= 0) return null;
                 if (line.reveal.kind === 'stroke') {
                     return (
-                        <path key={i} d={line.d} fill="none" className="stroke-ink" strokeWidth={line.reveal.strokeWidth}
+                        <path key={i} d={line.d} fill="none" className={colours.ink === 'ink' ? 'stroke-ink' : 'stroke-ink-fixed'} strokeWidth={line.reveal.strokeWidth}
                             pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - p} />
                     );
                 }
                 return (
-                    <path key={i} d={line.d} fillRule={line.fillRule as 'evenodd' | undefined} className="fill-ink"
+                    <path key={i} d={line.d} fillRule={line.fillRule as 'evenodd' | undefined} className={colours.ink === 'ink' ? 'fill-ink' : 'fill-ink-fixed'}
                         mask={p < 1 ? `url(#${uid}-${i})` : undefined} />
                 );
             })}
@@ -106,7 +104,7 @@ function useLoaderDrawings(): LoaderDrawing[] | null {
  */
 export default function ScanProgress({ label, startedAt, onCancel, dark = false }: {
     label: string, startedAt: number | null, onCancel: () => void,
-    /** Dark theme: the categories' dark colours */
+    /** Dark theme: the drawings' line ink follows it */
     dark?: boolean,
 }) {
     const elapsed = useElapsed(startedAt);

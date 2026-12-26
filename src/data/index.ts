@@ -68,18 +68,19 @@ export type PoiCategory = {
     label: string,
     /** At least 3:1 contrast on white (tested) */
     color: string,
-    /** Color in the dark theme, only where it differs from `color` */
+    /** Color in the dark theme, only where it differs from `color`; at least 3:1 on the dark map (tested) */
     darkColor?: string,
 };
 
 export const poi_categories: PoiCategory[] = [
-    { id: 'sustenance', label: 'sustenance', color: '#e76f51' },
-    { id: 'education', label: 'education', color: '#b07d00', darkColor: '#ffd60a' },
-    { id: 'transportation', label: 'transportation', color: '#219ebc' },
-    { id: 'financial', label: 'financial', color: '#2a9d8f' },
-    { id: 'healthcare', label: 'healthcare', color: '#5f8f0f', darkColor: '#80b918' },
-    { id: 'entertainment', label: 'entertainment, arts & culture', color: '#BE185D', darkColor: '#f472b6' },
-    { id: 'public service', label: 'public service', color: '#607D8B' },
+    { id: 'sustenance', label: 'sustenance', color: '#e25c28' },
+    { id: 'education', label: 'education', color: '#a67c00', darkColor: '#ffd60a' },
+    { id: 'transportation', label: 'transportation', color: '#1e91ad' },
+    { id: 'financial', label: 'financial', color: '#0e907f', darkColor: '#4dd88e' },
+    { id: 'healthcare', label: 'healthcare', color: '#5a9216', darkColor: '#5eba24' },
+    // Dark: lighter than #932fff, which has only 2.65:1 on the dark map
+    { id: 'entertainment', label: 'entertainment, arts & culture', color: '#932fff', darkColor: '#a95eff' },
+    { id: 'public service', label: 'public service', color: '#813942', darkColor: '#d98a94' },
 ];
 
 export const UNKNOWN_POI_COLOR = '#999999';

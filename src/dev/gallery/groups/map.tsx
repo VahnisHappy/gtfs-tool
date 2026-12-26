@@ -197,6 +197,76 @@ function DotsOn({ backdrop }: { backdrop: Backdrop }) {
     );
 }
 
+// ---- POI colours ------------------------------------------------------------------------------
+
+/** Colour-vision deficiencies (Machado et al. 2009, full severity), applied in linear RGB as SVG filters do by default */
+const VISION = [
+    { id: 'normal', matrix: null },
+    { id: 'protan', matrix: [0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998] },
+    { id: 'deutan', matrix: [0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.011820, 0.042940, 0.968881] },
+    { id: 'tritan', matrix: [1.255528, -0.076749, -0.178779, -0.078411, 0.930809, 0.147602, 0.004733, 0.691367, 0.303900] },
+] as const;
+
+function VisionFilters() {
+    return (
+        <svg aria-hidden="true" width={0} height={0} className="absolute">
+            <defs>
+                {VISION.filter(v => v.matrix).map(v => (
+                    <filter key={v.id} id={`g-vision-${v.id}`} colorInterpolationFilters="linearRGB">
+                        <feColorMatrix type="matrix" values={[0, 1, 2].map(r => `${v.matrix!.slice(r * 3, r * 3 + 3).join(' ')} 0 0`).join(' ') + ' 0 0 0 1 0'} />
+                    </filter>
+                ))}
+            </defs>
+        </svg>
+    );
+}
+
+/** WCAG contrast of two #rrggbb colours */
+function contrastOf(a: string, b: string): number {
+    const lum = (hex: string) => {
+        const [r, g, bl] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+    };
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Every category's colour on one backdrop: its value, contrast on the land, and its dot as each kind of colour vision sees it */
+function ColoursOn({ backdrop }: { backdrop: Backdrop }) {
+    const dark = backdrop.dark;
+    const rowH = 30, colW = 64, left = 330;
+    return (
+        <State label={backdrop.label}>
+            <MapBox backdrop={backdrop} width={left + VISION.length * colW + 10} height={40 + poi_categories.length * rowH}>
+                {VISION.map((v, i) => (
+                    <At key={v.id} x={left + i * colW + colW / 2} y={16}><MapCaption dark={dark}>{v.id}</MapCaption></At>
+                ))}
+                {poi_categories.map((c, row) => {
+                    const colour = poiCategoryColor(c.id, dark);
+                    const ratio = contrastOf(colour, backdrop.land);
+                    const y = 40 + row * rowH + rowH / 2;
+                    return (
+                        <div key={c.id}>
+                            <div className="absolute left-3 flex -translate-y-1/2 gap-3 font-mono" style={{ top: y }}>
+                                <MapCaption dark={dark}><span className="inline-block w-40 text-left font-sans">{poiCategoryLabel(c.id)}</span></MapCaption>
+                                <MapCaption dark={dark}>{colour}</MapCaption>
+                                <MapCaption dark={dark}>{ratio.toFixed(2)}:1{ratio < 3 ? ' ✗' : ''}</MapCaption>
+                            </div>
+                            {VISION.map((v, i) => (
+                                <At key={v.id} x={left + i * colW + colW / 2} y={y}>
+                                    <div style={v.matrix ? { filter: `url(#g-vision-${v.id})` } : undefined}>
+                                        <PoiDot category={c.id} dark={dark} zoom={17} />
+                                    </div>
+                                </At>
+                            ))}
+                        </div>
+                    );
+                })}
+            </MapBox>
+        </State>
+    );
+}
+
 const MARKERS: { label: string; render: (dark: boolean) => ReactNode }[] = [
     { label: 'Gravity-SA 7', render: dark => <Station kind="gravity" n={7} dark={dark} /> },
     { label: 'Gravity-SA 17', render: dark => <Station kind="gravity" n={17} dark={dark} /> },
@@ -292,6 +362,7 @@ const samples: GalleryGroupSamples = {
             priority={[LONGEST.id]}
         />
     </>,
+    'POI colours': () => <><VisionFilters />{BACKDROPS.map(b => <ColoursOn key={b.id} backdrop={b} />)}</>,
     'POI dots': () => BACKDROPS.map(b => <DotsOn key={b.id} backdrop={b} />),
     'station markers': () => BACKDROPS.map(b => <MarkersOn key={b.id} backdrop={b} />),
     'crowded map': () => BACKDROPS.map(b => <Crowded key={b.id} backdrop={b} />),

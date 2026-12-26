@@ -48,7 +48,7 @@ describe('scanning places', () => {
         await wait(350);
         const svg = drawing(container)!;
         expect(svg.getAttribute('data-category')).toBe(drawings[0].category);
-        expect(svg.querySelectorAll('path.fill-ink, path.stroke-ink')).toHaveLength(drawings[0].lines.length);
+        expect(svg.querySelectorAll('path[class^="fill-ink"], path[class^="stroke-ink"]')).toHaveLength(drawings[0].lines.length);
         expect(svg.querySelectorAll('[mask], mask')).toHaveLength(0);
         expect(frame).not.toHaveBeenCalled();
     });
@@ -79,11 +79,12 @@ describe('scanning places', () => {
         expect(drawing(container)?.getAttribute('data-category')).toBe(drawings[0].category);
     });
 
-    it('the shape takes the category\'s POI colour', async () => {
+    it('the shape takes the category\'s drawing colour at 60%', async () => {
         const { container } = render(<ScanProgress label="scanning places" startedAt={Date.now()} onCancel={() => {}} />);
         await wait(350);
-        const { poiCategoryColor } = await import('../../services/planner/poiCategories');
-        expect(container.querySelector(`g[fill="${poiCategoryColor(drawings[0].category, false)}"]`)).not.toBeNull();
+        const { poiDrawingColors } = await import('../../services/planner/poiCategories');
+        const shape = container.querySelector(`g[fill="${poiDrawingColors(drawings[0].category, false).fill}"]`);
+        expect(shape?.getAttribute('opacity')).toBe('0.6');
     });
 });
 
