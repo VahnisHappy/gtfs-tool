@@ -5,7 +5,7 @@ import FieldError from "../atoms/FieldError";
 import Tooltip from "../atoms/Tooltip";
 import { aDateToString, formatDateWithWeekday, stringToADate } from "../../services/dates";
 import { exceptionHint, exceptionProblems } from "../../services/saveRequirements";
-import { radioOptionClass } from "../../theme/styles";
+import { SECONDARY_ACTION, radioOptionClass } from "../../theme/styles";
 
 /** GTFS calendar_dates exception_type: 1 = service added, 2 = service removed */
 const TYPES = [
@@ -51,7 +51,7 @@ export default function ExceptionSection({
                 <button
                     type="button"
                     onClick={onAddException}
-                    className="inline-flex h-8 shrink-0 bg-panel-tint items-center gap-1.5 rounded-md border border-line px-3 text-sm text-ink transition-colors hover:bg-glass-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus"
+                    className={SECONDARY_ACTION}
                 >
                     <svg aria-hidden="true" viewBox="0 0 256 256" className="size-3.5" fill="currentColor">
                         <path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z" />

@@ -189,8 +189,10 @@ describe('calendar panel', () => {
             .map(day => screen.getByRole('button', { name: day }).parentElement?.querySelector('span')?.textContent);
         expect(shown).toEqual(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']);
 
+        // The shared secondary action (theme/styles.ts SECONDARY_ACTION): primary text and border
         const add = screen.getByRole('button', { name: 'add date' });
-        expect(add.className).toContain('border-line');
+        expect(add.className).toContain('border-primary-ink');
+        expect(add.className).toContain('text-primary-ink');
         expect(add.querySelector('svg')).toBeTruthy();
         // No dashed borders anywhere in the panel
         expect(document.querySelector('aside [class*="border-dashed"]')).toBeNull();

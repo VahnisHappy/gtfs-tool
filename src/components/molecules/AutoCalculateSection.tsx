@@ -5,7 +5,7 @@ import ConfirmDialog from './ConfirmDialog';
 import Notice from './Notice';
 import { normalizeTime } from '../../services/gtfsTime';
 import type { AutoTimesInput } from '../../services/autoStopTimes';
-import { FOCUS_RING } from '../../theme/styles';
+import { SECONDARY_ACTION } from '../../theme/styles';
 
 interface AutoCalculateSectionProps {
     /** Some stop has a time already: says they are replaced, and asks before overwriting */
@@ -25,7 +25,8 @@ interface AutoCalculateSectionProps {
  */
 export default function AutoCalculateSection({ hasTimes, stopCount, onCalculate, initial }: AutoCalculateSectionProps) {
     const [startTime, setStartTime] = useState(initial?.startTime ?? '08:00:00');
-    const [averageSpeed, setAverageSpeed] = useState(40);
+    // 20 km/h: a city bus's average with its stops (only a starting value; saved trips keep their times)
+    const [averageSpeed, setAverageSpeed] = useState(20);
     const [dwellTime, setDwellTime] = useState(30);
     const [error, setError] = useState<string | null>(initial?.error ?? null);
     const [isOpen, setIsOpen] = useState(initial !== undefined);
@@ -48,7 +49,7 @@ export default function AutoCalculateSection({ hasTimes, stopCount, onCalculate,
             <button
                 type="button"
                 onClick={() => { setError(null); setIsOpen(true); }}
-                className={`inline-flex h-8 shrink-0 items-center rounded-md border border-line px-3 text-sm text-ink transition-colors hover:bg-glass-hover hover:text-ink ${FOCUS_RING}`}
+                className={SECONDARY_ACTION}
             >
                 fill in times
             </button>

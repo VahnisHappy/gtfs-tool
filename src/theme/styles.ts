@@ -39,6 +39,14 @@ export const FIELD_TOGGLE = 'flex h-8 w-full items-center justify-between rounde
 /** A trip stop's time field (hh:mm:ss in 12 px), and the "arrive" / "depart" headings over them */
 export const TIME_FIELD_WIDTH = 'w-[60px]';
 
+/**
+ * A secondary action beside a section's heading ("fill in times", "add date"): light,
+ * the field background with primary text and a 1 px primary border; dark, transparent
+ * with ice text and border (primary-ink is ice there). Hover tints it (primary-soft:
+ * 5.6:1 light, about 6:1 dark), and keyboard focus is the shared ring.
+ */
+export const SECONDARY_ACTION = `inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-primary-ink bg-field px-3 text-sm text-primary-ink transition-colors hover:bg-primary-soft dark:bg-transparent dark:hover:bg-primary-soft ${FOCUS_RING}`;
+
 /** A small text button that reads as a link ("cancel", "try again", "all") */
 export const LINK_BUTTON = `rounded text-xs font-medium text-primary-ink underline-offset-2 hover:underline ${FOCUS_RING}`;
 

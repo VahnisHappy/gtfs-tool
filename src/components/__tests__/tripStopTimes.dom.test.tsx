@@ -198,6 +198,8 @@ describe('fill in times', () => {
     it('asks before overwriting, then fills the rows with times in order, by the distance along the shape', async () => {
         const user = openTrip();
         await open(user);
+        // 20 km/h unless changed
+        expect((screen.getByLabelText('average speed (km/h)') as HTMLInputElement).value).toBe('20');
         await retype(user, screen.getByLabelText('arrival at first stop') as HTMLInputElement, '23:59:00');
         await calculate(user);
         const question = screen.getByRole('dialog', { name: 'overwrite existing times?' });
@@ -208,8 +210,8 @@ describe('fill in times', () => {
         expect(all).toEqual([...all].sort((x, y) => x - y));
         expect(values('arrival')[0]).toBe('23:59:00');
         expect(values('arrival')[2]).toMatch(/^24:0/);
-        // a → b: about 1.2 km by road at 40 km/h, not the 111 m (10 s) in a straight line
-        expect(all[2] - all[1]).toBeGreaterThan(100);
+        // a → b: about 1.2 km by road at 20 km/h (about 3.5 min), not the 111 m (20 s) in a straight line
+        expect(all[2] - all[1]).toBeGreaterThan(200);
         expect(saveOff()).toBe(false);
         expect(screen.queryByLabelText('arrival at first stop')).toBeNull();
     });
