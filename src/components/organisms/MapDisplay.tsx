@@ -10,6 +10,7 @@ import 'mapbox-gl/dist/mapbox-gl.css'
 import SearchLocation from "../molecules/SearchLocation"
 import PlanStationsButton from "./planner/PlanStationsButton"
 import MapStyleMenu from "./MapStyleMenu"
+import { TOP_CONTROLS_RIGHT } from "../../theme/styles"
 import { isAnyDetailOpen } from "../../store/slices/appSlice"
 import { followContainerSize } from "../../services/followContainerSize"
 import { mapCovers, revealShift } from "../../services/revealMarker"
@@ -36,9 +37,6 @@ const BOTTOM_CONTROLS = {
     base: '[&_.mapboxgl-ctrl-bottom-right]:transition-transform [&_.mapboxgl-ctrl-bottom-right]:duration-200 motion-reduce:[&_.mapboxgl-ctrl-bottom-right]:transition-none',
     shifted: '[&_.mapboxgl-ctrl-bottom-right]:-translate-x-[350px]',
 } as const
-
-/** Where the top-right controls end: 10 px from the right edge, or 12 px left of an open right panel (12 + 338 + 10) */
-const TOP_CONTROLS_RIGHT_CLASS = { closed: 'right-2.5', open: 'right-[360px]' } as const
 
 export default function MapDisplay(props: MapDisplayProps) {
     const dispatch = useDispatch()
@@ -174,14 +172,11 @@ export default function MapDisplay(props: MapDisplayProps) {
             </Mapbox>
 
             {/* Top-right controls, 12 px apart, fixed in size (the map style and search buttons open popovers below) */}
-            <div data-covers-map="control" className={`absolute top-3 z-[1000] flex items-start gap-3 ${TOP_CONTROLS_RIGHT_CLASS[isRightPanelOpen ? 'open' : 'closed']}`}>
+            <div data-covers-map="control" className={`absolute top-3 z-[1000] flex items-start gap-3 ${TOP_CONTROLS_RIGHT[isRightPanelOpen ? 'open' : 'closed']}`}>
                 <PlanStationsButton />
                 <MapStyleMenu />
                 {mapLoaded && (
-                    <SearchLocation
-                        placeholder="Search for a location"
-                        map={mapRef.current?.getMap() || null}
-                    />
+                    <SearchLocation map={mapRef.current?.getMap() || null} />
                 )}
             </div>
         </div>

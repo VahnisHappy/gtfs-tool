@@ -61,11 +61,22 @@ export const DETAIL_PANEL_FILL = 'bg-panel-glass-detail backdrop-blur-[var(--gla
  * MAP_CONTROL_SHAPE has no colours (the lime "plan stations" adds its own);
  * MAP_CONTROL is the glass version.
  */
-export const MAP_CONTROL_SHAPE = 'h-9.5 rounded-xl border shadow-lg';
-export const MAP_CONTROL = `${MAP_CONTROL_SHAPE} border-glass-border ${GLASS_FILL}`;
+const MAP_CONTROL_FRAME = 'rounded-xl border shadow-lg';
+const MAP_CONTROL_FILL = `border-glass-border ${GLASS_FILL}`;
+export const MAP_CONTROL_SHAPE = `h-9.5 ${MAP_CONTROL_FRAME}`;
+export const MAP_CONTROL = `${MAP_CONTROL_SHAPE} ${MAP_CONTROL_FILL}`;
+/**
+ * The map's search field: a form field's height and text (FIELD_SIZE) in the map
+ * controls' glass, radius and shadow. Its focus ring (2 px, the focus token) goes
+ * around the whole field while the text box inside has the focus.
+ */
+export const MAP_SEARCH_FIELD = `flex h-8 items-center ${MAP_CONTROL_FRAME} ${MAP_CONTROL_FILL} has-[input:focus]:ring-2 has-[input:focus]:ring-focus`;
+/** Where the top map controls sit: 10 px from the right edge, or left of an open right panel (its 338 px, 10 px margin and a 12 px gap) */
+export const TOP_CONTROLS_RIGHT = { closed: 'right-2.5', open: 'right-[360px]' } as const;
 /** A square icon button among the top map controls (map style, search); MAP_ICON_BUTTON_OPEN while its popover is open */
 export const MAP_ICON_BUTTON = `${MAP_CONTROL} flex w-9.5 items-center justify-center text-ink transition-colors ${FOCUS_RING_FLUSH}`;
-export const MAP_ICON_BUTTON_OPEN = 'bg-glass-hover!';
+/** While its popover is open: the shared selected colours (NAV_SELECTED), over the glass */
+export const MAP_ICON_BUTTON_OPEN = 'bg-nav-selected! text-nav-selected-ink';
 
 /**
  * The popovers of the top map controls: right-aligned 8 px below their button,
