@@ -26,6 +26,9 @@ import { coordinateError, nearbyStop, validPosition } from '../../services/stopP
 import { useGuardedPanel } from '../../hooks/unsavedChanges';
 import { stopDeleteImpact } from '../../services/deleteImpact';
 
+/** The lat/lon arrows and up/down keys: 0.0001° (about 11 m), with Shift 0.001° (about 110 m) */
+const COORDINATE_STEPPER = { step: 0.0001, shiftStep: 0.001 };
+
 interface StopFormData {
   stop_id: string,
   stop_name: string,
@@ -104,8 +107,9 @@ export default function StopContentDetail() {
         reset({
           stop_id: selectedStop.id.value,
           stop_name: selectedStop.name.value,
-          stop_lat: roundCoord(selectedStop.lat),
-          stop_lon: roundCoord(selectedStop.lng),
+          // As saved (a typed value keeps all its decimals)
+          stop_lat: selectedStop.lat,
+          stop_lon: selectedStop.lng,
           stop_code: selectedStop.code?.value,
           stop_desc: selectedStop.description?.value,
           // ... map the rest
@@ -131,11 +135,13 @@ export default function StopContentDetail() {
       typeof selectedStop.lng === 'number'
     ) {
       // Moving the marker is a change: it makes the form dirty unless it is back where it was
-      // (validated: a placed stop clears a "place the stop" error)
-      setValue('stop_lat', roundCoord(selectedStop.lat), { shouldDirty: true, shouldValidate: true });
-      setValue('stop_lon', roundCoord(selectedStop.lng), { shouldDirty: true, shouldValidate: true });
+      // (validated: a placed stop clears a "place the stop" error). A field already at this
+      // position (typed, which moved the marker, rounded to 6 decimals) keeps what was typed
+      const at = (typed: number | null, coordinate: number) => typed != null && (typed === coordinate || roundCoord(typed) === coordinate);
+      if (!at(getValues('stop_lat'), selectedStop.lat)) setValue('stop_lat', roundCoord(selectedStop.lat), { shouldDirty: true, shouldValidate: true });
+      if (!at(getValues('stop_lon'), selectedStop.lng)) setValue('stop_lon', roundCoord(selectedStop.lng), { shouldDirty: true, shouldValidate: true });
     }
-  }, [selectedStop?.lat, selectedStop?.lng, setValue]);
+  }, [selectedStop?.lat, selectedStop?.lng, setValue, getValues]);
 
   /**
    * Re-route the two segments touching stop `stopId` in each route, from where the route's shape
@@ -225,8 +231,9 @@ export default function StopContentDetail() {
       const cleanData = {
         stop_id: stopId,
         stop_name: data.stop_name,
-        stop_lat: roundCoord(Number(data.stop_lat)),
-        stop_lon: roundCoord(Number(data.stop_lon)),
+        // As typed (map clicks and the arrows give 6 decimals already)
+        stop_lat: Number(data.stop_lat),
+        stop_lon: Number(data.stop_lon),
         ...(data.tts_stop_name ? { tts_stop_name: data.tts_stop_name } : {}),
         ...(data.stop_code ? { stop_code: data.stop_code } : {}),
         ...(data.stop_desc ? { stop_desc: data.stop_desc } : {}),
@@ -373,6 +380,11 @@ export default function StopContentDetail() {
       >
         <div className="p-4 space-y-4">
 
+          {/* A new stop not placed yet: first thing in the form (after a save attempt, the red error under the position says it) */}
+          {selectedStop?.mode === 'new' && !markerAt && !locationMissing && (
+            <p className="text-xs text-ink-muted">click on the map to place the stop</p>
+          )}
+
           <div className="grid grid-cols-2 gap-3">
             {selectedStop?.mode === 'edit' ? (
               <FormInput name="stop_id" label="stop id" placeholder="stop id" rules={{ required: true }} readOnly hint="can't be changed" />
@@ -389,7 +401,7 @@ export default function StopContentDetail() {
               name="stop_lat"
               label="stop lat"
               placeholder="latitude"
-              step={0.000001}
+              stepper={COORDINATE_STEPPER}
               min={-90}
               max={90}
               nullable
@@ -401,7 +413,7 @@ export default function StopContentDetail() {
               name="stop_lon"
               label="stop lon"
               placeholder="longitude"
-              step={0.000001}
+              stepper={COORDINATE_STEPPER}
               min={-180}
               max={180}
               nullable
@@ -413,11 +425,9 @@ export default function StopContentDetail() {
             <div className="-mt-2">
               <FieldError id="stop-location-error" section message="click on the map to place the stop" />
             </div>
-          ) : selectedStop?.mode === 'new' && (
+          ) : selectedStop?.mode === 'new' && (markerAt || closeTo) && (
             <div className="-mt-2 space-y-1 text-xs">
-              <p className="text-ink-muted">
-                {markerAt ? 'click on the map or drag the marker to move the stop' : 'click on the map to place the stop'}
-              </p>
+              {markerAt && <p className="text-ink-muted">click on the map or drag the marker to move the stop</p>}
               {closeTo && (
                 <p role="status" className="text-ink">
                   close to {closeTo.id} ({Math.round(closeTo.meters)} m)

@@ -9,17 +9,25 @@ export const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus
 /** The same ring, touching the element (inset rows, fields, tabs) */
 export const FOCUS_RING_FLUSH = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
 /**
+ * A focused form field (FIELD_FOCUS, the one place it is set): 2 px in the focus token
+ * with no gap, its 1 px border plus a 1 px ring just outside. Fields draw no global
+ * :focus-visible outline (outline-hidden: transparent, so forced-colours mode still
+ * shows one). An invalid field keeps its red border inside the ring. Buttons, tabs
+ * and links keep FOCUS_RING / the global outline.
+ */
+const FIELD_FOCUS_RING = 'focus:outline-hidden focus:ring-1 focus:ring-focus';
+const FIELD_FOCUS = `focus:border-focus ${FIELD_FOCUS_RING}`;
+/**
  * Form fields: text, number, select and date (inputs, and the buttons that open a
- * list, a calendar or a colour picker). The keyboard focus ring is the global
- * :focus-visible outline (index.css: 2 px in the focus token).
+ * list, a calendar or a colour picker).
  *
- * FIELD_SIZE: 32 px high, 14 px text. fieldFrame: the 1 px input-border line (the
- * primary colour while focused, danger when invalid), the radius and the fill;
- * disabled and read-only fields get the neutral read-only fill.
+ * FIELD_SIZE: 32 px high, 14 px text. fieldFrame: the 1 px input-border line (danger
+ * when invalid), FIELD_FOCUS while focused, the radius and the fill; disabled and
+ * read-only fields get the neutral read-only fill.
  */
 export const FIELD_SIZE = 'h-8 px-2.5 text-sm';
 export function fieldFrame({ invalid = false, disabled = false, readOnly = false }: { invalid?: boolean, disabled?: boolean, readOnly?: boolean } = {}): string {
-    const border = invalid ? 'border-danger-ink' : 'border-input-border focus:border-primary';
+    const border = invalid ? `border-danger-ink ${FIELD_FOCUS_RING}` : `border-input-border ${FIELD_FOCUS}`;
     const fill = disabled ? 'bg-field-readonly text-ink cursor-not-allowed' : readOnly ? 'bg-field-readonly text-ink-muted' : 'bg-field text-ink';
     return `rounded-md border ${border} ${fill} placeholder:text-placeholder`;
 }
@@ -75,11 +83,10 @@ export const MAP_CONTROL = `${MAP_CONTROL_SHAPE} ${MAP_CONTROL_FILL}`;
 export const MAP_POPOVER_RADIUS = 'rounded-md';
 /**
  * The map's search field: a form field's height and text (FIELD_SIZE) in the map
- * controls' glass and shadow, with MAP_POPOVER_RADIUS. Its focus ring (2 px, the
- * focus token) goes around the whole field, following its corners, while the text
- * box inside has the focus.
+ * controls' glass and shadow, with MAP_POPOVER_RADIUS. While the text box inside has
+ * the focus, the whole field has a form field's focus (FIELD_FOCUS: border and ring).
  */
-export const MAP_SEARCH_FIELD = `flex h-8 items-center ${MAP_POPOVER_RADIUS} border shadow-lg ${MAP_CONTROL_FILL} has-[input:focus]:ring-2 has-[input:focus]:ring-focus`;
+export const MAP_SEARCH_FIELD = `flex h-8 items-center ${MAP_POPOVER_RADIUS} border shadow-lg ${MAP_CONTROL_FILL} has-[input:focus]:border-focus has-[input:focus]:ring-1 has-[input:focus]:ring-focus`;
 /** Where the top map controls sit: 10 px from the right edge, or left of an open right panel (its 338 px, 10 px margin and a 12 px gap) */
 export const TOP_CONTROLS_RIGHT = { closed: 'right-2.5', open: 'right-[360px]' } as const;
 /** A square icon button among the top map controls (map style, search); MAP_ICON_BUTTON_OPEN while its popover is open */

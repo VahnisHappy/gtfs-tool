@@ -50,8 +50,7 @@ const stops = () => store.getState().stopState.data;
 const draft = () => store.getState().appState.selectedStop;
 const hint = () => screen.queryByText(/^incomplete:/)?.textContent ?? null;
 
-async function openNewStop() {
-    const user = userEvent.setup();
+async function openNewStop(user = userEvent.setup()) {
     render(<Provider store={store}><UnsavedChangesProvider><Editor onMapClick={click => { clickMap = click; }} /></UnsavedChangesProvider></Provider>);
     await user.click(screen.getByRole('button', { name: 'new stop' }));
     return user;
@@ -76,7 +75,10 @@ describe('a new stop', () => {
         expect(field('stop id').placeholder).toBe('station_036');
         expect(field('stop lat').value).toBe('');
         expect(field('stop lon').value).toBe('');
-        expect(screen.getByText('click on the map to place the stop')).toBeTruthy();
+        // The first thing in the form, above the stop id, in the hint style
+        const placeHint = screen.getByText('click on the map to place the stop');
+        expect(placeHint.className).toContain('text-ink-muted');
+        expect(placeHint.compareDocumentPosition(field('stop id')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(save().getAttribute('aria-disabled')).toBe('true');
         expect(hint()).toBe('incomplete: stop id, stop name, location');
         // Null coordinates: no zoom-to, no marker or label yet
@@ -97,6 +99,8 @@ describe('a new stop', () => {
         expect(hint()).toBe('incomplete: stop id, stop name');
         expect(save().getAttribute('aria-disabled')).toBe('true');
         expect(screen.getByText('click on the map or drag the marker to move the stop')).toBeTruthy();
+        // Placed: the "place the stop" hint is gone
+        expect(screen.queryByText('click on the map to place the stop')).toBeNull();
         expect(screen.getByRole('button', { name: 'zoom to stop' })).toBeTruthy();
 
         act(() => clickMap({ lat: 13.73, lng: 100.525 }));
@@ -194,5 +198,137 @@ describe('a new stop', () => {
         expect(stops().map(s => s.id.value)).toEqual(['station_034', 'station_035', 'depot']);
         expect(store.getState().appState.isStopDetailOpen).toBe(false);
         expect(store.getState().appState.mode).toBe('view');
+    });
+});
+
+describe('the lat/lon arrows (fine adjustment)', () => {
+    const arrow = (axis: 'stop lat' | 'stop lon', direction: 'up' | 'down') =>
+        field(axis).parentElement!.querySelector<HTMLButtonElement>(`[data-step="${direction}"]`)!;
+    const click = (user: ReturnType<typeof userEvent.setup>, button: HTMLElement) =>
+        user.pointer([{ keys: '[MouseLeft>]', target: button }, { keys: '[/MouseLeft]', target: button }]);
+
+    it('both fields have them; they are spin buttons the wheel does not change', async () => {
+        await openNewStop();
+        for (const axis of ['stop lat', 'stop lon'] as const) {
+            expect(field(axis).getAttribute('role')).toBe('spinbutton');
+            // A text field: no native number stepping, no wheel, no step mismatch
+            expect(field(axis).type).toBe('text');
+            expect(arrow(axis, 'up')).toBeTruthy();
+            expect(arrow(axis, 'down')).toBeTruthy();
+        }
+        expect(field('stop lat').getAttribute('aria-valuemin')).toBe('-90');
+        expect(field('stop lon').getAttribute('aria-valuemax')).toBe('180');
+    });
+
+    it('one click or the up/down key moves it by 0.0001, with Shift 0.001, and the marker follows', async () => {
+        const user = await openNewStop();
+        act(() => clickMap({ lat: 13.72, lng: 100.52 }));
+        await click(user, arrow('stop lat', 'up'));
+        expect(field('stop lat').value).toBe('13.720100');
+        expect(document.activeElement).toBe(field('stop lat'));
+        expect(draft()).toMatchObject({ lat: 13.7201, lng: 100.52 });
+
+        await user.keyboard('{ArrowUp}');
+        expect(field('stop lat').value).toBe('13.720200');
+        await user.keyboard('{Shift>}{ArrowDown}{/Shift}');
+        expect(field('stop lat').value).toBe('13.719200');
+        expect(draft()).toMatchObject({ lat: 13.7192 });
+
+        await user.keyboard('{Shift>}');
+        await click(user, arrow('stop lon', 'down'));
+        await user.keyboard('{/Shift}');
+        expect(field('stop lon').value).toBe('100.519000');
+        expect(draft()).toMatchObject({ lat: 13.7192, lng: 100.519 });
+    });
+
+    it('rounds to 6 decimals, with no floating-point leftovers', async () => {
+        const user = await openNewStop();
+        await user.type(field('stop lat'), '18.8662');
+        await user.type(field('stop lon'), '98.9');
+        await user.click(field('stop lat'));
+        for (let i = 0; i < 3; i++) await user.keyboard('{ArrowUp}');
+        expect(field('stop lat').value).toBe('18.866500');
+        expect(draft()!.lat).toBe(18.8665);
+        await user.keyboard('{ArrowDown}');
+        expect(draft()!.lat).toBe(18.8664);
+        // A typed value with more decimals steps onto 6 decimals
+        await user.clear(field('stop lat'));
+        await user.type(field('stop lat'), '18.12345678');
+        await user.keyboard('{ArrowUp}');
+        expect(draft()!.lat).toBe(18.123557);
+    });
+
+    it('stays within -90..90 and -180..180', async () => {
+        const user = await openNewStop();
+        act(() => clickMap({ lat: 89.9995, lng: -179.9995 }));
+        await user.click(field('stop lat'));
+        await user.keyboard('{Shift>}{ArrowUp}{/Shift}');
+        expect(field('stop lat').value).toBe('90.000000');
+        await user.keyboard('{ArrowUp}');
+        expect(draft()!.lat).toBe(90);
+        await user.click(field('stop lon'));
+        await user.keyboard('{Shift>}{ArrowDown}{ArrowDown}{/Shift}');
+        expect(draft()!.lng).toBe(-180);
+        expect(screen.queryByText(/must be between/)).toBeNull();
+    });
+
+    it('an empty field stays empty', async () => {
+        const user = await openNewStop();
+        await click(user, arrow('stop lat', 'up'));
+        await user.keyboard('{ArrowDown}{Shift>}{ArrowUp}{/Shift}');
+        await click(user, arrow('stop lon', 'down'));
+        expect(field('stop lat').value).toBe('');
+        expect(field('stop lon').value).toBe('');
+        expect(draft()!.lat ?? null).toBeNull();
+    });
+
+    it('holding an arrow repeats until it is let go', async () => {
+        const wait = (ms: number) => act(() => new Promise(resolve => setTimeout(resolve, ms)));
+        const user = await openNewStop();
+        act(() => clickMap({ lat: 13.72, lng: 100.52 }));
+        const up = arrow('stop lat', 'up');
+        await user.pointer({ keys: '[MouseLeft>]', target: up });
+        expect(draft()!.lat).toBe(13.7201);
+        // Nothing more before 400 ms; then a step every 60 ms
+        await wait(300);
+        expect(draft()!.lat).toBe(13.7201);
+        await wait(400);
+        expect(draft()!.lat!).toBeGreaterThan(13.7202);
+        await user.pointer({ keys: '[/MouseLeft]', target: up });
+        const held = draft()!.lat;
+        await wait(200);
+        expect(draft()!.lat).toBe(held);
+        // Still 6 decimals at most
+        expect(String(held).split('.')[1].length).toBeLessThanOrEqual(6);
+    });
+
+    it('a typed value with 7 decimals is accepted and saved exactly as typed', async () => {
+        const create = vi.spyOn(stopsApi, 'create').mockResolvedValue({} as never);
+        vi.spyOn(stopsApi, 'getById').mockRejectedValue(new ApiError(404, 'not found'));
+        const user = await openNewStop();
+        await user.type(field('stop id'), 'rtw');
+        await user.type(field('stop name'), 'Ratchathewi');
+        await user.type(field('stop lat'), '13.7512345');
+        await user.type(field('stop lon'), '100.5312345');
+        await user.click(field('stop id'));
+        // No step-size error, and shown with all its decimals after leaving the field
+        expect(field('stop lat').getAttribute('aria-invalid')).toBeNull();
+        expect(field('stop lat').value).toBe('13.7512345');
+        expect(field('stop lon').value).toBe('100.5312345');
+        // The marker is drawn at 6 decimals (about 11 cm); the field keeps what was typed
+        expect(draft()).toMatchObject({ lat: 13.751235, lng: 100.531235 });
+        await user.click(save());
+        expect(create).toHaveBeenCalledWith(expect.objectContaining({ stop_lat: 13.7512345, stop_lon: 100.5312345 }));
+        expect(stops()[3]).toMatchObject({ id: { value: 'rtw' }, lat: 13.7512345, lng: 100.5312345 });
+    });
+
+    it('stepping is one unsaved change: closing asks once to discard it', async () => {
+        const user = await openNewStop();
+        act(() => clickMap({ lat: 13.72, lng: 100.52 }));
+        await click(user, arrow('stop lat', 'up'));
+        await user.click(screen.getByRole('button', { name: 'Close stop panel' }));
+        await user.click(await screen.findByRole('button', { name: 'discard' }));
+        expect(store.getState().appState.isStopDetailOpen).toBe(false);
+        expect(screen.queryByRole('button', { name: 'discard' })).toBeNull();
     });
 });

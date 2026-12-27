@@ -106,6 +106,19 @@ describe('stop panel', () => {
         await user.click(screen.getByRole('button', { name: 'Close stop panel' }));
         expect(app().isStopDetailOpen).toBe(false);
     });
+
+    it('a stop saved with 7 decimals opens with all of them, unchanged', async () => {
+        const precise = { ...stop, lat: 13.7512345, lng: 100.5312345 };
+        store.dispatch(StopActions.setStops([precise]));
+        store.dispatch(openStopDetail({ mode: 'edit', ...precise, stopIndex: 0 }));
+        const user = open(<StopContentDetail />);
+        expect(field('stop lat').value).toBe('13.7512345');
+        expect(field('stop lon').value).toBe('100.5312345');
+        // Nothing changed: closing asks nothing
+        await user.click(screen.getByRole('button', { name: 'Close stop panel' }));
+        expect(screen.queryByRole('button', { name: 'discard' })).toBeNull();
+        expect(app().isStopDetailOpen).toBe(false);
+    });
 });
 
 describe('route panel', () => {

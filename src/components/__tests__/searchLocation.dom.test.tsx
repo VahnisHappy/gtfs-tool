@@ -54,7 +54,7 @@ describe('map search', () => {
         expect(button.getAttribute('aria-expanded')).toBe('true');
         expect(button.className).toContain('bg-nav-selected');
         // One ring, the field's: the text box inside draws none
-        expect(field().parentElement!.className).toContain('has-[input:focus]:ring-2');
+        expect(field().parentElement!.className).toContain('has-[input:focus]:border-focus has-[input:focus]:ring-1');
         expect(field().className).toContain('outline-none');
         await user.click(button);
         expect(button.getAttribute('aria-expanded')).toBe('false');

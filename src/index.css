@@ -222,16 +222,16 @@ body {
 
 /* A visible keyboard focus ring on every interactive element (the focus token: primary,
    light blue in the dark theme). In the base layer, so a component's own ring utilities
-   (focus-visible:outline-none focus-visible:ring-…) win. */
+   (focus-visible:outline-none focus-visible:ring-…) win. Form fields draw their own
+   focus instead (fieldFrame in src/theme/styles.ts); checkboxes, radios and the colour
+   swatch keep this outline, touching them. */
 @layer base {
   :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
 
-  input:focus-visible,
-  textarea:focus-visible,
-  select:focus-visible {
+  input:is([type="checkbox"], [type="radio"], [type="color"]):focus-visible {
     outline-offset: 0;
   }
 }
