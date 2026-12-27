@@ -26,8 +26,10 @@ export type ListRowProps = {
      * list so its scrolling edges don't cut it off; `show` false: none
      */
     tooltip?: { id: string, text: string, show: boolean };
-    /** The row is hovered or focused (to check whether its text is cut short) */
+    /** The row is hovered or focused (to check whether its text is cut short, to show it on the map) */
     onReveal?: () => void;
+    /** The pointer left the row, or focus did */
+    onConceal?: () => void;
 }
 
 /**
@@ -35,7 +37,7 @@ export type ListRowProps = {
  * its own; selecting it opens it, selecting it again closes it (listRowClass: hover,
  * focus, and the selected row's tint and edge bar)
  */
-export default function ListRow({ id, name, isSelected, onSelect, children, tooltip, onReveal }: ListRowProps) {
+export default function ListRow({ id, name, isSelected, onSelect, children, tooltip, onReveal, onConceal }: ListRowProps) {
     // Where the tooltip opens while the row is hovered or focused; null: closed
     const [at, setAt] = useState<TooltipAnchor | null>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
@@ -44,7 +46,7 @@ export default function ListRow({ id, name, isSelected, onSelect, children, tool
         onReveal?.();
         if (tooltip) setAt(anchorBelow(buttonRef.current!));
     };
-    const hide = () => setAt(null);
+    const hide = () => { setAt(null); onConceal?.(); };
     // The list or the page scrolls (focus scrolls a row into view): the tooltip moves with its row
     useEffect(() => {
         if (!open) return;

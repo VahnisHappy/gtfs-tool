@@ -218,16 +218,13 @@ export function contrastRatio(a: string, b: string): number {
 }
 
 /**
- * Roughly what the side panels look like behind a route's colour line (their glass over
- * the map): a line under 3:1 against it gets an outline (RouteLine)
- */
-export const PANEL_BACKDROP = { light: PALETTE.white, dark: '#1f1f1f' } as const;
-
-/**
  * The map's land, as Mapbox's light-v11 and dark-v11 styles draw it (measured from the
  * rendered map): what a route line is seen against, and the dark map's line casing
  */
 export const MAP_LAND = { light: '#f6f6f6', dark: '#292929' } as const;
+
+/** The edge drawn on each side of a route line: white on the light and streets maps, the land on the dark one */
+export const ROUTE_CASING = { light: PALETTE.white, dark: MAP_LAND.dark } as const;
 
 /** The colours a route can be given from the colour picker, in its order */
 export const ROUTE_COLOR_CHOICES = [

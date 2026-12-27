@@ -131,8 +131,7 @@ export default function SelectInput({ label, value, onChange, options = [], plac
                                                 String(value) === String(option.value) ? 'bg-primary-soft text-ink' : 'text-ink'
                                             }`}
                                         >
-                                            {/* The list is light in both themes (ink-popup) */}
-                                            {option.color !== undefined && <RouteLine color={option.color} onLight />}
+                                            {option.color !== undefined && <RouteLine color={option.color} />}
                                             {option.label}
                                         </li>
                                     ))}

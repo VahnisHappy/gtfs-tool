@@ -48,3 +48,13 @@ export function boundsOf(points: readonly { lat: number, lng: number }[]): [numb
     const lats = valid.map(p => p.lat);
     return [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)];
 }
+
+/** A route's bounds: its shape, or its stops when it has no shape; null when neither is placed */
+export function routeBounds(
+    route: { path?: readonly { lat: number, lng: number }[], stopIds: readonly string[] },
+    stops: readonly { id: { value: string }, lat: number, lng: number }[],
+): [number, number, number, number] | null {
+    if (route.path && route.path.length >= 2) return boundsOf(route.path);
+    const byId = new Map(stops.map(s => [s.id.value, s]));
+    return boundsOf(route.stopIds.flatMap(id => byId.get(id) ?? []));
+}

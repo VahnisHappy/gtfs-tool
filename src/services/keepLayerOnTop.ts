@@ -18,8 +18,13 @@ export type LayerOrderMap = {
  * layer is checked with getLayer and brought up with moveLayer, only when
  * another layer is above it (or, when the order can't be read, once per
  * style load). Returns a function that removes the listeners.
+ *
+ * Several ids: kept on top in that order, the last one topmost (moved together, so
+ * they never take turns).
  */
-export function keepLayerOnTop(map: LayerOrderMap, id: string): () => void {
+export function keepLayerOnTop(map: LayerOrderMap, ids: string | readonly string[]): () => void {
+    const group = typeof ids === 'string' ? [ids] : [...ids];
+    const id = group.join(', ');
     /** A layer may have been added since the last check */
     let stale = true;
     /** The order can't be read: move once per style load (moving fires 'styledata' again) */
@@ -27,17 +32,17 @@ export function keepLayerOnTop(map: LayerOrderMap, id: string): () => void {
 
     const isOnTop = (): boolean | null => {
         const order = map.style?._order;
-        return Array.isArray(order) ? order[order.length - 1] === id : null;
+        return Array.isArray(order) ? group.every((layer, i) => order[order.length - group.length + i] === layer) : null;
     };
 
     const run = () => {
         if (!stale) return;
         try {
-            if (!map.isStyleLoaded() || !map.getLayer(id)) return;
+            if (!map.isStyleLoaded() || !group.every(layer => map.getLayer(layer))) return;
             stale = false;
             const onTop = isOnTop();
             if (onTop === false || (onTop === null && !movedThisStyle)) {
-                map.moveLayer(id);
+                for (const layer of group) map.moveLayer(layer);
                 movedThisStyle = true;
             }
         } catch (error) {

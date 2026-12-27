@@ -1,0 +1,15 @@
+import type { GalleryGroupMeta } from '../galleryContext';
+
+/** The routes tab's list, and how route corners are drawn on the map */
+const meta: GalleryGroupMeta = {
+    id: 'routes',
+    title: 'routes',
+    entries: [
+        {
+            name: 'RouteContent',
+            files: ['src/components/templates/RouteContent.tsx', 'src/components/molecules/ListRow.tsx', 'src/components/atoms/RouteLine.tsx', 'src/theme/colors.ts'],
+        },
+        { name: 'route corners', files: ['src/services/roundCorners.ts', 'src/services/routeLines.ts', 'src/components/organisms/PathDisplay.tsx'] },
+    ],
+};
+export default meta;

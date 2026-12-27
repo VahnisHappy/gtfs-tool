@@ -12,6 +12,7 @@ import { usePlanMethod } from '../../../hooks/usePlanMethod';
 import StopShapeIcon from '../../atoms/StopShapeIcon';
 import { addMissingStopIcons, stopIconId } from '../../../services/stopIcons';
 import type { IconMap } from '../../../services/stopIcons';
+import { roundedPath } from '../../../services/roundCorners';
 import { keepLayersBelow } from '../../../services/keepLayersBelow';
 import type { LayerBelowMap } from '../../../services/keepLayersBelow';
 import { splitRouteAtStations } from '../../../services/planner/planSave';
@@ -25,9 +26,10 @@ const STOP_LAYERS = ['route-import-real-stop-icons', 'station-plan-station-highl
 const ROUTE_LINE_LAYERS = ['station-plan-line-ends', 'station-plan-line-imported', 'station-plan-line-layer'];
 const ANCHOR_LAYERS = ['station-plan-anchor-circles', 'station-plan-anchor-labels'];
 
-const lineFeature = (path: readonly Point[]) => ({
+/** A line; `round`: its corners rounded for display (roundCorners; a station on a corner keeps it) */
+const lineFeature = (path: readonly Point[], round = false, stations: readonly Point[] = []) => ({
     type: 'Feature' as const,
-    geometry: { type: 'LineString' as const, coordinates: path.map(p => [p.lng, p.lat]) },
+    geometry: { type: 'LineString' as const, coordinates: (round ? roundedPath(path, stations) : path).map(p => [p.lng, p.lat]) },
     properties: {},
 });
 
@@ -48,6 +50,8 @@ export default function StationPlanDisplay() {
     const selectedRouteOption = useSelector((state: RootState) => state.appState.selectedRouteOption);
     const viaPoints = useSelector((state: RootState) => state.appState.viaPoints);
     const routeReview = useSelector((state: RootState) => state.appState.routeReview);
+    // Adding via points edits the route: its own points then, rounded corners otherwise
+    const round = useSelector((state: RootState) => state.appState.mode) !== 'addVia';
     const dispatch = useDispatch();
     const theme = useMapTheme();
     // The planned stations' look follows the method stored with their result (not the selector)
@@ -73,13 +77,9 @@ export default function StationPlanDisplay() {
         if (others.length === 0) return null;
         return {
             type: 'FeatureCollection' as const,
-            features: others.map(option => ({
-                type: 'Feature' as const,
-                geometry: { type: 'LineString' as const, coordinates: option.path.map(p => [p.lng, p.lat]) },
-                properties: {},
-            })),
+            features: others.map(option => lineFeature(option.path, round)),
         };
-    }, [routeOptions, selectedRouteOption, routeReview]);
+    }, [routeOptions, selectedRouteOption, routeReview, round]);
 
     // The effective zone, from the route step on (the suggestion being reviewed, then the
     // accepted route): the exact 700 m buffer (not the simplified query ring), clipped to the
@@ -109,9 +109,10 @@ export default function StationPlanDisplay() {
         if (routePath.length >= 2) {
             const { before, saved, after } = splitRouteAtStations(plannedStations, routePath);
             const ends = [before, after].filter(part => part.length >= 2);
+            const at = plannedStations.map(s => s.position);
             return {
-                lineGeoJSON: saved.length >= 2 ? { type: 'FeatureCollection' as const, features: [lineFeature(saved)] } : null,
-                endsGeoJSON: ends.length > 0 ? { type: 'FeatureCollection' as const, features: ends.map(lineFeature) } : null,
+                lineGeoJSON: saved.length >= 2 ? { type: 'FeatureCollection' as const, features: [lineFeature(saved, round, at)] } : null,
+                endsGeoJSON: ends.length > 0 ? { type: 'FeatureCollection' as const, features: ends.map(part => lineFeature(part, round, at)) } : null,
             };
         }
         if (!pointA || !pointB) return { lineGeoJSON: null, endsGeoJSON: null };
@@ -119,7 +120,7 @@ export default function StationPlanDisplay() {
             lineGeoJSON: { type: 'FeatureCollection' as const, features: [lineFeature([pointA, pointB])] },
             endsGeoJSON: null,
         };
-    }, [pointA, pointB, routePath, plannedStations]);
+    }, [pointA, pointB, routePath, plannedStations, round]);
 
     // Anchor points A and B
     const anchorGeoJSON = useMemo(() => {

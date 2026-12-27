@@ -5,7 +5,7 @@
  * still be clicked; everything comes back when the panel closes. The map fits the trip's
  * route when the panel opens and when another route is chosen, never while times are
  * typed. A stop row hovered or focused highlights its stop.
- * The real Map component on a stand-in for Mapbox (no WebGL in jsdom) that records its
+ * The real Map component on a stand-in for Mapbox (test/fakeMapbox) that records its
  * markers, layers and camera calls.
  */
 
@@ -14,7 +14,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
-import type { ReactNode } from 'react';
 import store from '../../store';
 import { RouteActions, StopActions } from '../../store/actions';
 import { closeStopDetail, closeTripDetail, openTripDetail } from '../../store/slices/appSlice';
@@ -22,51 +21,12 @@ import calendarSlice from '../../store/slices/calendarSlice';
 import Map from '../Map';
 import TripContentDetail from '../organisms/TripContentDetail';
 import UnsavedChangesProvider from '../organisms/UnsavedChangesProvider';
-import { stopHighlight, tripFocus } from '../../services/stopHighlight';
+import { stopHighlight, routeFocus } from '../../services/stopHighlight';
 import type { Route, Stop, Time, Trip } from '../../types';
+import { fake } from '../../test/fakeMapbox';
+import { ROUTE_LAYERS } from '../../services/routeLines';
 
-type MarkerProps = { longitude: number, latitude: number, className?: string, children?: ReactNode, onClick?: (e: { originalEvent: MouseEvent }) => void };
-type LayerProps = { id: string, paint?: Record<string, unknown> };
-
-const fake = vi.hoisted(() => {
-    const canvas = document.createElement('canvas');
-    const fitBounds = vi.fn();
-    const map: Record<string, unknown> = new Proxy({
-        getCanvas: () => canvas,
-        unproject: ([x, y]: [number, number]) => ({ lng: 100 + x / 1000, lat: 14 - y / 1000 }),
-        project: ([lng, lat]: [number, number]) => ({ x: (lng - 100) * 1000, y: (14 - lat) * 1000 }),
-        getCenter: () => ({ lng: 100.5, lat: 13.75 }),
-        getZoom: () => 13,
-        getPadding: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-        isStyleLoaded: () => false,
-        fitBounds,
-    } as Record<string, unknown>, {
-        get: (target, key: string) => key in target ? target[key] : (key === 'then' ? undefined : () => undefined),
-    });
-    map.getMap = () => map;
-    return { map, fitBounds, markers: new globalThis.Map<string, MarkerProps>(), layers: new globalThis.Map<string, LayerProps>() };
-});
-
-vi.mock('react-map-gl/mapbox', async () => {
-    const React = await import('react');
-    const Map = React.forwardRef(function FakeMap(props: { onLoad?: () => void, children?: ReactNode }, ref) {
-        React.useImperativeHandle(ref, () => fake.map);
-        const { onLoad } = props;
-        React.useEffect(() => { onLoad?.(); }, [onLoad]);
-        return <div className="mapboxgl-map">{props.children}</div>;
-    });
-    function Marker(props: MarkerProps) {
-        fake.markers.set(`${props.latitude},${props.longitude}`, props);
-        return <div data-testid={`marker ${props.latitude},${props.longitude}`} onClick={e => props.onClick?.({ originalEvent: e.nativeEvent })}>{props.children}</div>;
-    }
-    function Layer(props: LayerProps) {
-        fake.layers.set(props.id, props);
-        React.useEffect(() => () => { fake.layers.delete(props.id); }, [props.id]);
-        return null;
-    }
-    const Source = ({ children }: { children?: ReactNode }) => <>{children}</>;
-    return { Map, Marker, Layer, Source, NavigationControl: () => null, useMap: () => ({ current: fake.map }) };
-});
+vi.mock('react-map-gl/mapbox', () => import('../../test/fakeMapbox'));
 
 const stop = (id: string, lat: number, lng: number): Stop => ({ id: { value: id }, name: { value: `Stop ${id}` }, lat, lng });
 const stops = [stop('a', 13.70, 100.50), stop('b', 13.72, 100.52), stop('z', 13.80, 100.60)];
@@ -85,6 +45,7 @@ const trip: Trip = {
 };
 
 const opacity = (layerId: string) => fake.layers.get(layerId)?.paint?.['line-opacity'];
+const focusFilter = () => fake.layers.get(ROUTE_LAYERS.focusLine)?.filter;
 const hitArea = (s: Stop) => screen.getByTestId(`marker ${s.lat},${s.lng}`).firstElementChild as HTMLElement;
 const faded = (s: Stop) => hitArea(s).dataset.faded === 'true';
 const raised = (s: Stop) => fake.markers.get(`${s.lat},${s.lng}`)?.className === 'z-1';
@@ -115,29 +76,30 @@ afterEach(cleanup);
 describe('the map while a trip is open', () => {
     it('fades the other routes and stops, keeps this trip\'s on top, and restores them on close', () => {
         render(<Provider store={store}><UnsavedChangesProvider><Map /><TripContentDetail /></UnsavedChangesProvider></Provider>);
-        // Nothing faded without a trip
-        expect([opacity('route-layer-0'), opacity('route-layer-1')]).toEqual([0.8, 0.8]);
+        // Nothing faded without a trip; nothing drawn on top
+        expect([opacity(ROUTE_LAYERS.line), opacity(ROUTE_LAYERS.casing)]).toEqual([1, 1]);
+        expect(focusFilter()).toEqual(['==', ['get', 'key'], '']);
         expect(stops.map(faded)).toEqual([false, false, false]);
 
         act(() => { store.dispatch(openTripDetail({ mode: 'edit', ...trip, tripIndex: 0 })); });
-        // The other route at a quarter; this one drawn again on top at full strength
-        expect(opacity('route-layer-1')).toBeCloseTo(0.2);
-        expect(opacity('route-layer-0')).toBe(0);
-        expect(opacity('trip-route-layer')).toBe(0.8);
-        expect(fake.layers.get('trip-route-layer')?.paint?.['line-color']).toBe('#bf0603');
+        // The other routes and their casings at a quarter; this one drawn again on top at full strength
+        const quarter = ['case', ['==', ['get', 'key'], 'R1'], 0, 0.25];
+        expect([opacity(ROUTE_LAYERS.line), opacity(ROUTE_LAYERS.casing)]).toEqual([quarter, quarter]);
+        expect(focusFilter()).toEqual(['==', ['get', 'key'], 'R1']);
+        expect(opacity(ROUTE_LAYERS.focusLine)).toBeUndefined();
         // Its stops above the others, the rest faded
         expect(stops.map(faded)).toEqual([false, false, true]);
         expect([a, b].map(raised)).toEqual([true, true]);
         expect(hitArea(z).className).toContain('opacity-25');
         // The other stops' names fade too
         expect(fake.layers.get('map-labels')?.paint?.['text-opacity']).toEqual(['case', ['coalesce', ['get', 'faded'], false], 0.25, 1]);
-        expect(tripFocus.get()).toEqual({ routeId: 'R1', stopIds: new Set(['a', 'b']) });
+        expect(routeFocus.get()).toEqual({ routeId: 'R1', stopIds: new Set(['a', 'b']), fadeStops: true, owner: 'trip' });
 
         act(() => { store.dispatch(closeTripDetail()); });
-        expect([opacity('route-layer-0'), opacity('route-layer-1')]).toEqual([0.8, 0.8]);
-        expect(fake.layers.has('trip-route-layer')).toBe(false);
+        expect([opacity(ROUTE_LAYERS.line), opacity(ROUTE_LAYERS.casing)]).toEqual([1, 1]);
+        expect(focusFilter()).toEqual(['==', ['get', 'key'], '']);
         expect(stops.map(faded)).toEqual([false, false, false]);
-        expect(tripFocus.get()).toBeNull();
+        expect(routeFocus.get()).toBeNull();
     });
 
     it('a faded stop can still be clicked', () => {
@@ -170,7 +132,7 @@ describe('the map while a trip is open', () => {
         expect(fake.fitBounds).toHaveBeenCalledTimes(2);
         expect(fake.fitBounds.mock.calls[1][0]).toEqual([100.52, 13.72, 100.60, 13.80]);
         // The other route is now the faded one
-        expect(opacity('route-layer-0')).toBeCloseTo(0.2);
+        expect(opacity(ROUTE_LAYERS.line)).toEqual(['case', ['==', ['get', 'key'], 'R2'], 0, 0.25]);
         expect(stops.map(faded)).toEqual([true, false, false]);
     });
 

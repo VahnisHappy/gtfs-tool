@@ -12,7 +12,7 @@ import ScrollArea from "../molecules/ScrollArea";
 import { groupTripsByRoute, type TripGroup } from "../../services/tripStopTimes";
 import { weekdaysLabel } from "../../services/dates";
 
-/** A route group's heading: the route's colour line and short name (its id without one); a missing route in the danger colour */
+/** A route group's heading: the route's colour bar and short name (its id without one); a missing route in the danger colour */
 function GroupHeading({ group, id }: { group: TripGroup, id: string }) {
     if (group.route) {
         return (

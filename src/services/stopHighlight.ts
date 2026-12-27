@@ -14,11 +14,40 @@ export const stopHighlight = createViewStore<string>();
 export const stationHighlight = createViewStore<number>();
 
 /**
- * While a trip's panel is open: its route (as chosen in the panel) and its stops, by id.
- * The map draws them at full strength, on top, and fades every other route, stop and
- * stop name to about 25 % (faded stops can still be clicked). null: nothing is faded.
+ * The route the map brings forward: drawn at full strength and on top, every other route
+ * (and its casing) faded to about 25 %. `stopIds`: its stops, whose names are placed
+ * first; with `fadeStops`, every other stop and stop name is faded too (still clickable).
  */
-export const tripFocus = createViewStore<{ routeId: string, stopIds: ReadonlySet<string> }>();
+export type RouteFocus = { routeId: string, stopIds: ReadonlySet<string>, fadeStops: boolean };
 
-/** Opacity of a faded route line, stop and stop name while a trip is open (about 25 %) */
-export const TRIP_FADE_OPACITY = 0.25;
+/** The panel that set the focus: one panel closing never clears another's (they switch in one render) */
+export type PanelOwner = 'route' | 'trip';
+
+/** A panel open on a route (its stops stay clear, to add them) or a trip (its stops only), and which */
+const panelFocus = createViewStore<RouteFocus & { owner: PanelOwner }>();
+/** A row hovered or focused in the routes list: wins over the panel's while it lasts */
+const hoverFocus = createViewStore<RouteFocus>();
+
+/**
+ * The map's route focus: the hovered routes-list row's, else the open panel's; null:
+ * nothing is faded. Each source is cleared when its row is left or its panel closes,
+ * which brings the other back (or everything, when neither is set).
+ */
+export const routeFocus = {
+    get: (): RouteFocus | null => hoverFocus.get() ?? panelFocus.get(),
+    /** The open panel's focus alone (the route it keeps highlighted) */
+    panel: (): RouteFocus | null => panelFocus.get(),
+    subscribe(listener: () => void): () => void {
+        const offPanel = panelFocus.subscribe(listener), offHover = hoverFocus.subscribe(listener);
+        return () => { offPanel(); offHover(); };
+    },
+    /** The `owner` panel's focus; null clears it, only if it is still that panel's */
+    setPanel(owner: PanelOwner, focus: RouteFocus | null) {
+        if (focus) panelFocus.set({ ...focus, owner });
+        else if (panelFocus.get()?.owner === owner) panelFocus.set(null);
+    },
+    setHover: (focus: RouteFocus | null) => hoverFocus.set(focus),
+};
+
+/** Opacity of a faded route line, casing, stop and stop name (about 25 %) */
+export const FADE_OPACITY = 0.25;

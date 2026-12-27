@@ -1,6 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- the default export is the group's
    lazy-loaded map of samples, not a component; the gallery needs no fast refresh */
-import type { ReactNode } from 'react';
 import TripContent from '../../../components/templates/TripContent';
 import TripContentDetail from '../../../components/organisms/TripContentDetail';
 import UnsavedChangesProvider from '../../../components/organisms/UnsavedChangesProvider';
@@ -8,12 +7,10 @@ import { RouteActions, StopActions } from '../../../store/actions';
 import { openTripDetail } from '../../../store/slices/appSlice';
 import calendarSlice from '../../../store/slices/calendarSlice';
 import tripSlice from '../../../store/slices/tripSlice';
-import { PANEL_WIDTH } from '../../../services/mapFocus';
-import { PANEL_FILL, PANEL_FRAME } from '../../../theme/styles';
 import type { Calendar, Route, Stop, Time, Trip } from '../../../types';
 import type { GalleryGroupSamples } from '../galleryContext';
 import type { GalleryDispatch } from '../galleryStore';
-import { ScreenState, State, StoreState } from '../Frame';
+import { LeftPanelState, ScreenState, StoreState } from '../Frame';
 
 // ---- mock data -----------------------------------------------------------------------------
 
@@ -50,7 +47,7 @@ const LINE = STOPS.map(s => s.id.value);
 const ROUTES = [
     route('route_001', 'M1', '#bf0603', LINE),
     route('route_002', 'Ringbahn', '#0055aa', LINE),
-    // Too light to see on the light panel: outlined
+    // A pale colour: the same bar as the others
     route('route_010', '', '#ffe100', LINE),
 ];
 
@@ -62,18 +59,9 @@ const fill = (trips: Trip[], routes: Route[] = ROUTES, calendars: Calendar[] = C
     d(tripSlice.actions.setTrips(trips));
 };
 
-/** The left panel as on the map: its width and glass */
-function ListState({ label, setup, children = <TripContent /> }: { label: string; setup: (d: GalleryDispatch) => void; children?: ReactNode }) {
-    return (
-        <State label={label}>
-            <StoreState setup={setup}>
-                <UnsavedChangesProvider>
-                    <div style={{ width: PANEL_WIDTH.left }} className={`flex max-h-[520px] flex-col p-2 ${PANEL_FRAME} ${PANEL_FILL}`}>{children}</div>
-                </UnsavedChangesProvider>
-            </StoreState>
-        </State>
-    );
-}
+/** The trips list on the left panel */
+const ListState = ({ label, setup }: { label: string; setup: (d: GalleryDispatch) => void }) =>
+    <LeftPanelState label={label} setup={setup}><TripContent /></LeftPanelState>;
 
 // ---- samples -------------------------------------------------------------------------------
 
@@ -106,7 +94,7 @@ const samples: GalleryGroupSamples = {
         <ListState label="empty: routes and services" setup={fill([])} />
     </>,
     TripContentDetail: () => <>
-        <ScreenState label="a saved trip: route and service pickers, arrive/depart headings, a stop without a name" width={420} height={900}>
+        <ScreenState label="a saved trip: route and service pickers, arrive/depart headings, a stop without a name" width={420} height={760}>
             <StoreState setup={d => {
                 const trips = [trip('trip_001', 'route_001', 'service_001', LINE, ['07:30', '07:36', null, '07:48'], 'Morning run')];
                 fill(trips)(d);
@@ -115,7 +103,7 @@ const samples: GalleryGroupSamples = {
                 <UnsavedChangesProvider><TripContentDetail /></UnsavedChangesProvider>
             </StoreState>
         </ScreenState>
-        <ScreenState label="a new trip" width={420} height={520}>
+        <ScreenState label="a new trip" width={420} height={560}>
             <StoreState setup={d => { fill([])(d); d(openTripDetail({ mode: 'new' })); }}>
                 <UnsavedChangesProvider><TripContentDetail /></UnsavedChangesProvider>
             </StoreState>

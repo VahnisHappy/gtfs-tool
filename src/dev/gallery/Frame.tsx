@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Provider } from 'react-redux';
 import { ModalHost } from '../../components/atoms/modalHost';
-import { DETAIL_PANEL_FILL, PANEL_FRAME } from '../../theme/styles';
+import { DETAIL_PANEL_FILL, PANEL_FILL, PANEL_FRAME } from '../../theme/styles';
+import UnsavedChangesProvider from '../../components/organisms/UnsavedChangesProvider';
 import { PANEL_WIDTH } from '../../services/mapFocus';
 import MapActions from '../../store/slices/mapSlice';
 import { MAP_STYLES } from '../../data';
@@ -132,4 +133,17 @@ export function ClickedOnce({ selector, children }: { selector: string; children
         ref.current?.querySelector<HTMLElement>(selector)?.click();
     }, [selector]);
     return <div ref={ref}>{children}</div>;
+}
+
+/** A list tab on the left panel as on the map (its width and glass), with its own store filled by `setup` */
+export function LeftPanelState({ label, setup, children }: { label: string; setup: (d: GalleryDispatch) => void; children: ReactNode }) {
+    return (
+        <State label={label}>
+            <StoreState setup={setup}>
+                <UnsavedChangesProvider>
+                    <div style={{ width: PANEL_WIDTH.left }} className={`flex max-h-[520px] flex-col p-2 ${PANEL_FRAME} ${PANEL_FILL}`}>{children}</div>
+                </UnsavedChangesProvider>
+            </StoreState>
+        </State>
+    );
 }

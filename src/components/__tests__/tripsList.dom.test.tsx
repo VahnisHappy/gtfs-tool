@@ -77,13 +77,14 @@ describe('the trips list', () => {
         ]);
     });
 
-    it('shows each route\'s colour line, outlined when it is too light to see', () => {
+    it('shows each route\'s colour bar, the same for every colour, with no outline', () => {
         show([trip('a', 'R2', 'wk', '08:00', '09:00'), trip('b', 'R10', 'wk', '08:00', '09:00')]);
         const [silom, pale] = [...document.querySelectorAll<HTMLElement>('h3[id^="trip-group-"] span[aria-hidden]')];
         expect(silom.style.backgroundColor).toBe('rgb(191, 6, 3)');
-        expect(silom.dataset.outlined).toBeUndefined();
-        // #ffe100 on the light panel is under 3:1
-        expect(pale.dataset.outlined).toBe('true');
+        expect(pale.style.backgroundColor).toBe('rgb(255, 225, 0)');
+        // The pale #ffe100 gets the same bar as the dark red
+        expect(pale.className).toBe(silom.className);
+        expect(silom.className).not.toContain('outline');
     });
 
     it('shows times past midnight with the day they fall on; the saved time stays 25:10', () => {

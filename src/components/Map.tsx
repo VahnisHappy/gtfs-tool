@@ -20,6 +20,7 @@ import MapLabelsDisplay from "./organisms/MapLabelsDisplay";
 import SectionErrorBoundary from "./organisms/SectionErrorBoundary";
 import RouteLegend from "./organisms/planner/RouteLegend";
 import { useEditedRouteShape } from "../hooks/useEditedRouteShape";
+import { useOpenRoute } from "../hooks/useRoutePanel";
 import type { MapMouseEvent } from "react-map-gl/mapbox";
 
 export default function Map() {
@@ -127,6 +128,14 @@ export default function Map() {
     placeAt(e.lngLat as Point)
   }, [placeAt])
 
+  /** A route line clicked (only with no drawing or placing mode on): open that route, or close it */
+  const openRoute = useOpenRoute()
+  const routes = useSelector((state: RootState) => state.routeState.data)
+  const handleRouteClick = useCallback((key: string) => {
+    const index = routes.findIndex(r => r.id.value === key)
+    if (index >= 0) openRoute(index)
+  }, [routes, openRoute])
+
   /** The stops list's handler: select and open the stop, or close the one that is open */
   const openStop = useOpenStop()
 
@@ -165,7 +174,7 @@ export default function Map() {
       <SectionErrorBoundary what="the map" placement="fill">
         <MapDisplay onClick={handleMapDisplayClick} stops={stopsGeoJSON} cursor={mode === 'mark' ? 'crosshair' : undefined}>
           <StopDisplay onClick={handleDisplayStopClick} />
-          <PathDisplay lineWidth={3} />
+          <PathDisplay lineWidth={3} onRouteClick={mode === 'view' ? handleRouteClick : undefined} />
           <AreaDisplay />
           <StationPlanDisplay />
           <MapLabelsDisplay />

@@ -22,8 +22,8 @@ import { useDeleteFlow } from "../../hooks/useDeleteFlow";
 import { useGuardedPanel } from "../../hooks/unsavedChanges";
 import { detailTitle } from "../../services/panelTitle";
 import { weekdaysLabel } from "../../services/dates";
-import { boundsOf } from "../../services/mapFocus";
-import { tripFocus } from "../../services/stopHighlight";
+import { routeBounds } from "../../services/mapFocus";
+import { routeFocus } from "../../services/stopHighlight";
 import { MapActions } from "../../store/actions";
 
 interface TripFormData {
@@ -145,12 +145,12 @@ export default function TripContentDetail() {
     }, [formKey, isOpen, isEditMode, selectedTrip, stops, reset]);
 
     // The map while the panel is open: this trip's route and stops at full strength, the rest
-    // faded (tripFocus), from when a route is chosen; everything back when it closes
+    // faded (routeFocus), from when a route is chosen; everything back when it closes
     const sequenceStopIds = (watch('stopSequence') ?? []).map(s => s.stopId).join('\n');
     useEffect(() => {
-        tripFocus.set(isOpen && routeId ? { routeId, stopIds: new Set(sequenceStopIds ? sequenceStopIds.split('\n') : []) } : null);
+        routeFocus.setPanel('trip', isOpen && routeId ? { routeId, stopIds: new Set(sequenceStopIds ? sequenceStopIds.split('\n') : []), fadeStops: true } : null);
     }, [isOpen, routeId, sequenceStopIds]);
-    useEffect(() => () => tripFocus.set(null), []);
+    useEffect(() => () => routeFocus.setPanel('trip', null), []);
 
     // Fit the map to the trip's route (its shape, or its stops without one), clear of both
     // side panels, when the panel opens and when another route is chosen; never on time edits
@@ -161,9 +161,7 @@ export default function TripContentDetail() {
         fittedFor.current = key;
         const route = key ? routes.find(r => r.id.value === routeId) : undefined;
         if (!route) return;
-        const byId = new Map(stops.map(s => [s.id.value, s]));
-        const points = route.path?.length >= 2 ? route.path : route.stopIds.flatMap(id => byId.get(id) ?? []);
-        const bounds = boundsOf(points);
+        const bounds = routeBounds(route, stops);
         if (bounds) dispatch(MapActions.setBound(bounds));
     }, [isOpen, formKey, routeId, routes, stops, dispatch]);
 

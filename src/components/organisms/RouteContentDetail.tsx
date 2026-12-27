@@ -25,6 +25,9 @@ import DeleteDialog from "./DeleteDialog";
 import { useDeleteFlow } from "../../hooks/useDeleteFlow";
 import { useGuardedPanel } from "../../hooks/unsavedChanges";
 import { routeDeleteImpact } from "../../services/deleteImpact";
+import { routeFocus } from "../../services/stopHighlight";
+import { routeBounds } from "../../services/mapFocus";
+import { MapActions } from "../../store/actions";
 
 interface RouteFormData {
     route_id: string;
@@ -112,6 +115,28 @@ export default function RouteContentDetail() {
             isInitialMount.current = false;
         }, 100);
     }, [formKey, editingRoute, reset]);
+
+    // An open saved route stays highlighted: on top at full strength, the other routes faded.
+    // Its stops are not faded (in this panel the other stops are what gets added).
+    const openRouteId = isOpen && selectedRoute?.mode === 'edit' ? editingRoute?.id.value || null : null;
+    const openStopIds = editingRoute?.stopIds;
+    useEffect(() => {
+        routeFocus.setPanel('route', openRouteId ? { routeId: openRouteId, stopIds: new Set(openStopIds ?? []), fadeStops: false } : null);
+    }, [openRouteId, openStopIds]);
+    useEffect(() => () => routeFocus.setPanel('route', null), []);
+
+    // Fit the map to the route (its shape, or its stops), clear of the side panels, once when it
+    // opens; never while its stops are edited
+    const stops = useSelector((state: RootState) => state.stopState.data);
+    const fittedFor = useRef<string | null>(null);
+    useEffect(() => {
+        const key = openRouteId ? formKey : null;
+        if (key === fittedFor.current) return;
+        fittedFor.current = key;
+        if (!key || !editingRoute) return;
+        const bounds = routeBounds(editingRoute, stops);
+        if (bounds) dispatch(MapActions.setBound(bounds));
+    }, [openRouteId, formKey, editingRoute, stops, dispatch]);
 
     // Unsaved changes: the form, or the stops added/removed/reordered on the map or in the list
     const originalStopIds = selectedRoute?.stopIds ?? [];
