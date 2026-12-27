@@ -128,7 +128,7 @@ function Settings({ label, count, method }: { label: string; count: number | nul
 }
 
 const POIS_STEP = {
-    pointCount: 4, startedAt: null, counts: [] as { category: string; count: number }[], selected: [] as string[], priority: [] as string[], dark: false,
+    pointCount: 4, counts: [] as { category: string; count: number }[], selected: [] as string[], priority: [] as string[], dark: false,
     onDraw: noop, onScan: noop, onClearCorners: noop, onRedraw: noop, onCancel: noop, onRetry: noop, onSelectedChange: noop, onTogglePriority: noop,
 };
 
@@ -152,11 +152,9 @@ const samples: GalleryGroupSamples = {
 
     ScanProgress: () => (
         <PanelState label="scanning: the drawings loop after 300 ms (all categories)">
-            <Elapsed seconds={83}>{startedAt => (
-                <PlannerStep id="g-scan" title="area & POIs">
-                    <WithDark>{dark => <ScanProgress label="scanning places" startedAt={startedAt} onCancel={noop} dark={dark} />}</WithDark>
-                </PlannerStep>
-            )}</Elapsed>
+            <PlannerStep id="g-scan" title="area & POIs">
+                <WithDark>{dark => <ScanProgress label="scanning places" onCancel={noop} dark={dark} />}</WithDark>
+            </PlannerStep>
         </PanelState>
     ),
 
@@ -185,11 +183,9 @@ const samples: GalleryGroupSamples = {
         <PanelState label="drawing, 2 corners (scan disabled)" padded>
             <PlannerAreaPoisStep {...POIS_STEP} pointCount={2} step="drawing" loaded={false} status="idle" failure={null} />
         </PanelState>
-        <Elapsed seconds={12}>{startedAt => (
-            <PanelState label="scanning" padded>
-                <PlannerAreaPoisStep {...POIS_STEP} startedAt={startedAt} step="drawn" loaded={false} status="loading" failure={null} />
-            </PanelState>
-        )}</Elapsed>
+        <PanelState label="scanning" padded>
+            <PlannerAreaPoisStep {...POIS_STEP} step="drawn" loaded={false} status="loading" failure={null} />
+        </PanelState>
         <PanelState label="scan error (timed out)">
             <PlannerStep id="g-scan-error" title="area & POIs">
                 <PlannerAreaPoisStep {...POIS_STEP} step="drawn" loaded={false} status="error" failure={scanFailure(null, 'timeout')} />

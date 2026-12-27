@@ -30,7 +30,7 @@ function allowMotion() {
 
 describe('scanning places', () => {
     it('shows the drawing after 300 ms, hidden from screen readers; they hear only the stage', async () => {
-        const { container } = render(<ScanProgress label="scanning places" startedAt={Date.now() - 83_000} onCancel={() => {}} />);
+        const { container } = render(<ScanProgress label="scanning places" onCancel={() => {}} />);
         expect(drawing(container)).toBeNull();
         const room = container.querySelector('.size-30');
         expect(room).not.toBeNull(); // its room is there from the start: the text never moves
@@ -44,7 +44,7 @@ describe('scanning places', () => {
 
     it('with reduced motion: one still, finished drawing and no animation frames', async () => {
         const frame = vi.spyOn(window, 'requestAnimationFrame');
-        const { container } = render(<ScanProgress label="scanning places" startedAt={Date.now()} onCancel={() => {}} />);
+        const { container } = render(<ScanProgress label="scanning places" onCancel={() => {}} />);
         await wait(350);
         const svg = drawing(container)!;
         expect(svg.getAttribute('data-category')).toBe(drawings[0].category);
@@ -57,7 +57,7 @@ describe('scanning places', () => {
         allowMotion();
         const frame = vi.spyOn(window, 'requestAnimationFrame');
         const stop = vi.spyOn(window, 'cancelAnimationFrame');
-        const { unmount, container } = render(<ScanProgress label="scanning places" startedAt={Date.now()} onCancel={() => {}} />);
+        const { unmount, container } = render(<ScanProgress label="scanning places" onCancel={() => {}} />);
         await wait(400);
         expect(frame).toHaveBeenCalled();
         expect(drawing(container)).not.toBeNull();
@@ -73,14 +73,14 @@ describe('scanning places', () => {
             if (calls++ === 0) { const early = performance.now() - 50; queueMicrotask(() => callback(early)); }
             return calls;
         });
-        const { container } = render(<ScanProgress label="scanning places" startedAt={Date.now()} onCancel={() => {}} />);
+        const { container } = render(<ScanProgress label="scanning places" onCancel={() => {}} />);
         await wait(400);
         expect(calls).toBeGreaterThan(1); // the first frame ran and asked for the next
         expect(drawing(container)?.getAttribute('data-category')).toBe(drawings[0].category);
     });
 
     it('the shape takes the category\'s drawing colour at 60%', async () => {
-        const { container } = render(<ScanProgress label="scanning places" startedAt={Date.now()} onCancel={() => {}} />);
+        const { container } = render(<ScanProgress label="scanning places" onCancel={() => {}} />);
         await wait(350);
         const { poiDrawingColors } = await import('../../services/planner/poiCategories');
         const shape = container.querySelector(`g[fill="${poiDrawingColors(drawings[0].category, false).fill}"]`);

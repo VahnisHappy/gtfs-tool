@@ -149,7 +149,7 @@ function PoiSelector({ label, counts = COUNTS, selected: initialSelected, priori
         <PanelState label={label}>
             <PlannerStep id={`g-pois-${label}`} title="area & POIs">
                 <PlannerAreaPoisStep
-                    step="drawn" pointCount={5} loaded status="done" failure={null} startedAt={null}
+                    step="drawn" pointCount={5} loaded status="done" failure={null}
                     counts={counts} selected={selected} priority={priority} dark={dark}
                     onDraw={noop} onScan={noop} onClearCorners={noop} onRedraw={noop} onCancel={noop} onRetry={noop}
                     onSelectedChange={setSelected}

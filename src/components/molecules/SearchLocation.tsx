@@ -231,6 +231,7 @@ export default function SearchLocation({ map, placeholder = 'search for a place'
                   role="option"
                   aria-selected={i === active}
                   onClick={() => handleSelect(r)}
+                  onMouseMove={() => setActive(i)}
                   // The shared hover; the option chosen with the arrow keys also has the focus ring
                   className={`cursor-pointer px-3 py-2 transition-colors ${NAV_HOVER} ${i === active ? 'bg-nav-hover text-nav-hover-ink ring-2 ring-inset ring-focus' : 'text-ink'}`}
                 >

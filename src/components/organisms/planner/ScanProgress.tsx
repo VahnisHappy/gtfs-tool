@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { formatElapsed, LOADING_SHOW_DELAY_MS, useElapsed, useShownAfter } from '../../../hooks/useElapsed';
+import { LOADING_SHOW_DELAY_MS, useShownAfter } from '../../../hooks/useElapsed';
 import { prefersReducedMotion } from '../../../hooks/usePresence';
 import { CYCLE_MS, FINISHED_MS, frameAt, loadedLoaderDrawings, loadLoaderDrawings } from '../../../services/planner/loaderDrawings';
 import type { LoaderDrawing } from '../../../services/planner/loaderDrawings';
@@ -99,15 +99,14 @@ function useLoaderDrawings(): LoaderDrawing[] | null {
 }
 
 /**
- * A running POI scan: after a moment the categories' drawings, then the label,
- * elapsed time and cancel. Screen readers hear only that the scan runs.
+ * A running POI scan: after a moment the categories' drawings, then the label
+ * and cancel. Screen readers hear only that the scan runs.
  */
-export default function ScanProgress({ label, startedAt, onCancel, dark = false }: {
-    label: string, startedAt: number | null, onCancel: () => void,
+export default function ScanProgress({ label, onCancel, dark = false }: {
+    label: string, onCancel: () => void,
     /** Dark theme: the drawings' line ink follows it */
     dark?: boolean,
 }) {
-    const elapsed = useElapsed(startedAt);
     const shown = useShownAfter(true, LOADING_SHOW_DELAY_MS);
     const drawings = useLoaderDrawings();
     return (
@@ -122,7 +121,7 @@ export default function ScanProgress({ label, startedAt, onCancel, dark = false 
             <span role="status" className="sr-only">{label}</span>
             <div className="flex items-center justify-center gap-2">
                 <span className="text-sm text-ink-muted">
-                    {label}... <span className="tabular-nums">{formatElapsed(elapsed)}</span>
+                    {label}...
                 </span>
                 <button type="button" onClick={onCancel} className={LINK_BUTTON}>cancel</button>
             </div>

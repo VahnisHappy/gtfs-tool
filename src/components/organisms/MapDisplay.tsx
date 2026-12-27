@@ -152,7 +152,7 @@ export default function MapDisplay(props: MapDisplayProps) {
         // unlayered, so it wins over Tailwind's layered utilities: the properties it sets need
         // `!`. An open right panel floats over the right edge: the top-right controls always move
         // left of it; the bottom-right ones (zoom, attribution) only while the panel reaches them.
-        <div ref={containerRef} className={`w-full h-screen relative overflow-hidden ${isRightPanelOpen ? TOP_CONTROLS_CLEAR_OF_PANEL : ''} ${BOTTOM_CONTROLS.base} ${bottomControlsShifted ? BOTTOM_CONTROLS.shifted : ''} [&_.mapboxgl-ctrl-bottom-right_.mapboxgl-ctrl-group]:mb-3! [&_.mapboxgl-ctrl-group]:overflow-hidden [&_.mapboxgl-ctrl-group]:rounded-xl! [&_.mapboxgl-ctrl-group]:border [&_.mapboxgl-ctrl-group]:border-glass-border [&_.mapboxgl-ctrl-group]:bg-glass! [&_.mapboxgl-ctrl-group]:shadow-lg! [&_.mapboxgl-ctrl-group]:backdrop-blur-xl dark:[&_.mapboxgl-ctrl-icon]:invert`}>
+        <div ref={containerRef} className={`w-full h-screen relative overflow-hidden ${isRightPanelOpen ? TOP_CONTROLS_CLEAR_OF_PANEL : ''} ${BOTTOM_CONTROLS.base} ${bottomControlsShifted ? BOTTOM_CONTROLS.shifted : ''} [&_.mapboxgl-ctrl-bottom-right_.mapboxgl-ctrl-group]:mb-3! [&_.mapboxgl-ctrl-group]:overflow-hidden [&_.mapboxgl-ctrl-group]:rounded-md! [&_.mapboxgl-ctrl-group]:border [&_.mapboxgl-ctrl-group]:border-glass-border [&_.mapboxgl-ctrl-group]:bg-glass! [&_.mapboxgl-ctrl-group]:shadow-lg! [&_.mapboxgl-ctrl-group]:backdrop-blur-xl dark:[&_.mapboxgl-ctrl-icon]:invert`}>
             <Mapbox
                 id="default"
                 mapboxAccessToken={accessToken}

@@ -532,7 +532,6 @@ export default function PolygonResultsPanel() {
                     loaded={areaLoaded}
                     status={areaScan.status}
                     failure={areaScan.failure}
-                    startedAt={areaScan.startedAt}
                     counts={areaCounts}
                     selected={areaCategories}
                     priority={priorityCategoryIds}

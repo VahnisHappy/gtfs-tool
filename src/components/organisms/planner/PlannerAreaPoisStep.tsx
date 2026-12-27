@@ -15,7 +15,6 @@ interface Props {
     /** The area's POI scan */
     status: ScanStatus;
     failure: ScanFailure | null;
-    startedAt: number | null;
     /** Places per category in the area, most first */
     counts: { category: string, count: number }[];
     /** The categories that count */
@@ -56,7 +55,7 @@ function StarIcon({ filled }: { filled: boolean }) {
  * priority category).
  */
 export default function PlannerAreaPoisStep({
-    step, pointCount, loaded, status, failure, startedAt, counts, selected, priority, dark,
+    step, pointCount, loaded, status, failure, counts, selected, priority, dark,
     onDraw, onScan, onClearCorners, onRedraw, onCancel, onRetry, onSelectedChange, onTogglePriority,
 }: Props) {
     const total = counts.reduce((sum, c) => sum + c.count, 0);
@@ -87,7 +86,7 @@ export default function PlannerAreaPoisStep({
     // drawn: scanning, failed or loaded
     return (
         <>
-            {status === 'loading' && <ScanProgress label="scanning places" startedAt={startedAt} onCancel={onCancel} dark={dark} />}
+            {status === 'loading' && <ScanProgress label="scanning places" onCancel={onCancel} dark={dark} />}
 
             {/* A failed scan is an error notice; a cancelled one plain muted text. "try again" is not offered for a truncated result */}
             {(status === 'error' || status === 'cancelled') && failure && (() => {
