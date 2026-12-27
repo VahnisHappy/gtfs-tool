@@ -50,7 +50,9 @@ export const GLASS_FILL = 'bg-glass backdrop-blur-2xl';
  * carries the glass-edge highlight along the top; on the left panel it sits on
  * a layer of its own (see above).
  */
-export const PANEL_FRAME = 'rounded-xl border border-surface-glass-border shadow-lg ink-panel';
+/** A panel's edge without its radius: border, shadow and the panel ink */
+const PANEL_EDGE = 'border border-surface-glass-border shadow-lg ink-panel';
+export const PANEL_FRAME = `rounded-xl ${PANEL_EDGE}`;
 export const PANEL_FILL = 'bg-panel-glass backdrop-blur-[var(--glass-blur)] backdrop-saturate-[var(--glass-saturate)] inset-shadow-[0_1px_0_var(--color-panel-glass-highlight)]';
 /** The right-hand panels (detail panels, planner): the same glass, whiter (panel-glass-detail) */
 export const DETAIL_PANEL_FILL = 'bg-panel-glass-detail backdrop-blur-[var(--glass-blur)] backdrop-saturate-[var(--glass-saturate)] inset-shadow-[0_1px_0_var(--color-panel-glass-highlight)]';
@@ -66,11 +68,18 @@ const MAP_CONTROL_FILL = `border-glass-border ${GLASS_FILL}`;
 export const MAP_CONTROL_SHAPE = `h-9.5 ${MAP_CONTROL_FRAME}`;
 export const MAP_CONTROL = `${MAP_CONTROL_SHAPE} ${MAP_CONTROL_FILL}`;
 /**
- * The map's search field: a form field's height and text (FIELD_SIZE) in the map
- * controls' glass, radius and shadow. Its focus ring (2 px, the focus token) goes
- * around the whole field while the text box inside has the focus.
+ * The corner radius of the map's search box (its field, focus ring, text box,
+ * message and results) and of the map style menu. The square map buttons keep
+ * the map controls' own radius (MAP_CONTROL_FRAME).
  */
-export const MAP_SEARCH_FIELD = `flex h-8 items-center ${MAP_CONTROL_FRAME} ${MAP_CONTROL_FILL} has-[input:focus]:ring-2 has-[input:focus]:ring-focus`;
+export const MAP_POPOVER_RADIUS = 'rounded-md';
+/**
+ * The map's search field: a form field's height and text (FIELD_SIZE) in the map
+ * controls' glass and shadow, with MAP_POPOVER_RADIUS. Its focus ring (2 px, the
+ * focus token) goes around the whole field, following its corners, while the text
+ * box inside has the focus.
+ */
+export const MAP_SEARCH_FIELD = `flex h-8 items-center ${MAP_POPOVER_RADIUS} border shadow-lg ${MAP_CONTROL_FILL} has-[input:focus]:ring-2 has-[input:focus]:ring-focus`;
 /** Where the top map controls sit: 10 px from the right edge, or left of an open right panel (its 338 px, 10 px margin and a 12 px gap) */
 export const TOP_CONTROLS_RIGHT = { closed: 'right-2.5', open: 'right-[360px]' } as const;
 /** A square icon button among the top map controls (map style, search); MAP_ICON_BUTTON_OPEN while its popover is open */
@@ -84,7 +93,9 @@ export const MAP_ICON_BUTTON_OPEN = 'bg-nav-selected! text-nav-selected-ink';
  * scale 0.98 → 1, ease-out), closes in 150 ms (the reverse, ease-in);
  * POPOVER_TIMEOUT_MS is usePresence's fallback for the exit.
  */
-export const MAP_POPOVER = `absolute right-0 top-full mt-2 ${PANEL_FRAME} ${DETAIL_PANEL_FILL}`;
+/** The surface of the map popovers and of the search box's message and results: the panels' edge and glass, MAP_POPOVER_RADIUS */
+export const MAP_POPOVER_SURFACE = `${MAP_POPOVER_RADIUS} ${PANEL_EDGE} ${DETAIL_PANEL_FILL}`;
+export const MAP_POPOVER = `absolute right-0 top-full mt-2 ${MAP_POPOVER_SURFACE}`;
 export const POPOVER_TIMEOUT_MS = 250;
 export const POPOVER_MOTION = {
     base: 'origin-top-right transition-[opacity,translate,scale] motion-reduce:transition-none',

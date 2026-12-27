@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { geoApi } from '../../services/api'
 import type { GeocodingResult } from '../../services/api'
 import {
-  DETAIL_PANEL_FILL, FOCUS_RING_FLUSH, MAP_ICON_BUTTON, MAP_ICON_BUTTON_OPEN, MAP_SEARCH_FIELD, NAV_HOVER, PANEL_FRAME, POPOVER_MOTION, POPOVER_TIMEOUT_MS,
+  FOCUS_RING_FLUSH, MAP_ICON_BUTTON, MAP_ICON_BUTTON_OPEN, MAP_POPOVER_RADIUS, MAP_POPOVER_SURFACE, MAP_SEARCH_FIELD, NAV_HOVER, POPOVER_MOTION, POPOVER_TIMEOUT_MS,
 } from '../../theme/styles'
 import { usePresence } from '../../hooks/usePresence'
 import { usePopoverDismiss } from '../../hooks/usePopoverDismiss'
@@ -192,7 +192,7 @@ export default function SearchLocation({ map, placeholder = 'search for a place'
               placeholder={placeholder}
               aria-label={placeholder}
               // The ring is the field's (MAP_SEARCH_FIELD): the text box draws none of its own
-              className="h-full min-w-0 flex-1 rounded-xl border-none bg-transparent px-2.5 text-sm text-ink outline-none focus-visible:outline-none placeholder:text-placeholder"
+              className={`h-full min-w-0 flex-1 ${MAP_POPOVER_RADIUS} border-none bg-transparent px-2.5 text-sm text-ink outline-none focus-visible:outline-none placeholder:text-placeholder`}
             />
             {loading && (
               <svg aria-hidden="true" className="mr-2 size-4 shrink-0 animate-spin text-ink-muted" viewBox="0 0 24 24">
@@ -215,14 +215,14 @@ export default function SearchLocation({ map, placeholder = 'search for a place'
           </div>
 
           {/* No results or a failed search: said here (and read out); empty and out of sight otherwise */}
-          <div role="status" className={message ? `${PANEL_FRAME} ${DETAIL_PANEL_FILL} px-3 py-2 text-sm text-ink-muted` : 'sr-only'}>{message}</div>
+          <div role="status" className={message ? `${MAP_POPOVER_SURFACE} px-3 py-2 text-sm text-ink-muted` : 'sr-only'}>{message}</div>
 
           {results.length > 0 && (
             <ul
               id={listId}
               role="listbox"
               aria-label="search results"
-              className={`max-h-[min(320px,calc(100vh-8rem))] overflow-y-auto py-1 ${PANEL_FRAME} ${DETAIL_PANEL_FILL}`}
+              className={`max-h-[min(320px,calc(100vh-8rem))] overflow-y-auto py-1 ${MAP_POPOVER_SURFACE}`}
             >
               {results.map((r, i) => (
                 <li
