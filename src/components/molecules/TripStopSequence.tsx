@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '../../store';
@@ -10,6 +10,8 @@ import type { AutoTimesInput } from '../../services/autoStopTimes';
 import { stopTimeProblems, tripSummary } from '../../services/tripStopTimes';
 import type { TripStopSequenceItem } from '../../services/tripStopTimes';
 import StopTimeItem from './StopTimeItem';
+import { TIME_FIELD_WIDTH } from '../../theme/styles';
+import { stopHighlight } from '../../services/stopHighlight';
 import AutoCalculateSection from './AutoCalculateSection';
 import FieldError from '../atoms/FieldError';
 
@@ -38,6 +40,11 @@ export default function TripStopSequence({ routeId, error }: TripStopSequencePro
     const routeIndex = routes.findIndex(r => r.id.value === routeId);
     const route = routeIndex >= 0 ? routes[routeIndex] : undefined;
     const saveTried = formState.submitCount > 0;
+    // A stop the trip visits twice: its fields' names say which visit
+    const visits = new Map<string, number>();
+    sequence.forEach(s => visits.set(s.stopId, (visits.get(s.stopId) ?? 0) + 1));
+    // No stop stays highlighted on the map once the list is gone
+    useEffect(() => () => stopHighlight.set(null), []);
     const problems = stopTimeProblems(sequence)
         .map(row => row.filter(p => saveTried || p.rows.some(r => touchedRows.has(r))));
 
@@ -90,6 +97,14 @@ export default function TripStopSequence({ routeId, error }: TripStopSequencePro
                             ) : routeId}
                         </p>
                     )}
+                    {/* The time columns' headings, once (each field has its own full name: "arrive at Siam") */}
+                    <div aria-hidden="true" className="-mx-1 flex items-end gap-1 pb-1 text-[11px] font-medium text-ink-muted">
+                        <span className="flex-1" />
+                        <span className={`${TIME_FIELD_WIDTH} shrink-0 text-center`}>arrive</span>
+                        <span className="w-3 shrink-0" />
+                        <span className={`${TIME_FIELD_WIDTH} shrink-0 text-center`}>depart</span>
+                        <span className="size-5 shrink-0" />
+                    </div>
                     <ol aria-label="stops in order" className="-mx-1">
                         {sequence.map((stop, index) => (
                             <StopTimeItem
@@ -99,6 +114,7 @@ export default function TripStopSequence({ routeId, error }: TripStopSequencePro
                                 count={sequence.length}
                                 color={route?.color || '#00a8e8'}
                                 problems={problems[index]}
+                                repeated={(visits.get(stop.stopId) ?? 0) > 1}
                                 onTouched={() => setTouchedRows(rows => new Set([...rows, index]))}
                             />
                         ))}

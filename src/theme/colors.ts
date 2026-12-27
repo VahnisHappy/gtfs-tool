@@ -201,3 +201,24 @@ export const MAP_THEME: { light: MapTheme; dark: MapTheme } = {
         label: { text: DARK_INK, halo: PALETTE.ink },
     },
 };
+
+/** WCAG contrast of two #rrggbb colours (the # may be missing, as in a GTFS route_color); 1 for one that isn't a colour */
+export function contrastRatio(a: string, b: string): number {
+    const lum = (colour: string) => {
+        const hex = colour.replace(/^#/, '');
+        if (!/^[0-9a-f]{6}$/i.test(hex)) return null;
+        const [r, g, bl] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+            .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+    };
+    const [la, lb] = [lum(a), lum(b)];
+    if (la === null || lb === null) return 1;
+    const [hi, lo] = la > lb ? [la, lb] : [lb, la];
+    return (hi + 0.05) / (lo + 0.05);
+}
+
+/**
+ * Roughly what the side panels look like behind a route's colour line (their glass over
+ * the map): a line under 3:1 against it gets an outline (RouteLine)
+ */
+export const PANEL_BACKDROP = { light: PALETTE.white, dark: '#1f1f1f' } as const;

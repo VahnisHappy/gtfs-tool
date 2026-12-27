@@ -1,11 +1,13 @@
 /**
  * Trip form helpers (TripContentDetail): a trip's stop sequence, what is wrong
  * with its times, its summary, and the stop_times the trips API stores — and
- * the GTFS export writes — for it.
+ * the GTFS export writes — for it. And the trips list (TripContent): trips by
+ * route, by first departure.
  */
 
 import type { Route, Stop, StopTimeOptions, Time, Trip } from '../types';
 import { formatDuration, normalizeTime, timeToSeconds } from './gtfsTime';
+import { indexesSortedById, naturalCompare } from './naturalSort';
 
 /** A stop's times as typed (HH:MM:SS) and its optional stop_times fields */
 export type StopTimeForm = { arrivalTime: string; departureTime: string } & StopTimeOptions;
@@ -136,4 +138,75 @@ export function tripSummary(sequence: readonly TimedStop[]): string {
         ...(seconds >= 0 ? [formatDuration(seconds)] : []),
         `${sequence.length} ${sequence.length === 1 ? 'stop' : 'stops'}`,
     ].join(' · ');
+}
+
+// ---- the trips list ------------------------------------------------------------------------
+
+const secondsOf = (time: Time | null | undefined) =>
+    time ? time.hour * 3600 + time.minute * 60 + time.second : null;
+
+/**
+ * A trip's first departure and last arrival, in seconds since the start of its service
+ * day (past 24 h after midnight): the first stop's departure (else its arrival) and the
+ * last stop's arrival (else its departure). null when either stop has no time.
+ */
+export function tripTimeSpan(trip: Pick<Trip, 'stopTimes'>): { start: number, end: number } | null {
+    const first = trip.stopTimes[0];
+    const last = trip.stopTimes[trip.stopTimes.length - 1];
+    const start = secondsOf(first?.departureTime.value) ?? secondsOf(first?.arrivalTime.value);
+    const end = secondsOf(last?.arrivalTime.value) ?? secondsOf(last?.departureTime.value);
+    return start === null || end === null ? null : { start, end };
+}
+
+/**
+ * A service-day time as a clock time, HH:MM: "08:05"; past midnight with the day it falls
+ * on, "01:10 (+1 day)" for 25:10 (display only: the saved time stays 25:10:00)
+ */
+export function formatClockTime(seconds: number): string {
+    const days = Math.floor(seconds / 86400);
+    const inDay = seconds - days * 86400;
+    const hhmm = `${String(Math.floor(inDay / 3600)).padStart(2, '0')}:${String(Math.floor((inDay % 3600) / 60)).padStart(2, '0')}`;
+    return days > 0 ? `${hhmm} (+${days} ${days === 1 ? 'day' : 'days'})` : hhmm;
+}
+
+/** One route's trips in the list; `route` is null when the trip's route is not set or not found */
+export type TripGroup = {
+    key: string,
+    routeId: string | null,
+    route: Route | null,
+    /** Positions in the trip list, by first departure (trips without times last, then by id) */
+    tripIndexes: number[],
+};
+
+/**
+ * The trips list: one group per route, in the routes tab's order (by route id), then a
+ * group per missing route (a route id no route has) and one for trips with no route.
+ * Within a group, by first departure; trips without times last; ties by trip id.
+ */
+export function groupTripsByRoute(trips: readonly Trip[], routes: readonly Route[]): TripGroup[] {
+    const byRoute = new Map<string, number[]>();
+    trips.forEach((trip, index) => {
+        const key = trip.routeId ?? '';
+        const list = byRoute.get(key);
+        if (list) list.push(index);
+        else byRoute.set(key, [index]);
+    });
+    const starts = trips.map(trip => tripTimeSpan(trip)?.start ?? Infinity);
+    const sorted = (indexes: number[]) => indexes.sort((a, b) =>
+        (starts[a] === starts[b] ? 0 : starts[a] < starts[b] ? -1 : 1) || naturalCompare(trips[a].id.value, trips[b].id.value));
+
+    const groups: TripGroup[] = [];
+    for (const index of indexesSortedById(routes, r => r.id.value)) {
+        const route = routes[index];
+        const indexes = byRoute.get(route.id.value);
+        if (!indexes) continue;
+        byRoute.delete(route.id.value);
+        groups.push({ key: `route:${route.id.value}`, routeId: route.id.value, route, tripIndexes: sorted(indexes) });
+    }
+    // What is left: route ids no route has (by id), then trips without a route
+    const missing = [...byRoute.keys()].filter(id => id !== '').sort(naturalCompare);
+    for (const id of missing) groups.push({ key: `missing:${id}`, routeId: id, route: null, tripIndexes: sorted(byRoute.get(id)!) });
+    const none = byRoute.get('');
+    if (none) groups.push({ key: 'none', routeId: null, route: null, tripIndexes: sorted(none) });
+    return groups;
 }

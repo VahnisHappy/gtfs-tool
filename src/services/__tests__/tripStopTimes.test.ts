@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { formatDuration, normalizeTime, secondsToTime, timeToSeconds } from '../gtfsTime';
-import { stopTimeProblems, tripStopTimesPayload, tripSummary } from '../tripStopTimes';
+import { formatClockTime, groupTripsByRoute, stopTimeProblems, tripStopTimesPayload, tripSummary, tripTimeSpan } from '../tripStopTimes';
+import type { Route, Trip } from '../../types';
 
 const at = (arrivalTime: string, departureTime = arrivalTime) => ({ stopId: 's', stopName: '', stopTime: { arrivalTime, departureTime } });
 const messages = (...times: ReturnType<typeof at>[]) => stopTimeProblems(times).map(row => row.map(p => p.message));
@@ -76,5 +77,75 @@ describe('tripStopTimesPayload', () => {
             [5, '08:15:00', '08:15:00', undefined],
         ]);
         expect(rows[2].pickup_type).toBe(1);
+    });
+});
+
+describe('the trips list', () => {
+    const t = (text: string | null) => {
+        if (!text) return { value: null };
+        const [hour, minute, second = 0] = text.split(':').map(Number);
+        return { value: { hour, minute, second } };
+    };
+    const trip = (id: string, routeId: string | null, times: [string | null, string | null][] = []): Trip => ({
+        id: { value: id }, routeId, serviceId: 'wk',
+        stopTimes: times.map(([arrival, departure], i) => ({ stopId: `s${i}`, arrivalTime: t(arrival), departureTime: t(departure) })),
+    });
+    const route = (id: string, name = ''): Route => ({ id: { value: id }, name: { value: name }, routeType: 3, stopIds: [], path: [], color: '#bf0603', edit: false });
+
+    it('a trip runs from its first departure to its last arrival', () => {
+        expect(tripTimeSpan(trip('a', 'R', [['08:00', '08:01'], ['08:10', '08:11'], ['08:20', '08:25']]))).toEqual({ start: 8 * 3600 + 60, end: 8 * 3600 + 20 * 60 });
+        // Only one of a stop's times: that one
+        expect(tripTimeSpan(trip('a', 'R', [['08:00', null], [null, '08:30']]))).toEqual({ start: 8 * 3600, end: 8 * 3600 + 30 * 60 });
+        // No time at the first or the last stop, or no stops: no span
+        expect(tripTimeSpan(trip('a', 'R', [[null, null], ['08:30', '08:30']]))).toBeNull();
+        expect(tripTimeSpan(trip('a', 'R'))).toBeNull();
+    });
+
+    it('times past midnight show the clock time and the day (the saved time stays 25:10)', () => {
+        expect(formatClockTime(8 * 3600 + 5 * 60)).toBe('08:05');
+        expect(formatClockTime(25 * 3600 + 10 * 60)).toBe('01:10 (+1 day)');
+        expect(formatClockTime(24 * 3600)).toBe('00:00 (+1 day)');
+        expect(formatClockTime(49 * 3600)).toBe('01:00 (+2 days)');
+        // Seconds are left out, not rounded
+        expect(formatClockTime(8 * 3600 + 5 * 60 + 59)).toBe('08:05');
+        const late = trip('late', 'R', [['24:50:00', '24:50:00'], ['25:10:00', '25:10:00']]);
+        expect(late.stopTimes[1].arrivalTime.value).toEqual({ hour: 25, minute: 10, second: 0 });
+        expect(formatClockTime(tripTimeSpan(late)!.end)).toBe('01:10 (+1 day)');
+    });
+
+    it('groups trips by route, in the routes tab order, then missing routes, then no route', () => {
+        const routes = [route('R10'), route('R2'), route('R1')];
+        const trips = [trip('t1', 'R10'), trip('t2', 'gone'), trip('t3', 'R2'), trip('t4', null), trip('t5', 'R2'), trip('t6', 'also-gone')];
+        const groups = groupTripsByRoute(trips, routes);
+        expect(groups.map(g => g.key)).toEqual(['route:R2', 'route:R10', 'missing:also-gone', 'missing:gone', 'none']);
+        expect(groups.map(g => g.tripIndexes)).toEqual([[2, 4], [0], [5], [1], [3]]);
+        expect(groups[0].route).toBe(routes[1]);
+        expect(groups[2].route).toBeNull();
+        expect(groups[4].routeId).toBeNull();
+        // A route without trips has no group
+        expect(groups.some(g => g.routeId === 'R1')).toBe(false);
+    });
+
+    it('sorts a group by first departure; trips without times last, ties by id', () => {
+        const trips = [
+            trip('t10', 'R', [['09:00', '09:00'], ['09:30', '09:30']]),
+            trip('none-b', 'R'),
+            trip('t2', 'R', [['07:00', '07:00'], ['07:30', '07:30']]),
+            trip('night', 'R', [['24:30', '24:30'], ['25:10', '25:10']]),
+            trip('none-a', 'R', [[null, null], ['08:00', '08:00']]),
+            trip('t1', 'R', [['09:00', '09:00'], ['09:20', '09:20']]),
+        ];
+        const [group] = groupTripsByRoute(trips, [route('R')]);
+        expect(group.tripIndexes.map(i => trips[i].id.value)).toEqual(['t2', 't1', 't10', 'night', 'none-a', 'none-b']);
+    });
+
+    it('handles 1,000 trips quickly', () => {
+        const routes = Array.from({ length: 20 }, (_, i) => route(`R${i}`));
+        const trips = Array.from({ length: 1000 }, (_, i) =>
+            trip(`T${i}`, `R${i % 20}`, [[`${String(5 + (i % 18)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}`, null], ['23:00', null]]));
+        const start = performance.now();
+        const groups = groupTripsByRoute(trips, routes);
+        expect(performance.now() - start).toBeLessThan(100);
+        expect(groups.reduce((n, g) => n + g.tripIndexes.length, 0)).toBe(1000);
     });
 });

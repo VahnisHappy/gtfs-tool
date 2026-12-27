@@ -42,3 +42,27 @@ describe('ink-popup', () => {
         }
     });
 });
+
+/** WCAG contrast of two #rrggbb colours */
+function contrast(a: string, b: string): number {
+    const lum = (hex: string) => {
+        const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+            .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+}
+
+describe('focused form fields (fieldFrame: border and ring in the focus token)', () => {
+    it('stand out at least 3:1 from what is around and inside them, light and dark', () => {
+        const light = THEME_TOKENS.light.focus;
+        const dark = THEME_TOKENS.dark.focus;
+        // Light: the fields and the detail glass are white at 50-80 % over the map: white is the worst case
+        expect(contrast(light, '#ffffff')).toBeGreaterThanOrEqual(3);
+        expect(contrast(light, '#f5f5f5')).toBeGreaterThanOrEqual(3);
+        // Dark: the detail glass (rgb 40 40 40) and a field on it (white at 10 %: about #3d3d3d)
+        expect(contrast(dark, '#282828')).toBeGreaterThanOrEqual(3);
+        expect(contrast(dark, '#3d3d3d')).toBeGreaterThanOrEqual(3);
+    });
+});

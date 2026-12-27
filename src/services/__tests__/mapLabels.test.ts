@@ -41,3 +41,17 @@ describe('stop and station names on the map', () => {
         expect(MAP_LABELS_FROM_ZOOM).toBe(14);
     });
 });
+
+describe('while a trip is open', () => {
+    const at = (id: string, name: string, lat: number) => ({ id: { value: id }, name: { value: name }, lat, lng: 100 });
+    const input = { stops: [at('a', 'Siam', 13.7), at('z', 'Zoo', 13.8)], selectedIndex: null, drag: null, stations: [{ position: { lat: 13.9, lng: 100 } }], stationNames: ['New'] };
+
+    it("fades every name but the trip's stops, and places them last", () => {
+        const features = mapLabelFeatures({ ...input, focusStopIds: new Set(['a']) }).features.map(f => f.properties);
+        expect(features.map(p => [p.name, p.faded ?? false, p.sortKey])).toEqual([['Siam', false, 1], ['Zoo', true, 3], ['New', true, 3]]);
+    });
+
+    it('without a trip nothing is faded (no property at all)', () => {
+        expect(mapLabelFeatures(input).features.every(f => !('faded' in f.properties))).toBe(true);
+    });
+});

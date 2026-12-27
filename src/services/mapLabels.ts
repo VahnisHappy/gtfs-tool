@@ -20,6 +20,8 @@ export type MapLabelProperties = {
     /** Placement order: lower is placed first (wins a collision) */
     sortKey: number,
     offset: number,
+    /** Not one of the open trip's stops: drawn faint (set only then) */
+    faded?: true,
 };
 
 /**
@@ -28,11 +30,13 @@ export type MapLabelProperties = {
  * names they get on save). Stops and stations without a name get none.
  */
 export function mapLabelFeatures(s: {
-    stops: { name: { value: string }, lat: number, lng: number }[],
+    stops: { id?: { value: string }, name: { value: string }, lat: number, lng: number }[],
     selectedIndex: number | null,
     drag: ({ index: number } & Point) | null,
     stations: { position: Point }[],
     stationNames: string[] | null,
+    /** The open trip's stops (tripFocus): every other stop's name and the stations are faded, and placed last */
+    focusStopIds?: ReadonlySet<string> | null,
 }): GeoJSON.FeatureCollection<GeoJSON.Point, MapLabelProperties> {
     const feature = (point: Point, properties: MapLabelProperties) => ({
         type: 'Feature' as const,
@@ -44,11 +48,13 @@ export function mapLabelFeatures(s: {
         if (!name) return [];
         const selected = i === s.selectedIndex;
         const at = s.drag?.index === i ? s.drag : stop;
-        return [feature(at, { name, kind: 'stop', selected, sortKey: selected ? 0 : 1, offset: selected ? OFFSET.selected : OFFSET.stop })];
+        const faded = !!s.focusStopIds && !s.focusStopIds.has(stop.id?.value ?? '');
+        return [feature(at, { name, kind: 'stop', selected, sortKey: faded ? 3 : selected ? 0 : 1, offset: selected ? OFFSET.selected : OFFSET.stop, ...(faded ? { faded: true as const } : {}) })];
     });
     const stations = s.stations.flatMap((station, i) => {
         const name = s.stationNames?.[i]?.trim();
-        return name ? [feature(station.position, { name, kind: 'station', selected: false, sortKey: 2, offset: OFFSET.station })] : [];
+        const faded = !!s.focusStopIds;
+        return name ? [feature(station.position, { name, kind: 'station', selected: false, sortKey: faded ? 3 : 2, offset: OFFSET.station, ...(faded ? { faded: true as const } : {}) })] : [];
     });
     return { type: 'FeatureCollection', features: [...stops, ...stations] };
 }

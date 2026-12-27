@@ -6,7 +6,8 @@ import FormInput from './FormInput';
 import FormSelectInput from './FormSelectInput';
 import { normalizeTime } from '../../services/gtfsTime';
 import type { StopTimeProblem, TripStopSequenceItem } from '../../services/tripStopTimes';
-import { fieldFrame } from '../../theme/styles';
+import { TIME_FIELD_WIDTH, fieldFrame } from '../../theme/styles';
+import { stopHighlight } from '../../services/stopHighlight';
 
 interface StopTimeItemProps {
     stop: TripStopSequenceItem;
@@ -18,17 +19,20 @@ interface StopTimeItemProps {
     problems: StopTimeProblem[];
     /** One of its times was changed and left */
     onTouched: () => void;
+    /** Its stop is in the trip more than once (a loop): its fields' names add the stop's number */
+    repeated?: boolean;
 }
 
 const PICKUP_TYPES = ['regular', 'not available', 'phone agency', 'ask driver'].map((label, value) => ({ value: String(value), label }));
 const NOT_SET = { value: '', label: 'not set' };
 
 /**
- * One stop of the trip's strip map: its node on the line, number, ID and name, and
- * its arrival → departure times to type in (HH:MM:SS, hours past 24 allowed). Its
- * optional stop_times fields are behind the small button at the end of the row.
+ * One stop of the trip's strip map: its node on the line, number, name (its ID below,
+ * smaller; the ID alone without a name), and its arrival → departure times to type in
+ * (HH:MM:SS, hours past 24 allowed). Its optional stop_times fields are behind the small
+ * button at the end of the row. Hovered or focused, its stop is highlighted on the map.
  */
-export default function StopTimeItem({ stop, index, count, color, problems, onTouched }: StopTimeItemProps) {
+export default function StopTimeItem({ stop, index, count, color, problems, onTouched, repeated = false }: StopTimeItemProps) {
     const { setValue } = useFormContext();
     const [expanded, setExpanded] = useState(false);
     /** The value being edited had a change since the field got focus */
@@ -38,15 +42,17 @@ export default function StopTimeItem({ stop, index, count, color, problems, onTo
     const optionsId = `${baseId}-options`;
     const isLast = index === count - 1;
     const fieldName = (key: string) => `stopSequence.${index}.stopTime.${key}`;
+    /** How screen readers name the stop in its fields: "arrive at Siam" (with its number when it comes twice) */
+    const stopLabel = `${stop.stopName || stop.stopId}${repeated ? ` (stop ${index + 1})` : ''}`;
 
-    const timeInput = (field: 'arrivalTime' | 'departureTime', label: string) => {
+    const timeInput = (field: 'arrivalTime' | 'departureTime', verb: 'arrive' | 'depart') => {
         const value = stop.stopTime?.[field] ?? '';
         const invalid = problems.some(p => p.field === field);
         return (
             <input
                 type="text"
                 value={value}
-                aria-label={`${label} time, stop ${index + 1} ${stop.stopId}`}
+                aria-label={`${verb} at ${stopLabel}`}
                 aria-invalid={invalid || undefined}
                 aria-describedby={problems.length > 0 ? errorId : undefined}
                 placeholder="hh:mm:ss"
@@ -65,30 +71,41 @@ export default function StopTimeItem({ stop, index, count, color, problems, onTo
                     onTouched();
                 }}
                 // A field's frame and height; 12 px text and little padding, so hh:mm:ss fits 60 px
-                className={`h-8 w-[60px] shrink-0 px-1 text-center text-xs tabular-nums ${fieldFrame({ invalid })}`}
+                className={`h-8 ${TIME_FIELD_WIDTH} shrink-0 px-1 text-center text-xs tabular-nums ${fieldFrame({ invalid })}`}
             />
         );
     };
 
     return (
-        <li aria-label={`${index + 1} of ${count}: ${stop.stopId}, ${stop.stopName || 'unnamed stop'}`}>
+        <li
+            aria-label={`${index + 1} of ${count}: ${stop.stopName ? `${stop.stopName}, ${stop.stopId}` : stop.stopId}`}
+            // Its stop on the map, like the selection (until the pointer or the focus leaves the row)
+            onMouseEnter={() => stopHighlight.set(stop.stopId)}
+            onMouseLeave={() => stopHighlight.set(null)}
+            onFocus={() => stopHighlight.set(stop.stopId)}
+            onBlur={() => stopHighlight.set(null)}
+        >
             <div className="flex h-9 items-stretch">
                 <StopNode color={color} position={count === 1 ? 'only' : index === 0 ? 'first' : isLast ? 'last' : 'middle'} />
                 <div className="ml-1 flex min-w-0 flex-1 items-center gap-1">
                     <span className="w-4 shrink-0 text-right text-xs tabular-nums text-ink-muted">{index + 1}</span>
-                    <span className="mx-1 min-w-0 flex-1 text-xs leading-4" title={`${stop.stopId} ${stop.stopName}`}>
-                        <span className="block truncate font-medium text-ink">{stop.stopId}</span>
-                        <span className="block truncate text-ink">{stop.stopName}</span>
+                    <span className="mx-1 min-w-0 flex-1 leading-4" title={stop.stopName ? `${stop.stopName} (${stop.stopId})` : stop.stopId}>
+                        {stop.stopName ? <>
+                            <span className="block truncate text-xs font-medium text-ink">{stop.stopName}</span>
+                            <span className="block truncate text-[11px] text-ink-muted">{stop.stopId}</span>
+                        </> : (
+                            <span className="block truncate text-xs font-medium text-ink">{stop.stopId}</span>
+                        )}
                     </span>
-                    {timeInput('arrivalTime', 'arrival')}
-                    <span aria-hidden="true" className="shrink-0 text-xs text-ink-muted">→</span>
-                    {timeInput('departureTime', 'departure')}
+                    {timeInput('arrivalTime', 'arrive')}
+                    <span aria-hidden="true" className="w-3 shrink-0 text-center text-xs text-ink-muted">→</span>
+                    {timeInput('departureTime', 'depart')}
                     <button
                         type="button"
                         onClick={() => setExpanded(!expanded)}
                         aria-expanded={expanded}
                         aria-controls={optionsId}
-                        aria-label={`optional fields, stop ${index + 1} ${stop.stopId}`}
+                        aria-label={`optional fields, ${stopLabel}`}
                         title="optional fields"
                         className="flex size-5 shrink-0 items-center justify-center rounded text-ink-muted transition-colors hover:bg-panel-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                     >

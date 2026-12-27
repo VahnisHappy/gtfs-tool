@@ -34,3 +34,25 @@ export function weekdayOf(d: ADate): number {
 export function formatDateWithWeekday(d: ADate): string {
     return `${SHORT_WEEKDAYS[weekdayOf(d)]} ${formatDate(d)}`;
 }
+
+const DAY_NAMES = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+
+/**
+ * The weekdays a calendar runs, short: "every day", "mon–fri", "sat, sun",
+ * "mon, wed–fri"; "no weekdays" for none. `days` is Sunday first (Calendar.days);
+ * the label reads Monday first. Three or more days in a row are a range.
+ */
+export function weekdaysLabel(days: readonly (boolean | number | undefined)[]): string {
+    const on = [1, 2, 3, 4, 5, 6, 0].map(d => days[d] === true || days[d] === 1);
+    if (on.every(Boolean)) return 'every day';
+    const parts: string[] = [];
+    for (let i = 0; i < 7; i++) {
+        if (!on[i]) continue;
+        let end = i;
+        while (end + 1 < 7 && on[end + 1]) end++;
+        if (end - i >= 2) parts.push(`${DAY_NAMES[i]}–${DAY_NAMES[end]}`);
+        else for (let d = i; d <= end; d++) parts.push(DAY_NAMES[d]);
+        i = end;
+    }
+    return parts.length > 0 ? parts.join(', ') : 'no weekdays';
+}

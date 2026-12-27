@@ -28,7 +28,7 @@ export function freeNumbers(prefix: string, count: number, taken: Iterable<strin
 }
 
 /** Hint on an ID field that is read-only because the item exists (other items refer to it by this ID) */
-export const ID_LOCKED_HINT = "ID can't be changed after creation";
+export const ID_LOCKED_HINT = "can't be changed";
 
 /**
  * The id suggested for a new stop, route, calendar or trip, following the

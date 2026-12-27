@@ -2,7 +2,7 @@ import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../../store";
 import { closeTripDetail } from "../../store/slices/appSlice";
 import tripSlice from "../../store/slices/tripSlice";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import FormSelectInput from "../molecules/FormSelectInput";
 import CancelSaveButton from "../molecules/CancelSaveButton";
 import { tripMissing } from "../../services/saveRequirements";
@@ -21,6 +21,10 @@ import DeleteDialog from "./DeleteDialog";
 import { useDeleteFlow } from "../../hooks/useDeleteFlow";
 import { useGuardedPanel } from "../../hooks/unsavedChanges";
 import { detailTitle } from "../../services/panelTitle";
+import { weekdaysLabel } from "../../services/dates";
+import { boundsOf } from "../../services/mapFocus";
+import { tripFocus } from "../../services/stopHighlight";
+import { MapActions } from "../../store/actions";
 
 interface TripFormData {
     /** route_id of the trip's route ('' = none chosen) */
@@ -65,9 +69,15 @@ export default function TripContentDetail() {
     
     const isEditMode = selectedTrip?.mode === 'edit';
     
-    // Options by ID (items not saved yet have no ID and can't be referenced)
-    const routeOptions = routes.filter(r => r.id.value).map(r => ({ value: r.id.value, label: r.id.value }));
-    const serviceOptions = calendars.filter(c => c.id.value).map(c => ({ value: c.id.value, label: c.id.value }));
+    // Options by ID (items not saved yet have no ID and can't be referenced; the id is what is
+    // saved): a route by its colour line and name, a service by its days
+    const routeOptions = useMemo(() => routes.filter(r => r.id.value).map(r => ({
+        value: r.id.value,
+        label: r.name.value && r.name.value !== r.id.value ? `${r.name.value} · ${r.id.value}` : r.id.value,
+        color: r.color,
+    })), [routes]);
+    const serviceOptions = useMemo(() => calendars.filter(c => c.id.value)
+        .map(c => ({ value: c.id.value, label: `${c.id.value} · ${weekdaysLabel(c.days)}` })), [calendars]);
 
     // Field errors show as soon as a value is invalid (typing or leaving the field), not only on save
     const methods = useForm<TripFormData>({ mode: 'all', defaultValues: EMPTY_TRIP_FORM });
@@ -133,6 +143,29 @@ export default function TripContentDetail() {
             reset(EMPTY_TRIP_FORM);
         }
     }, [formKey, isOpen, isEditMode, selectedTrip, stops, reset]);
+
+    // The map while the panel is open: this trip's route and stops at full strength, the rest
+    // faded (tripFocus), from when a route is chosen; everything back when it closes
+    const sequenceStopIds = (watch('stopSequence') ?? []).map(s => s.stopId).join('\n');
+    useEffect(() => {
+        tripFocus.set(isOpen && routeId ? { routeId, stopIds: new Set(sequenceStopIds ? sequenceStopIds.split('\n') : []) } : null);
+    }, [isOpen, routeId, sequenceStopIds]);
+    useEffect(() => () => tripFocus.set(null), []);
+
+    // Fit the map to the trip's route (its shape, or its stops without one), clear of both
+    // side panels, when the panel opens and when another route is chosen; never on time edits
+    const fittedFor = useRef<string | null>(null);
+    useEffect(() => {
+        const key = isOpen && routeId ? `${formKey}|${routeId}` : null;
+        if (key === fittedFor.current) return;
+        fittedFor.current = key;
+        const route = key ? routes.find(r => r.id.value === routeId) : undefined;
+        if (!route) return;
+        const byId = new Map(stops.map(s => [s.id.value, s]));
+        const points = route.path?.length >= 2 ? route.path : route.stopIds.flatMap(id => byId.get(id) ?? []);
+        const bounds = boundsOf(points);
+        if (bounds) dispatch(MapActions.setBound(bounds));
+    }, [isOpen, formKey, routeId, routes, stops, dispatch]);
 
     /** Close and drop the changes (nothing is stored before saving) */
     const discard = () => {
@@ -280,17 +313,18 @@ export default function TripContentDetail() {
                 overlay={<DeleteDialog itemLabel={tripLabel} state={deletion.state} onConfirm={deletion.confirm} onCancel={deletion.cancel} />}
             >
                 <div className="p-4 space-y-4">
-                    <div className="grid grid-cols-2 gap-3">
+                    {/* One row each: the chosen route's name and the service's days need the width */}
+                    <div className="space-y-3">
                         <FormSelectInput
                             name="routeId"
-                            label="route id"
+                            label="route"
                             options={routeOptions}
                             placeholder="select route"
                             rules={{ required: true }}
                         />
                         <FormSelectInput
                             name="serviceId"
-                            label="service id"
+                            label="service"
                             options={serviceOptions}
                             placeholder="select service"
                             rules={{ required: 'select a service' }}

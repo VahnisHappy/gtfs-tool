@@ -36,6 +36,9 @@ export const fieldClass = (state?: Parameters<typeof fieldFrame>[0]) => `${FIELD
 /** The "optional fields" toggle: a field's height and text, with the lighter line border */
 export const FIELD_TOGGLE = 'flex h-8 w-full items-center justify-between rounded-md border border-line bg-field px-2.5 text-sm text-ink transition-colors hover:bg-glass-hover';
 
+/** A trip stop's time field (hh:mm:ss in 12 px), and the "arrive" / "depart" headings over them */
+export const TIME_FIELD_WIDTH = 'w-[60px]';
+
 /** A small text button that reads as a link ("cancel", "try again", "all") */
 export const LINK_BUTTON = `rounded text-xs font-medium text-primary-ink underline-offset-2 hover:underline ${FOCUS_RING}`;
 

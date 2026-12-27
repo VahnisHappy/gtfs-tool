@@ -15,9 +15,13 @@ export type StopMarkerProps = {
     /** The marker is being dragged and is here now */
     onDrag?: (lat: number, lng: number) => void;
     onDragEnd?: (lat: number, lng: number) => void;
+    /** Not one of the open trip's stops: about 25 % (TRIP_FADE_OPACITY), still clickable */
+    faded?: boolean;
+    /** One of the open trip's stops: above the others, as a selected one */
+    raised?: boolean;
 }
 
-export default function StopMarker({ stop, isSelected = false, isDraggable = false, isPlacing = false, onClick, onDrag, onDragEnd }: StopMarkerProps) {
+export default function StopMarker({ stop, isSelected = false, isDraggable = false, isPlacing = false, onClick, onDrag, onDragEnd, faded = false, raised = false }: StopMarkerProps) {
     const [dragCoords, setDragCoords] = useState<{ lat: number; lng: number } | null>(null);
     const [isDragging, setIsDragging] = useState(false);
     /** A drag just ended: the click that the browser sends on release is not a click on the stop */
@@ -61,13 +65,15 @@ export default function StopMarker({ stop, isSelected = false, isDraggable = fal
                 // Anchored at its centre: a selected marker grows in place
                 anchor="center"
                 // Above the other stops, below the map's controls (z-index 2)
-                className={isSelected ? 'z-1' : ''}
+                className={isSelected || raised ? 'z-1' : ''}
             >
                 {/* A 24 x 24 px transparent hit area (easy to click and drag) around the small visible dot */}
                 <div
                     // A new press starts fresh, so a drag that ended without a click can't swallow this one
                     onPointerDown={() => { dragEnded.current = false; }}
-                    className={`${STOP_MARKER_HIT_AREA} ${isDraggable ? 'cursor-grab active:cursor-grabbing' : isPlacing ? 'cursor-crosshair' : 'cursor-pointer'}`}>
+                    // Faded on the hit area, not the marker (Mapbox sets the marker's own opacity)
+                    data-faded={faded || undefined}
+                    className={`${STOP_MARKER_HIT_AREA} ${faded ? 'opacity-25' : ''} ${isDraggable ? 'cursor-grab active:cursor-grabbing' : isPlacing ? 'cursor-crosshair' : 'cursor-pointer'}`}>
                     {/* The dot: theme/styles.ts (one size, scaled around its centre; white ring) */}
                     <div className={stopMarkerDotClass(isSelected, isDraggable)} />
                 </div>

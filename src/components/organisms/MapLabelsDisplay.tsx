@@ -4,6 +4,7 @@ import { Layer, Source, useMap } from 'react-map-gl/mapbox';
 import type { RootState } from '../../store';
 import { MAP_LABELS_FROM_ZOOM, mapLabelFeatures, plannedStationNames, stopDrag } from '../../services/mapLabels';
 import { keepLayerOnTop } from '../../services/keepLayerOnTop';
+import { TRIP_FADE_OPACITY, tripFocus } from '../../services/stopHighlight';
 import type { LayerOrderMap } from '../../services/keepLayerOnTop';
 import { useMapTheme } from '../../hooks/useMapTheme';
 
@@ -24,6 +25,7 @@ export default function MapLabelsDisplay() {
     const colors = useMapTheme().label;
     const drag = useSyncExternalStore(stopDrag.subscribe, stopDrag.get);
     const stationNames = useSyncExternalStore(plannedStationNames.subscribe, plannedStationNames.get);
+    const focus = useSyncExternalStore(tripFocus.subscribe, tripFocus.get);
 
     const data = useMemo(() => mapLabelFeatures({
         stops,
@@ -31,7 +33,8 @@ export default function MapLabelsDisplay() {
         drag,
         stations,
         stationNames,
-    }), [stops, editingIndex, selectedIndex, drag, stations, stationNames]);
+        focusStopIds: focus?.stopIds ?? null,
+    }), [stops, editingIndex, selectedIndex, drag, stations, stationNames, focus]);
 
     // Layers added later (the planner's POIs and stations, a new map style) go on top: bring the
     // labels back above them, only once the style has loaded
@@ -69,6 +72,8 @@ export default function MapLabelsDisplay() {
                     'text-halo-color': colors.halo,
                     'text-halo-width': 1.5,
                     'text-halo-blur': 0.5,
+                    // While a trip is open, the other stops' names fade with their markers
+                    'text-opacity': ['case', ['coalesce', ['get', 'faded'], false], TRIP_FADE_OPACITY, 1],
                 }}
             />
         </Source>

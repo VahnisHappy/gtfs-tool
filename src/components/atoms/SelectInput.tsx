@@ -1,12 +1,14 @@
 import { useState, useRef, useEffect, useMemo, useId } from "react";
 import FieldError from "./FieldError";
 import { fieldClass } from "../../theme/styles";
+import RouteLine from "./RouteLine";
 
 export type SelectInputProps = {
     label: string;
     value?: string | number;
     onChange?: (value: string | number) => void;
-    options?: { value: string | number; label: string }[];
+    /** `color`: a route's colour, shown as its line before the label (the trip panel's route picker) */
+    options?: { value: string | number; label: string; color?: string }[];
     placeholder?: string;
     labelClassName?: string;
     error?: boolean;
@@ -83,9 +85,10 @@ export default function SelectInput({ label, value, onChange, options = [], plac
                     aria-describedby={errorMessage ? errorId : undefined}
                     className={`flex w-full items-center justify-between text-left ${fieldClass({ invalid })}`}
                 >
-                    <span className={`block truncate mr-2 ${selectedOption ? 'text-ink' : 'text-placeholder'}`}
+                    <span className={`mr-2 flex min-w-0 items-center gap-2 ${selectedOption ? 'text-ink' : 'text-placeholder'}`}
                         title={displayText}>
-                        {displayText}
+                        {selectedOption?.color !== undefined && <RouteLine color={selectedOption.color} />}
+                        <span className="truncate">{displayText}</span>
                     </span>
                     <svg
                         className={`w-4 h-4 text-ink-muted transition-transform flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`}
@@ -124,10 +127,12 @@ export default function SelectInput({ label, value, onChange, options = [], plac
                                         <li
                                             key={String(option.value)}
                                             onClick={() => handleSelect(option.value)}
-                                            className={`px-3 py-2 cursor-pointer hover:bg-glass-hover text-sm ${
+                                            className={`flex items-center gap-2 px-3 py-2 cursor-pointer hover:bg-glass-hover text-sm ${
                                                 String(value) === String(option.value) ? 'bg-primary-soft text-ink' : 'text-ink'
                                             }`}
                                         >
+                                            {/* The list is light in both themes (ink-popup) */}
+                                            {option.color !== undefined && <RouteLine color={option.color} onLight />}
                                             {option.label}
                                         </li>
                                     ))}

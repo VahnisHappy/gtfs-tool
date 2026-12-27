@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aDateToString, formatDate, formatDateWithWeekday, stringToADate, weekdayOf } from '../dates';
+import { aDateToString, formatDate, formatDateWithWeekday, stringToADate, weekdayOf, weekdaysLabel } from '../dates';
 
 describe('dates', () => {
     it('are shown as "15 Jan 2026", always the same length', () => {
@@ -35,5 +35,19 @@ describe('dates', () => {
             process.env.TZ = zone;
             if (zone === undefined) delete process.env.TZ;
         }
+    });
+
+    it('name the weekdays a calendar runs, Monday first (days are Sunday first)', () => {
+        const days = (...on: number[]) => [0, 1, 2, 3, 4, 5, 6].map(d => on.includes(d));
+        expect(weekdaysLabel(days(1, 2, 3, 4, 5))).toBe('mon–fri');
+        expect(weekdaysLabel(days(6, 0))).toBe('sat, sun');
+        expect(weekdaysLabel(days(0, 1, 2, 3, 4, 5, 6))).toBe('every day');
+        expect(weekdaysLabel(days(1, 3, 4, 5))).toBe('mon, wed–fri');
+        expect(weekdaysLabel(days(1, 2))).toBe('mon, tue');
+        expect(weekdaysLabel(days(5, 6, 0))).toBe('fri–sun');
+        expect(weekdaysLabel(days(0))).toBe('sun');
+        expect(weekdaysLabel(days())).toBe('no weekdays');
+        // The form's 0 / 1 values too
+        expect(weekdaysLabel([0, 1, 1, 1, 1, 1, 0])).toBe('mon–fri');
     });
 });

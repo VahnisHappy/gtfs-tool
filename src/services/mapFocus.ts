@@ -39,3 +39,12 @@ export function zoomToBoundsPadding(rightPanelOpen: boolean, margin: { top: numb
 
 /** Whether a right-hand panel (a detail panel or the planner) is open */
 export const rightPanelOpen = (app: { isPolygonPanelOpen: boolean }, anyDetailOpen: boolean) => anyDetailOpen || app.isPolygonPanelOpen;
+
+/** The [west, south, east, north] box around `points` (what fitBounds takes, via mapState.bounds); null for none */
+export function boundsOf(points: readonly { lat: number, lng: number }[]): [number, number, number, number] | null {
+    const valid = points.filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+    if (valid.length === 0) return null;
+    const lngs = valid.map(p => p.lng);
+    const lats = valid.map(p => p.lat);
+    return [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)];
+}

@@ -238,9 +238,13 @@ describe('trip panel', () => {
         expect(title()).toBe('Express (edit)');
         expect(field('trip id').value).toBe('T1');
         expect(field('trip name').value).toBe('Express');
-        // The route and calendar selects show the stored ids
-        expect(screen.getByRole('button', { name: 'R1' })).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'weekday' })).toBeTruthy();
+        // The route and service pickers show the stored ids: the route by name and its colour
+        // line, the service with its days
+        const routePicker = screen.getByRole('button', { name: 'Sukhumvit · R1' });
+        expect(routePicker.querySelector('span[aria-hidden="true"][style]')).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'weekday · mon–fri' })).toBeTruthy();
+        // The id can't be changed: said under it, the same words as in the route and calendar panels
+        expect(screen.getByText("can't be changed")).toBeTruthy();
 
         await deleteThenCancel(user, 'delete trip T1', /trip T1/);
         expect(app().isTripDetailOpen).toBe(true);

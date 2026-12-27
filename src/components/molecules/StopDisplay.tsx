@@ -4,7 +4,7 @@ import { useMap } from "react-map-gl/mapbox";
 import type { RootState } from "../../store";
 import { StopActions, AppActions } from "../../store/actions";
 import StopMarker from "../atoms/StopMarker";
-import { stopHighlight } from "../../services/stopHighlight";
+import { stopHighlight, tripFocus } from "../../services/stopHighlight";
 import { stopDrag } from "../../services/mapLabels";
 import type { Point, Stop } from "../../types";
 import { PLANNER_DRAWING_MODES } from "../../data";
@@ -27,6 +27,8 @@ export default function StopDisplay({ onClick }: StopDisplayProps) {
     const { current: map } = useMap();
     // A stop hovered or focused in a list (the route's stop sequence): shown like the selection
     const highlighted = useSyncExternalStore(stopHighlight.subscribe, stopHighlight.get);
+    // A trip open in its panel: its stops on top, the others faded
+    const focus = useSyncExternalStore(tripFocus.subscribe, tripFocus.get);
 
     // Determine which stop is being edited (has detail panel open)
     const editingStopIndex = isStopDetailOpen && selectedStop?.stopIndex !== undefined
@@ -71,6 +73,8 @@ export default function StopDisplay({ onClick }: StopDisplayProps) {
             <StopMarker
                 key={index}
                 stop={stop}
+                faded={!!focus && !focus.stopIds.has(stop.id.value)}
+                raised={!!focus && focus.stopIds.has(stop.id.value)}
                 isSelected={selectedIndex === index || editingStopIndex === index || (highlighted !== null && stop.id.value === highlighted)}
                 isDraggable={editingStopIndex === index && !drawing}
                 isPlacing={placing || drawing}

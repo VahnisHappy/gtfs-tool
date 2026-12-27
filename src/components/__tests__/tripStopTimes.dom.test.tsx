@@ -44,8 +44,8 @@ const trip: Trip = {
 };
 
 const switchTab = vi.fn((_: string, then?: () => void) => then?.());
-function openTrip() {
-    store.dispatch(openTripDetail({ mode: 'edit', ...trip, tripIndex: 0 }));
+function openTrip(open: Trip = trip) {
+    store.dispatch(openTripDetail({ mode: 'edit', ...open, tripIndex: 0 }));
     const user = userEvent.setup();
     render(
         <Provider store={store}><UnsavedChangesProvider>
@@ -57,7 +57,8 @@ function openTrip() {
     return user;
 }
 type User = ReturnType<typeof openTrip>;
-const inputs = (kind: 'arrival' | 'departure') => screen.getAllByLabelText(new RegExp(`^${kind} time`)) as HTMLInputElement[];
+/** The time fields, named "arrive at Stop a" / "depart at Stop a" */
+const inputs = (kind: 'arrival' | 'departure') => screen.getAllByLabelText(new RegExp(`^${kind === 'arrival' ? 'arrive' : 'depart'} at `)) as HTMLInputElement[];
 const values = (kind: 'arrival' | 'departure') => inputs(kind).map(i => i.value);
 const rows = () => within(screen.getByRole('list', { name: 'stops in order' })).getAllByRole('listitem');
 const rowErrors = () => rows().map(row => row.querySelector('[data-field-error]')?.textContent ?? null);
@@ -82,10 +83,41 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+describe('saved values', () => {
+    it('stay the same: the pickers save ids, a time past midnight stays 25:10 (shown as 01:10 (+1 day) only in the list)', async () => {
+        const night: Trip = {
+            ...trip,
+            stopTimes: [
+                { stopId: 'a', arrivalTime: time(24, 40), departureTime: time(24, 40) },
+                { stopId: 'b', arrivalTime: time(24, 55), departureTime: time(24, 55) },
+                { stopId: 'c', arrivalTime: time(25, 10), departureTime: time(25, 10) },
+            ],
+        };
+        store.dispatch(tripSlice.actions.setTrips([night]));
+        const user = openTrip(night);
+        // The pickers show names and days; the form holds the ids
+        expect(screen.getByRole('button', { name: '3 · route_003' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'weekday · mon–fri' })).toBeTruthy();
+        expect(values('arrival')).toEqual(['24:40:00', '24:55:00', '25:10:00']);
+        await user.type(screen.getByLabelText('trip name'), 'Night');
+        await user.click(save());
+        await waitFor(() => expect(updateTrip).toHaveBeenCalledTimes(1));
+        const sent = updateTrip.mock.calls[0][0] as { trip_id: string, route_id: string, service_id: string, stop_times: Record<string, unknown>[] };
+        expect([sent.trip_id, sent.route_id, sent.service_id]).toEqual(['T1', 'route_003', 'weekday']);
+        expect(sent.stop_times.map(st => [st.stop_id, st.arrival_time, st.departure_time])).toEqual([
+            ['a', '24:40:00', '24:40:00'], ['b', '24:55:00', '24:55:00'], ['c', '25:10:00', '25:10:00'],
+        ]);
+        // The store keeps the ids and 25:10 too (the list shows it as 01:10 (+1 day))
+        const saved = store.getState().tripState.data[0];
+        expect([saved.routeId, saved.serviceId]).toEqual(['route_003', 'weekday']);
+        expect(saved.stopTimes[2].arrivalTime.value).toEqual({ hour: 25, minute: 10, second: 0 });
+    });
+});
+
 describe('rows', () => {
     it("show every stop's times at once, with the summary above and the optional fields closed", () => {
         openTrip();
-        expect(rows().map(r => r.getAttribute('aria-label'))).toEqual(['1 of 3: a, Stop a', '2 of 3: b, Stop b', '3 of 3: c, Stop c']);
+        expect(rows().map(r => r.getAttribute('aria-label'))).toEqual(['1 of 3: Stop a, a', '2 of 3: Stop b, b', '3 of 3: Stop c, c']);
         expect(values('arrival')).toEqual(['08:00:00', '08:05:00', '08:14:42']);
         expect(values('departure')).toEqual(['08:00:30', '08:05:30', '08:14:42']);
         expect(screen.getByText('08:00:30 → 08:14:42 · 14 min 12 s · 3 stops')).toBeTruthy();
@@ -102,7 +134,7 @@ describe('rows', () => {
 
     it('optional fields belong to their own stop and are saved', async () => {
         const user = openTrip();
-        await user.click(screen.getByRole('button', { name: 'optional fields, stop 2 b' }));
+        await user.click(screen.getByRole('button', { name: 'optional fields, Stop b' }));
         await user.type(screen.getByLabelText('stop headsign'), 'Harbour');
         await user.click(save());
         await waitFor(() => expect(updateTrip).toHaveBeenCalledTimes(1));
@@ -121,13 +153,13 @@ describe('rows', () => {
 
     it("choosing another route shows its stops; the trip's own route brings its times back", async () => {
         const user = openTrip();
-        // The select shows its value; the link under the summary has the same name
+        // The select shows the route's name and id ("3 · route_003"); the link under the summary its id
         const pick = async (from: string, to: string) => {
-            await user.click(screen.getAllByRole('button', { name: from })[0]);
-            await user.click(screen.getByText(to, { selector: 'li' }));
+            await user.click(screen.getByRole('button', { name: `3 · ${from}` }));
+            await user.click(screen.getByText(`3 · ${to}`, { selector: 'li' }));
         };
         await pick('route_003', 'route_004');
-        expect(rows().map(r => r.getAttribute('aria-label'))).toEqual(['1 of 2: c, Stop c', '2 of 2: b, Stop b']);
+        expect(rows().map(r => r.getAttribute('aria-label'))).toEqual(['1 of 2: Stop c, c', '2 of 2: Stop b, b']);
         expect(values('arrival')).toEqual(['', '']);
         await pick('route_004', 'route_003');
         expect(values('arrival')).toEqual(['08:00:00', '08:05:00', '08:14:42']);

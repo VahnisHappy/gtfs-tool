@@ -221,14 +221,14 @@ describe('trips', () => {
         await u.type(field('trip name'), 'Morning express');
 
         await u.click(screen.getByRole('button', { name: 'select route' }));
-        await u.click(screen.getByText('R1', { selector: 'li' }));
+        await u.click(screen.getByText('Sukhumvit · R1', { selector: 'li' }));
         await u.click(screen.getByRole('button', { name: 'select service' }));
-        await u.click(screen.getByText('weekday', { selector: 'li' }));
+        await u.click(screen.getByText('weekday · mon–fri', { selector: 'li' }));
         expect(hint()).toBe('incomplete: first and last stop times');
 
         // Each stop's times are inputs in its row
-        const [firstArrival, lastArrival] = screen.getAllByLabelText(/^arrival time/);
-        const [firstDeparture, lastDeparture] = screen.getAllByLabelText(/^departure time/);
+        const [firstArrival, lastArrival] = screen.getAllByLabelText(/^arrive at /);
+        const [firstDeparture, lastDeparture] = screen.getAllByLabelText(/^depart at /);
         await u.type(firstArrival, '08:00:00');
         await u.type(firstDeparture, '08:01:00');
         expect(hint()).toBe('incomplete: last stop times');
@@ -239,6 +239,8 @@ describe('trips', () => {
         await u.click(save());
         expect(addTrip).toHaveBeenCalledTimes(1);
         expect(addTrip).toHaveBeenCalledWith(expect.objectContaining({ trip_id: 'T2', trip_short_name: 'Morning express' }));
+        // The pickers show names and days; what is saved is still the ids
+        expect(addTrip).toHaveBeenCalledWith(expect.objectContaining({ route_id: 'R1', service_id: 'weekday' }));
         expect(store.getState().tripState.data[1]).toMatchObject({ id: { value: 'T2' }, shortName: 'Morning express' });
         expect(header('trip')).toBe('2 trips');
     });
