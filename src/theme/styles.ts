@@ -124,6 +124,14 @@ export function navItemClass(selected: boolean): string {
 }
 
 /**
+ * A label around a radio button (the planner's route options, an exception date's
+ * runs / does not run): the whole label is clickable, the chosen one tinted
+ */
+export function radioOptionClass(selected: boolean): string {
+    return `flex items-center gap-2 px-2 py-1 rounded text-xs cursor-pointer ${selected ? 'bg-primary-soft text-primary-soft-ink' : 'text-ink-muted hover:bg-panel-hover'}`;
+}
+
+/**
  * Row classes of the editor lists (stops, routes, calendars, trips) on the
  * frosted-glass panel: transparent rows with thin dividers, a light hover, and
  * the selected row in a translucent tint with an edge bar (the tint alone is

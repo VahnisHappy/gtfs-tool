@@ -1,15 +1,16 @@
 /* eslint-disable react-refresh/only-export-components -- the default export is the group's
    lazy-loaded map of samples, not a component; the gallery needs no fast refresh */
 import AutoCalculateSection from '../../../components/molecules/AutoCalculateSection';
+import ExceptionSection from '../../../components/molecules/ExceptionSection';
 import { calculateStopTimes } from '../../../services/autoStopTimes';
-import type { Route } from '../../../types';
+import type { ExceptionDate, Route } from '../../../types';
 import SearchLocation from '../../../components/molecules/SearchLocation';
 import { geoApi, type GeocodingResult } from '../../../services/api';
 import { PANEL_WIDTH } from '../../../services/mapFocus';
 import { DETAIL_PANEL_FILL, PANEL_FRAME, TOP_CONTROLS_RIGHT } from '../../../theme/styles';
 import { useEffect, useRef, useState } from 'react';
 import { noop, type GalleryGroupSamples } from '../galleryContext';
-import { DialogPanelState, ScreenState, State, StoreState } from '../Frame';
+import { DialogPanelState, PanelState, ScreenState, State, StoreState } from '../Frame';
 import { openPlanner } from '../../../store/slices/appSlice';
 
 /** The real message for a start time that is not a time (the check runs before the route is needed) */
@@ -114,6 +115,30 @@ function SearchStates() {
     );
 }
 
+// ---- exception dates ------------------------------------------------------------------------
+
+/** A Mon-Fri calendar for all of 2026 (days Sunday first) */
+const WEEKDAY_CALENDAR = { days: [0, 1, 1, 1, 1, 1, 0], startDate: '2026-01-01', endDate: '2026-12-31' };
+const exceptionRow = (id: string, date: string, type: string): ExceptionDate => ({ id: { value: id }, date: { value: date }, type: { value: type } });
+
+/** The section with its rows in local state, so the radios, add and remove work as in the panel */
+function ExceptionStates({ initial }: { initial: ExceptionDate[] }) {
+    const [rows, setRows] = useState(initial);
+    const change = (id: string, key: 'date' | 'type', value: string) =>
+        setRows(rows.map(row => row.id.value === id ? { ...row, [key]: { value } } : row));
+    return (
+        <ExceptionSection
+            exceptions={rows}
+            calendar={WEEKDAY_CALENDAR}
+            touchedIds={new Set()}
+            onAddException={() => setRows([...rows, exceptionRow(String(Date.now()), '', '')])}
+            onRemoveException={id => setRows(rows.filter(row => row.id.value !== id))}
+            onDateChange={(id, date) => change(id, 'date', date)}
+            onTypeChange={(id, type) => change(id, 'type', type)}
+        />
+    );
+}
+
 const samples: GalleryGroupSamples = {
     AutoCalculateSection: () => <>
         <DialogPanelState label="fill in times: the trip has times">
@@ -125,6 +150,21 @@ const samples: GalleryGroupSamples = {
         <DialogPanelState label="with a validation error">
             <AutoCalculateSection hasTimes stopCount={12} onCalculate={noop} initial={{ startTime: '8 am', error: startTimeError('8 am') }} />
         </DialogPanelState>
+    </>,
+    ExceptionSection: () => <>
+        <PanelState label="no dates" padded>
+            <ExceptionStates initial={[]} />
+        </PanelState>
+        <PanelState label="one date (a Mon-Fri calendar for 2026)" padded>
+            <ExceptionStates initial={[exceptionRow('a', '2026-12-25', '2')]} />
+        </PanelState>
+        <PanelState label="three dates: a no-change note and a duplicate" padded>
+            <ExceptionStates initial={[
+                exceptionRow('a', '2026-05-01', '2'),
+                exceptionRow('b', '2026-05-03', '2'),
+                exceptionRow('c', '2026-05-01', '1'),
+            ]} />
+        </PanelState>
     </>,
     SearchLocation: () => <SearchStates />,
 };

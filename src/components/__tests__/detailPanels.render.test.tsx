@@ -176,7 +176,7 @@ describe('calendar panel', () => {
             .map(day => screen.getByRole('button', { name: day }).parentElement?.querySelector('span')?.textContent);
         expect(shown).toEqual(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']);
 
-        const add = screen.getByRole('button', { name: 'exception date' });
+        const add = screen.getByRole('button', { name: 'add date' });
         expect(add.className).toContain('border-line');
         expect(add.querySelector('svg')).toBeTruthy();
         // No dashed borders anywhere in the panel

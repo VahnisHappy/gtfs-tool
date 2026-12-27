@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 /**
- * Exception dates of a calendar: each row needs a date and a type, and a date
- * can be listed once. Save is blocked until then, with red text under the row.
+ * Exception dates of a calendar: each row needs a date and runs / does not run, and a
+ * date can be listed once. Save is blocked until then, with red text under the row.
+ * A row that changes nothing has a grey note, which never blocks saving.
  * Saved rows are what the backend writes, as they are, to calendar_dates.txt
- * (service_id, date, exception_type: 1 added, 2 removed).
+ * (service_id, date, exception_type: 1 runs = service added, 2 does not run = removed).
  */
 
 import '../../test/dom';
@@ -19,9 +20,9 @@ import UnsavedChangesProvider from '../organisms/UnsavedChangesProvider';
 import { calendarDatesApi, calendarsApi } from '../../services/api';
 import type { Calendar } from '../../types';
 
-const NO_TYPE = 'choose service added or removed';
+const NO_TYPE = 'choose runs or does not run';
 const NO_DATE = 'pick a date';
-const DUPLICATE = 'this date is already listed';
+const DUPLICATE = 'This date is already in the list.';
 
 const weekday: Calendar = {
     id: { value: 'weekday' }, startDate: { value: '2026-01-01' }, endDate: { value: '2026-12-31' },
@@ -33,13 +34,15 @@ type User = ReturnType<typeof userEvent.setup>;
 const save = () => screen.getByRole('button', { name: 'save' });
 const saveOff = () => save().getAttribute('aria-disabled') === 'true';
 const redErrors = () => [...document.querySelectorAll('aside .text-danger-ink')].map(e => e.textContent);
-/** The exception rows, each found by its type toggle */
-const rows = () => screen.queryAllByRole('group', { name: 'exception type' }).map(group => {
+/** The exception rows, each found by its runs / does not run radio group */
+const rows = () => screen.queryAllByRole('radiogroup').map(group => {
     const row = group.parentElement!;
     return {
+        group,
         errors: () => [...row.querySelectorAll('[data-field-error]')].map(e => e.textContent),
+        hint: () => row.querySelector('[id$="-hint"]')?.textContent ?? null,
         date: () => row.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!,
-        type: (name: string) => within(group).getByRole('button', { name }),
+        type: (name: 'runs' | 'does not run') => within(group).getByRole<HTMLInputElement>('radio', { name }),
     };
 });
 const picker = () => screen.getByRole('dialog');
@@ -47,11 +50,11 @@ async function pickDay(user: User, field: HTMLElement, day: number) {
     await user.click(field);
     await user.click(within(picker()).getByRole('button', { name: String(day) }));
 }
-const addRow = (user: User) => user.click(screen.getByRole('button', { name: 'exception date' }));
+const addRow = (user: User) => user.click(screen.getByRole('button', { name: 'add date' }));
 
-/** The weekday calendar (valid, January 15 removed), open for editing */
-function openWeekday() {
-    store.dispatch(openCalendarDetail({ mode: 'edit', ...weekday, calendarIndex: 0 }));
+/** The weekday calendar (valid, Thursday January 15 removed), open for editing */
+function openWeekday(changes: Partial<Calendar> = {}) {
+    store.dispatch(openCalendarDetail({ mode: 'edit', ...weekday, ...changes, calendarIndex: 0 }));
     const user = userEvent.setup();
     render(<Provider store={store}><UnsavedChangesProvider><CalendarContentDetail /></UnsavedChangesProvider></Provider>);
     return user;
@@ -73,8 +76,8 @@ describe('exception rows', () => {
         const user = openWeekday();
         expect(saveOff()).toBe(false);
         await addRow(user);
-        expect(rows()[1].type('service added').getAttribute('aria-pressed')).toBe('false');
-        expect(rows()[1].type('service removed').getAttribute('aria-pressed')).toBe('false');
+        expect(rows()[1].type('runs').checked).toBe(false);
+        expect(rows()[1].type('does not run').checked).toBe(false);
         expect(redErrors()).toEqual([]);
         expect(saveOff()).toBe(true);
     });
@@ -94,7 +97,7 @@ describe('exception rows', () => {
         expect(update).not.toHaveBeenCalled();
         expect(createDate).not.toHaveBeenCalled();
 
-        await user.click(rows()[1].type('service added'));
+        await user.click(rows()[1].type('runs'));
         expect(rows()[1].errors()).toEqual([]);
         expect(saveOff()).toBe(false);
     });
@@ -102,7 +105,7 @@ describe('exception rows', () => {
     it('a touched row says what it still needs, without a save attempt', async () => {
         const user = openWeekday();
         await addRow(user);
-        await user.click(rows()[1].type('service removed'));
+        await user.click(rows()[1].type('does not run'));
         expect(rows()[1].errors()).toEqual([NO_DATE]);
     });
 
@@ -117,12 +120,13 @@ describe('exception rows', () => {
     it('every row has a visible remove button, which removes that row only', async () => {
         const user = openWeekday();
         await addRow(user);
-        const remove = screen.getAllByRole('button', { name: 'remove exception date' });
+        const remove = screen.getAllByRole('button', { name: /^remove / });
+        expect(remove.map(button => button.getAttribute('aria-label'))).toEqual(['remove Thu 15 Jan 2026', 'remove date']);
         expect(remove).toHaveLength(2);
         // Not only on hover
         remove.forEach(button => expect(button.closest('.invisible')).toBeNull());
         await user.click(remove[1]);
-        expect(rows().map(row => row.date().textContent)).toEqual(['15 Jan 2026']);
+        expect(rows().map(row => row.date().textContent)).toEqual(['Thu 15 Jan 2026']);
         expect(saveOff()).toBe(false);
     });
 
@@ -130,12 +134,12 @@ describe('exception rows', () => {
         const user = openWeekday();
         await addRow(user);
         await pickDay(user, rows()[1].date(), 10);
-        await user.click(rows()[1].type('service added'));
+        await user.click(rows()[1].type('runs'));
         expect(saveOff()).toBe(false);
 
         await addRow(user);
         await pickDay(user, rows()[2].date(), 10);
-        await user.click(rows()[2].type('service removed'));
+        await user.click(rows()[2].type('does not run'));
         expect(rows().map(row => row.errors())).toEqual([[], [], [DUPLICATE]]);
         expect(saveOff()).toBe(true);
         await user.click(save());
@@ -146,13 +150,14 @@ describe('exception rows', () => {
         expect(saveOff()).toBe(false);
     });
 
-    it('the selected type has the primary colour, added and removed alike', async () => {
+    it('the chosen option is tinted, as the planner route options are', async () => {
         const user = openWeekday();
-        expect(rows()[0].type('service removed').className).toContain('bg-primary');
-        expect(rows()[0].type('service added').className).not.toContain('bg-primary');
-        await user.click(rows()[0].type('service added'));
-        expect(rows()[0].type('service added').className).toContain('bg-primary');
-        expect(rows()[0].type('service removed').className).not.toContain('bg-primary');
+        const label = (name: 'runs' | 'does not run') => rows()[0].type(name).closest('label')!.className;
+        expect(label('does not run')).toContain('bg-primary-soft');
+        expect(label('runs')).not.toContain('bg-primary-soft');
+        await user.click(rows()[0].type('runs'));
+        expect(label('runs')).toContain('bg-primary-soft');
+        expect(label('does not run')).not.toContain('bg-primary-soft');
     });
 
     it('a valid calendar saves its exceptions as calendar_dates rows: 1 added, 2 removed', async () => {
@@ -165,8 +170,8 @@ describe('exception rows', () => {
         const step = within(picker()).getByRole('button', { name: monthsBack >= 0 ? 'previous month' : 'next month' });
         for (let i = 0; i < Math.abs(monthsBack); i++) await user.click(step);
         await user.click(within(picker()).getByRole('button', { name: '5' }));
-        expect(rows()[1].date().textContent).toBe('05 Jan 2026');
-        await user.click(rows()[1].type('service added'));
+        expect(rows()[1].date().textContent).toBe('Mon 05 Jan 2026');
+        await user.click(rows()[1].type('runs'));
         await user.click(save());
 
         await waitFor(() => expect(store.getState().appState.isCalendarDetailOpen).toBe(false));
@@ -180,10 +185,105 @@ describe('exception rows', () => {
     });
 });
 
+describe('runs / does not run', () => {
+    it('is a radio group per row, named by its date; the whole label picks an option', async () => {
+        const user = openWeekday();
+        await addRow(user);
+        expect(screen.getAllByRole('radiogroup').map(group => group.getAttribute('aria-label')))
+            .toEqual(['Thu 15 Jan 2026', 'date not chosen']);
+        // Runs first, then does not run; a loaded type 2 is "does not run"
+        expect(within(rows()[0].group).getAllByRole('radio').map(radio => radio.closest('label')!.textContent)).toEqual(['runs', 'does not run']);
+        expect(rows()[0].type('does not run').checked).toBe(true);
+        await user.click(within(rows()[0].group).getByText('runs'));
+        expect(rows()[0].type('runs').checked).toBe(true);
+        expect(rows()[0].type('does not run').checked).toBe(false);
+    });
+
+    it('arrow keys move the choice within the row only', async () => {
+        const user = openWeekday();
+        await addRow(user);
+        await pickDay(user, rows()[1].date(), 10);
+        await user.click(rows()[1].type('runs'));
+        // Tab reaches the checked radio of the first row
+        rows()[0].type('does not run').focus();
+        await user.keyboard('{ArrowLeft}');
+        expect(document.activeElement).toBe(rows()[0].type('runs'));
+        expect(rows()[0].type('runs').checked).toBe(true);
+        await user.keyboard('{ArrowRight}');
+        expect(rows()[0].type('does not run').checked).toBe(true);
+        // Past the last option it wraps around in the same row; the next row keeps its choice
+        await user.keyboard('{ArrowDown}');
+        expect(rows()[0].type('runs').checked).toBe(true);
+        expect(rows()[1].type('runs').checked).toBe(true);
+    });
+
+    it('a choice made with the keyboard saves as exception_type 1 or 2, as before', async () => {
+        const user = openWeekday();
+        rows()[0].type('does not run').focus();
+        await user.keyboard('{ArrowLeft}');
+        await user.click(save());
+        await waitFor(() => expect(store.getState().appState.isCalendarDetailOpen).toBe(false));
+        expect(createDate.mock.calls.map(([row]) => row)).toEqual([
+            { service_id: 'weekday', date: '20260115', exception_type: 1 },
+        ]);
+        // The store keeps the GTFS value as before ('1' runs, '2' does not run)
+        expect(store.getState().calendarState.data[0].exceptions?.[0].type.value).toBe('1');
+    });
+});
+
+describe('a row that changes nothing', () => {
+    const NO_SERVICE_THURSDAYS = 'No change: this service already does not run on Thursdays.';
+    const RUNS_THURSDAYS = 'No change: this service already runs on Thursdays.';
+
+    it('says so in grey, follows the weekdays and the choice, and never blocks saving', async () => {
+        const user = openWeekday();
+        expect(rows()[0].hint()).toBeNull();
+        await user.click(screen.getByRole('button', { name: 'thursday' }));
+        expect(rows()[0].hint()).toBe(NO_SERVICE_THURSDAYS);
+        expect(rows()[0].type('does not run').getAttribute('aria-describedby')).toMatch(/-hint$/);
+        expect(redErrors()).toEqual([]);
+        expect(saveOff()).toBe(false);
+
+        await user.click(screen.getByRole('button', { name: 'thursday' }));
+        expect(rows()[0].hint()).toBeNull();
+        await user.click(rows()[0].type('runs'));
+        expect(rows()[0].hint()).toBe(RUNS_THURSDAYS);
+        expect(saveOff()).toBe(false);
+
+        await user.click(save());
+        await waitFor(() => expect(store.getState().appState.isCalendarDetailOpen).toBe(false));
+        expect(createDate.mock.calls.map(([row]) => row)).toEqual([
+            { service_id: 'weekday', date: '20260115', exception_type: 1 },
+        ]);
+    });
+
+    it('a date outside the service dates that does not run says so', () => {
+        openWeekday({ startDate: { value: '2026-02-01' } });
+        expect(rows()[0].hint()).toBe('No change: this date is outside the service dates.');
+        expect(saveOff()).toBe(false);
+    });
+
+    it('a duplicate shows its error instead of a note', async () => {
+        const user = openWeekday({ days: [false, true, true, true, false, true, false] });
+        expect(rows()[0].hint()).toBe(NO_SERVICE_THURSDAYS);
+        await addRow(user);
+        await user.click(rows()[1].date());
+        const now = new Date();
+        const monthsBack = (now.getFullYear() - 2026) * 12 + now.getMonth();
+        const step = within(picker()).getByRole('button', { name: monthsBack >= 0 ? 'previous month' : 'next month' });
+        for (let i = 0; i < Math.abs(monthsBack); i++) await user.click(step);
+        await user.click(within(picker()).getByRole('button', { name: '15' }));
+        await user.click(rows()[1].type('does not run'));
+        expect(rows()[1].errors()).toEqual([DUPLICATE]);
+        expect(rows()[1].hint()).toBeNull();
+        expect(saveOff()).toBe(true);
+    });
+});
+
 describe('date picker', () => {
     it('opens outside the panel (its overflow would clip it); Escape closes it, back to the field', async () => {
         const user = openWeekday();
-        for (const field of screen.getAllByRole('button', { name: /^\d{2} [A-Z][a-z]{2} \d{4}$/ })) {
+        for (const field of screen.getAllByRole('button', { name: /^([A-Z][a-z]{2} )?\d{2} [A-Z][a-z]{2} \d{4}$/ })) {
             await user.click(field);
             expect(picker().closest('aside')).toBeNull();
             await user.keyboard('{Escape}');

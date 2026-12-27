@@ -3,7 +3,7 @@ import type { KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import FieldError from './FieldError';
 import { fieldClass } from '../../theme/styles';
-import { formatDate } from '../../services/dates';
+import { formatDate, formatDateWithWeekday } from '../../services/dates';
 import { placePopover } from '../../services/popoverPlacement';
 import type { ADate } from '../../types';
 
@@ -17,6 +17,8 @@ export type SelectDateProps = {
     errorMessage?: string;
     /** id of an error shown elsewhere (under an exception row) instead of errorMessage */
     errorId?: string;
+    /** Show the weekday before the date: "Fri 01 May 2026" */
+    weekday?: boolean;
 }
 
 const months = [
@@ -33,7 +35,7 @@ const daysInMonth = (month: number, year: number) => {
  * panel's scrolling body would clip it) and placed by placePopover: inside the window
  * and the panel the field is in. Focus moves into it, and back to the field on close.
  */
-export default function SelectDate({ label, value, onChange, placeholder = "select date", error = false, errorMessage, errorId }: SelectDateProps) {
+export default function SelectDate({ label, value, onChange, placeholder = "select date", error = false, errorMessage, errorId, weekday = false }: SelectDateProps) {
     const ownErrorId = `${useId()}-error`;
     const describedBy = errorId ?? (errorMessage ? ownErrorId : undefined);
     const [isOpen, setIsOpen] = useState(false);
@@ -209,7 +211,7 @@ export default function SelectDate({ label, value, onChange, placeholder = "sele
                 onClick={() => setIsOpen(!isOpen)}
                 className={`flex w-full items-center justify-between gap-1 text-left ${fieldClass({ invalid: !!error })}`}
             >
-                <span className={`min-w-0 truncate ${value ? '' : 'text-placeholder'}`}>{value ? formatDate(value) : placeholder}</span>
+                <span className={`min-w-0 truncate ${value ? '' : 'text-placeholder'}`}>{value ? (weekday ? formatDateWithWeekday(value) : formatDate(value)) : placeholder}</span>
                 <svg className="w-4 h-4 shrink-0 text-ink-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>

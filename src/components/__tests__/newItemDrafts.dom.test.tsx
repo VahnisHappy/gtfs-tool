@@ -182,18 +182,18 @@ describe('calendars', () => {
         vi.spyOn(calendarsApi, 'create').mockResolvedValue({} as never);
         vi.spyOn(calendarsApi, 'getById').mockImplementation(notFound);
         await u.click(screen.getByRole('button', { name: 'new calendar' }));
-        expect(hint()).toBe('incomplete: service id, start date, end date, an operating day or added date');
+        expect(hint()).toBe('incomplete: service id, start date, end date, a weekday or a date it runs');
         expect(saveOff()).toBe(true);
         await u.type(field('service id'), 'weekend');
 
         // End before start
         await pickDay(u, 'select start date', 20);
         await pickDay(u, 'select end date', 10);
-        expect(hint()).toBe('incomplete: end date on or after start date, an operating day or added date');
+        expect(hint()).toBe('incomplete: end date on or after start date, a weekday or a date it runs');
 
         // The end date's field (it shows the date picked): pick a later day
         await pickDay(u, screen.getAllByRole('button', { name: /\d{4}$/ })[1], 25);
-        expect(hint()).toBe('incomplete: an operating day or added date');
+        expect(hint()).toBe('incomplete: a weekday or a date it runs');
         await u.click(screen.getByRole('button', { name: 'monday' }));
         expect(hint()).toBeNull();
         expect(saveOff()).toBe(false);

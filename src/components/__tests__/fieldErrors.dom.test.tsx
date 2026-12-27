@@ -131,7 +131,7 @@ describe('a new calendar', () => {
         const user = show(<CalendarContentDetail />);
         await focusAndLeave(user, 'service id');
         expect(redErrors()).toEqual([]);
-        expect(hint()).toBe('incomplete: service id, start date, end date, an operating day or added date');
+        expect(hint()).toBe('incomplete: service id, start date, end date, a weekday or a date it runs');
     });
 
     it('a save attempt shows the missing id, days and both dates', async () => {
@@ -139,7 +139,7 @@ describe('a new calendar', () => {
         await user.click(save());
         expect(redErrors()).toEqual([
             'service id is required',
-            'select at least one day or add an exception date',
+            'select at least one day or add a date it runs',
             'start date is required',
             'end date is required',
         ]);

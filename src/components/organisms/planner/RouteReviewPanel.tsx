@@ -1,4 +1,5 @@
 import type { RouteOption, RouteReview } from '../../../types';
+import { radioOptionClass } from '../../../theme/styles';
 
 interface Props {
     review: RouteReview;
@@ -53,7 +54,7 @@ export default function RouteReviewPanel({
                         {options.map((option, i) => (
                             <label
                                 key={i}
-                                className={`flex items-center gap-2 px-2 py-1 rounded text-xs cursor-pointer ${i === selected ? 'bg-primary-soft text-primary-soft-ink' : 'text-ink-muted hover:bg-panel-hover'}`}
+                                className={radioOptionClass(i === selected)}
                             >
                                 <input type="radio" name="route-option" checked={i === selected} onChange={() => onSelect(i)} />
                                 <span className="font-medium">{i === 0 ? 'suggested' : `alternative ${i}`}</span>

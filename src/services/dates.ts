@@ -22,3 +22,15 @@ export function aDateToString(d: ADate | null): string {
 export function formatDate(d: ADate): string {
     return `${String(d.date).padStart(2, '0')} ${SHORT_MONTHS[d.month]} ${d.year}`;
 }
+
+const SHORT_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** Day of the week of a calendar date, 0 = Sunday (worked out in UTC, so no time zone can move it) */
+export function weekdayOf(d: ADate): number {
+    return new Date(Date.UTC(d.year, d.month, d.date)).getUTCDay();
+}
+
+/** formatDate with the weekday first: "Fri 01 May 2026" (display only) */
+export function formatDateWithWeekday(d: ADate): string {
+    return `${SHORT_WEEKDAYS[weekdayOf(d)]} ${formatDate(d)}`;
+}

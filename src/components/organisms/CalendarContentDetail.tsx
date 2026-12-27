@@ -8,7 +8,7 @@ import type { Calendar, BooleanDays, ExceptionDate } from "../../types";
 import SelectDate from "../atoms/SelectDate";
 import { days } from "../../data";
 import CancelSaveButton from "../molecules/CancelSaveButton";
-import { calendarMissing } from "../../services/saveRequirements";
+import { calendarMissing, NO_RUNNING_DAY } from "../../services/saveRequirements";
 import FieldError from "../atoms/FieldError";
 import { fieldErrorText } from "../../services/fieldError";
 import { CalendarActions } from "../../store/actions";
@@ -129,17 +129,20 @@ export default function CalendarContentDetail() {
      * weekday or an added exception date. Every exception needs a date (each only once) and a
      * type. Save is off until then; the hint lists what's missing
      */
+    const startDate = watch('start_date');
+    const endDate = watch('end_date');
+    const weekdays = [watch('sunday'), watch('monday'), watch('tuesday'), watch('wednesday'), watch('thursday'), watch('friday'), watch('saturday')];
     const missing = calendarMissing({
         id: typedId,
-        startDate: watch('start_date'),
-        endDate: watch('end_date'),
-        days: [watch('sunday'), watch('monday'), watch('tuesday'), watch('wednesday'), watch('thursday'), watch('friday'), watch('saturday')],
+        startDate,
+        endDate,
+        days: weekdays,
         exceptions: exceptions.map(e => ({ date: typeof e.date.value === 'string' ? e.date.value : null, type: e.type.value })),
     });
 
     /** After a save attempt, a calendar that never runs says so in red under the day toggles */
-    const daysError = saveTried && missing.includes('an operating day or added date')
-        ? 'select at least one day or add an exception date' : undefined;
+    const daysError = saveTried && missing.includes(NO_RUNNING_DAY)
+        ? 'select at least one day or add a date it runs' : undefined;
 
     /** Close and drop the changes (a new calendar was never added to the list) */
     const discard = () => {
@@ -434,6 +437,7 @@ export default function CalendarContentDetail() {
                             {/* Exception Section */}
                             <ExceptionSection
                                 exceptions={exceptions}
+                                calendar={{ days: weekdays, startDate, endDate }}
                                 touchedIds={touchedExceptions}
                                 onAddException={handleAddException}
                                 onRemoveException={handleRemoveException}
