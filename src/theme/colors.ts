@@ -222,3 +222,34 @@ export function contrastRatio(a: string, b: string): number {
  * the map): a line under 3:1 against it gets an outline (RouteLine)
  */
 export const PANEL_BACKDROP = { light: PALETTE.white, dark: '#1f1f1f' } as const;
+
+/**
+ * The map's land, as Mapbox's light-v11 and dark-v11 styles draw it (measured from the
+ * rendered map): what a route line is seen against, and the dark map's line casing
+ */
+export const MAP_LAND = { light: '#f6f6f6', dark: '#292929' } as const;
+
+/** The colours a route can be given from the colour picker, in its order */
+export const ROUTE_COLOR_CHOICES = [
+    '#FF3B30', '#FF9500', '#FFCC00', '#34C759', '#00C7BE', '#007AFF',
+    '#5856D6', '#AF52DE', '#FF2D55', '#A2845E', '#8E8E93', '#1C1C1E',
+] as const;
+
+/** The choices a new route is given: those at least 3:1 against the light map's land */
+export const NEW_ROUTE_COLORS = ROUTE_COLOR_CHOICES.filter(c => contrastRatio(c, MAP_LAND.light) >= 3);
+
+/**
+ * A new route's colour: the first of NEW_ROUTE_COLORS no route uses yet; when all are
+ * used, the least used one (the first of those). `used`: the other routes' colours
+ * (with or without '#', any case)
+ */
+export function newRouteColor(used: readonly string[]): string {
+    const count = new Map<string, number>(NEW_ROUTE_COLORS.map(c => [c.toLowerCase(), 0]));
+    for (const colour of used) {
+        const key = `#${colour.replace(/^#/, '')}`.toLowerCase();
+        if (count.has(key)) count.set(key, count.get(key)! + 1);
+    }
+    let best: string = NEW_ROUTE_COLORS[0];
+    for (const c of NEW_ROUTE_COLORS) if (count.get(c.toLowerCase())! < count.get(best.toLowerCase())!) best = c;
+    return best;
+}

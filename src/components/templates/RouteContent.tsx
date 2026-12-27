@@ -5,6 +5,7 @@ import { RouteActions, AppActions } from "../../store/actions"
 import ButtonAction from "../atoms/ButtonAction"
 import { useMemo, useRef } from "react"
 import ListRow from "../molecules/ListRow"
+import { newRouteColor } from "../../theme/colors"
 import ListCount from "../molecules/ListCount"
 import LoadFailed from "../molecules/LoadFailed"
 import ScrollArea from "../molecules/ScrollArea"
@@ -27,9 +28,8 @@ export default function RouteContent() {
     const { guard } = useUnsavedChanges()
 
     const handleNewRoute = () => guard(() => {
-        // Generate random color for new route
-        const colors = ['#bf0603'];
-        const initialColor = colors[Math.floor(Math.random() * colors.length)];
+        // The first colour no route uses yet (the least used once all are); the panel can change it
+        const initialColor = newRouteColor(routes.map(r => r.color));
 
         // A draft, apart from the list until it's saved
         dispatch(RouteActions.createRoute(initialColor));

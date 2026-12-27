@@ -12,8 +12,7 @@ import { roundCoord } from '../../factory';
 import type { PlannedStation, Point, Stop } from '../../types';
 import { freeNumbers, numberedId } from '../uniqueIds';
 
-/** Colour and GTFS route_type of a planned route (bus) */
-export const PLAN_ROUTE_COLOR = '#00A8E8';
+/** GTFS route_type of a planned route (bus) */
 export const PLAN_ROUTE_TYPE = 3;
 
 /**
@@ -116,8 +115,8 @@ export type PlanSaveInput = {
     /** The accepted A→B path (or the imported route's shape) */
     routePath: readonly Point[];
     stopLabels: readonly PlanStopLabel[];
-    /** null: save the stops only */
-    route: { id: string; name: string } | null;
+    /** null: save the stops only. color: #rrggbb (newRouteColor, or the replaced route's) */
+    route: { id: string; name: string; color: string } | null;
     /**
      * Resuming a save that failed part-way: the first `alreadySaved` stops
      * (with these same labels) were saved before, and are not sent again.
@@ -148,7 +147,7 @@ export function planStopPayload(station: PlannedStation, label: PlanStopLabel): 
 
 /** The route row: path between the first and last station, and the stops it serves in route order */
 export function planRoutePayload(
-    route: { id: string; name: string },
+    route: { id: string; name: string; color: string },
     stopIds: readonly string[],
     path: Point[],
 ): CreateRoutePayload {
@@ -157,7 +156,7 @@ export function planRoutePayload(
         route_short_name: route.name,
         route_type: PLAN_ROUTE_TYPE,
         // Stored without '#', as RouteContentDetail does (GTFS route_color is bare hex)
-        route_color: PLAN_ROUTE_COLOR.replace('#', ''),
+        route_color: route.color.replace('#', ''),
         route_path: path,
         route_stop_ids: [...stopIds],
     };

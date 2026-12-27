@@ -51,13 +51,13 @@ describe('planner save → reload → trip', () => {
         const existing = { stop_id: 'old_1', stop_name: 'old', stop_lat: 60.2, stop_lon: 24.9 };
         const { db, api } = fakeBackend([existing]);
 
-        const saved = await savePlan({ stations, routePath: path, stopLabels: labels, route: { id: 'route_007', name: 'Route 7' } }, api);
+        const saved = await savePlan({ stations, routePath: path, stopLabels: labels, route: { id: 'route_007', name: 'Route 7', color: '#5856D6' } }, api);
 
         expect(db.stops.map(s => s.stop_id)).toEqual(['old_1', 'station_002', 'station_003', 'station_004']);
         expect(db.routes).toHaveLength(1);
         const row = db.routes[0];
         expect(row.route_stop_ids).toEqual(['station_002', 'station_003', 'station_004']);
-        expect(row.route_color).toBe('00A8E8'); // GTFS route_color has no '#'
+        expect(row.route_color).toBe('5856D6'); // the colour given, as GTFS route_color: no '#'
         expect(row.route_path).toEqual(path.slice(1, 9)); // first to last station
         expect(saved.route).toEqual(row);
 
@@ -66,7 +66,7 @@ describe('planner save → reload → trip', () => {
         const route = backendRouteToRoute(row);
         expect(route.stopIds).toEqual(['station_002', 'station_003', 'station_004']);
         expect(route.stopIds.map(id => reloadedStops.find(s => s.id.value === id)?.name.value)).toEqual(['station 2', 'station 3', 'station 4']);
-        expect(route.color).toBe('#00A8E8');
+        expect(route.color).toBe('#5856D6');
 
         // Build a trip on the reloaded route, as the trip form does
         const sequence = routeStopSequence(route, reloadedStops).map((s, i) => ({
@@ -92,7 +92,7 @@ describe('planner save → reload → trip', () => {
     });
 
     it('a single station or a missing path saves no route', () => {
-        const route = { id: 'r', name: 'r' };
+        const route = { id: 'r', name: 'r', color: '#5856D6' };
         expect(planHasRoute({ stations: stations.slice(0, 1), routePath: path, route })).toBe(false);
         expect(planHasRoute({ stations, routePath: path.slice(0, 1), route })).toBe(false);
         expect(planHasRoute({ stations, routePath: path, route })).toBe(true);
@@ -101,7 +101,7 @@ describe('planner save → reload → trip', () => {
     it('a failing request rejects with its error', async () => {
         const { api } = fakeBackend();
         const failing: PlanSaveApi = { ...api, createRoute: async () => { throw new Error('HTTP 500'); } };
-        await expect(savePlan({ stations, routePath: path, stopLabels: labels, route: { id: 'r', name: 'r' } }, failing))
+        await expect(savePlan({ stations, routePath: path, stopLabels: labels, route: { id: 'r', name: 'r', color: '#5856D6' } }, failing))
             .rejects.toThrow('HTTP 500');
     });
 
@@ -115,7 +115,7 @@ describe('planner save → reload → trip', () => {
                 await api.createStop(payload);
             },
         };
-        const input = { stations, routePath: path, stopLabels: labels, route: { id: 'route_007', name: 'Route 7' } };
+        const input = { stations, routePath: path, stopLabels: labels, route: { id: 'route_007', name: 'Route 7', color: '#5856D6' } };
 
         let saved = 0;
         await expect(savePlan(input, flaky, () => { saved++; })).rejects.toThrow('HTTP 503');

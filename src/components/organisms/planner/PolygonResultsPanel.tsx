@@ -31,7 +31,7 @@ import {
 } from '../../../services/stationPlanRunner';
 import type { PlanRunResult } from '../../../services/stationPlanRunner';
 import { errorReason, stopsApi, routesApi } from '../../../services/api';
-import { PLAN_ROUTE_COLOR, planHasRoute, planRouteDefaults, planStopLabels, savePlan } from '../../../services/planner/planSave';
+import { planHasRoute, planRouteDefaults, planStopLabels, savePlan } from '../../../services/planner/planSave';
 import type { PlanStopLabel } from '../../../services/planner/planSave';
 import Notice from '../../molecules/Notice';
 import ConfirmDialog from '../../molecules/ConfirmDialog';
@@ -58,6 +58,7 @@ import { loadLoaderDrawings } from '../../../services/planner/loaderDrawings';
 import { LOADING_SHOW_DELAY_MS, useShownAfter } from '../../../hooks/useElapsed';
 import StopShapeIcon from '../../atoms/StopShapeIcon';
 import { FOCUS_RING, fieldClass } from '../../../theme/styles';
+import { newRouteColor } from '../../../theme/colors';
 
 /** The result of the last "plan" click, with the inputs needed to export it */
 type LastRun = {
@@ -423,7 +424,10 @@ export default function PolygonResultsPanel() {
         setSaveError(null);
         const alreadySaved = resumable?.saved ?? 0;
         let savedNow = 0;
-        const route = saveRoute ? { id: routeId, name: routeName } : null;
+        // A replaced route keeps its colour; a new one gets the first colour no other route uses
+        const replaced = routes.find(r => r.id.value === routeId);
+        const color = replaced?.color ?? newRouteColor(routes.map(r => r.color));
+        const route = saveRoute ? { id: routeId, name: routeName, color } : null;
         const withRoute = planHasRoute({ stations: plannedStations, routePath: stationPlanRoutePath, route });
 
         try {
@@ -455,7 +459,7 @@ export default function PolygonResultsPanel() {
                     id: { value: saved.route.route_id, error: false },
                     name: { value: saved.route.route_short_name, error: false },
                     routeType: saved.route.route_type,
-                    color: PLAN_ROUTE_COLOR,
+                    color,
                     stopIds: saved.route.route_stop_ids ?? [],
                     path: saved.route.route_path ?? [],
                     edit: false,

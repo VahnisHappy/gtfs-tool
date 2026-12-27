@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import TextInput from "./TextInput";
 import { fieldClass } from "../../theme/styles";
+import { ROUTE_COLOR_CHOICES } from "../../theme/colors";
 
 export type ColorPickerProps = {
     value: string;
@@ -8,10 +9,6 @@ export type ColorPickerProps = {
     label?: string;
 }
 
-const PRESET_COLORS = [
-    '#FF3B30', '#FF9500', '#FFCC00', '#34C759', '#00C7BE', '#007AFF',
-    '#5856D6', '#AF52DE', '#FF2D55', '#A2845E', '#8E8E93', '#1C1C1E',
-];
 
 export default function ColorPicker({ value, onChange, label }: ColorPickerProps) {
     const [isOpen, setIsOpen] = useState(false);
@@ -116,7 +113,7 @@ export default function ColorPicker({ value, onChange, label }: ColorPickerProps
                         </div>
                         <p className="text-xs font-semibold text-ink-muted mb-2">presets</p>
                         <div className="grid grid-cols-6 gap-2 mb-3">
-                            {PRESET_COLORS.map((color) => (
+                            {ROUTE_COLOR_CHOICES.map((color) => (
                                 <button
                                     key={color}
                                     type="button"

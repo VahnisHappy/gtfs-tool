@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { THEME_TOKENS } from '../colors';
+import { MAP_LAND, NEW_ROUTE_COLORS, ROUTE_COLOR_CHOICES, THEME_TOKENS, contrastRatio, newRouteColor } from '../colors';
 
 const css = readFileSync(resolve(__dirname, '../../index.css'), 'utf8');
 
@@ -64,5 +64,26 @@ describe('focused form fields (fieldFrame: border and ring in the focus token)',
         // Dark: the detail glass (rgb 40 40 40) and a field on it (white at 10 %: about #3d3d3d)
         expect(contrast(dark, '#282828')).toBeGreaterThanOrEqual(3);
         expect(contrast(dark, '#3d3d3d')).toBeGreaterThanOrEqual(3);
+    });
+});
+
+describe('a new route\'s colour', () => {
+    it('comes from the colour picker\'s choices, skipping those under 3:1 on the light map', () => {
+        expect(NEW_ROUTE_COLORS.every(c => (ROUTE_COLOR_CHOICES as readonly string[]).includes(c))).toBe(true);
+        expect(NEW_ROUTE_COLORS.every(c => contrastRatio(c, MAP_LAND.light) >= 3)).toBe(true);
+        // Orange, yellow, green and teal are too light on the light map
+        expect(NEW_ROUTE_COLORS).not.toContain('#FFCC00');
+        expect(ROUTE_COLOR_CHOICES.length - NEW_ROUTE_COLORS.length).toBe(4);
+    });
+
+    it('is the first one no route uses (any case, with or without #)', () => {
+        expect(newRouteColor([])).toBe(NEW_ROUTE_COLORS[0]);
+        expect(newRouteColor(['ff3b30', '#007aff', '#00A8E8'])).toBe('#5856D6');
+    });
+
+    it('when all are used, the least used one (the first of those)', () => {
+        const all = [...NEW_ROUTE_COLORS];
+        expect(newRouteColor([...all, ...all.slice(0, 3)])).toBe(all[3]);
+        expect(newRouteColor([...all, ...all])).toBe(all[0]);
     });
 });
