@@ -196,12 +196,12 @@ describe('the results', () => {
         expect(/[·•]/.test(list.parentElement!.textContent!)).toBe(false);
     });
 
-    it('"why these stations?" says, a line each, the method by its UI name, the random seed and the objective stored with the result', async () => {
+    it('"why these stations?" says, a line each, the method by its UI name and the random seed stored with the result; not the objective', async () => {
         const { user, worker } = await startPlanning();
         worker.finish();
         await user.click(screen.getByRole('button', { name: 'why these stations?' }));
         const lines = [...screen.getByText('random seed: 42').parentElement!.children].map(line => line.textContent);
-        expect(lines.slice(0, 3)).toEqual(['method: Gravity-SA (topped up with evenly spaced candidates)', 'random seed: 42', 'objective: accessibility']);
-        expect(lines.join(' ')).not.toMatch(/[·•]|requested/);
+        expect(lines.slice(0, 2)).toEqual(['method: Gravity-SA (topped up with evenly spaced candidates)', 'random seed: 42']);
+        expect(lines.join(' ')).not.toMatch(/[·•]|requested|objective|accessibility/);
     });
 });

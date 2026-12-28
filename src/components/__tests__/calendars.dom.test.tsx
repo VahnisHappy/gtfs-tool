@@ -152,7 +152,7 @@ describe('the day picker', () => {
 describe('warnings', () => {
     it('an ended service says so, and can still be saved', async () => {
         const user = openPanel(1);
-        expect(screen.getByText('This service has ended. Trips that use it will not appear in trip planners.').getAttribute('role')).toBe('status');
+        expect(screen.getByText('The end date has passed. Change it if this service still runs.').getAttribute('role')).toBe('status');
         await user.click(screen.getByRole('button', { name: 'saturday' }));
         await user.click(screen.getByRole('button', { name: 'save' }));
         await waitFor(() => expect(update).toHaveBeenCalledTimes(1));

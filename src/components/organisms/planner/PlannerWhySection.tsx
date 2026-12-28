@@ -63,7 +63,7 @@ export default function PlannerWhySection({ stations, run, coverage, radius, onE
                 {run && diagnostics && (
                     // A line each, from what was stored with the result (a line whose value is missing
                     // is left out): the method (and the one asked for when it fell back), the seed that
-                    // replays it, the SA objective, the route
+                    // replays it, the route. The SA objective stays in the result and the comparison export
                     <div className="mt-2 space-y-0.5 text-xs text-ink-muted">
                         {diagnostics.methodUsed && (
                             <p>
@@ -73,7 +73,6 @@ export default function PlannerWhySection({ stations, run, coverage, radius, onE
                             </p>
                         )}
                         {diagnostics.seed !== undefined && <p>random seed: {diagnostics.seed}</p>}
-                        {diagnostics.objective && <p>objective: {diagnostics.objective}</p>}
                         <p>{routeStatusLabel(run.result.route)}</p>
                     </div>
                 )}

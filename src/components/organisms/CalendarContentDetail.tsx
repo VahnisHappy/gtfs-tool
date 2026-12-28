@@ -464,7 +464,7 @@ export default function CalendarContentDetail() {
                             </div>
 
                             {hasEnded && (
-                                <p role="status" className={NOTE_BOX}>This service has ended. Trips that use it will not appear in trip planners.</p>
+                                <p role="status" className={NOTE_BOX}>The end date has passed. Change it if this service still runs.</p>
                             )}
 
                             {/* Exception Section */}
