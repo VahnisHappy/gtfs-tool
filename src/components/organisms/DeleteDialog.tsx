@@ -8,6 +8,8 @@ export type DeleteDialogProps = {
     state: DeleteFlowState;
     onConfirm: () => void;
     onCancel: () => void;
+    /** Say how many trips use the item, also when none do (a calendar) */
+    tripCount?: boolean;
 };
 
 function IdList({ ids }: { ids: string[] }) {
@@ -23,9 +25,10 @@ function IdList({ ids }: { ids: string[] }) {
  * trips use the item; for a stop it also lists the routes that lose it and
  * the routes deleted with it (fewer than 2 stops left).
  */
-export default function DeleteDialog({ itemLabel, state, onConfirm, onCancel }: DeleteDialogProps) {
+export default function DeleteDialog({ itemLabel, state, onConfirm, onCancel, tripCount = false }: DeleteDialogProps) {
     const { impact } = state;
-    const blocked = impact.blockingTrips.length > 0;
+    const trips = impact.blockingTrips.length;
+    const blocked = trips > 0;
     return (
         <ConfirmDialog
             isOpen={state.isOpen}
@@ -39,7 +42,7 @@ export default function DeleteDialog({ itemLabel, state, onConfirm, onCancel }: 
         >
             {blocked ? (
                 <>
-                    <p>It is used by {impact.blockingTrips.length === 1 ? 'this trip' : 'these trips'}. Remove it from {impact.blockingTrips.length === 1 ? 'this trip' : 'these trips'} first.</p>
+                    <p>It is used by {trips === 1 ? '1 trip' : `${trips} trips`}. Remove it from {trips === 1 ? 'this trip' : 'these trips'} first.</p>
                     <IdList ids={impact.blockingTrips} />
                     {impact.routesDeleted.length > 0 && (
                         <p className="text-ink-muted">Deleting the stop would also delete routes left with fewer than 2 stops ({impact.routesDeleted.join(', ')}), and trips use them.</p>
@@ -47,6 +50,7 @@ export default function DeleteDialog({ itemLabel, state, onConfirm, onCancel }: 
                 </>
             ) : (
                 <>
+                    {tripCount && <p>No trips use it.</p>}
                     <p>This can't be undone.</p>
                     {impact.routesUpdated.length > 0 && (
                         <>

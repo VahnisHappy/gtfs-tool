@@ -56,3 +56,32 @@ export function weekdaysLabel(days: readonly (boolean | number | undefined)[]): 
     }
     return parts.length > 0 ? parts.join(', ') : 'no weekdays';
 }
+
+/** Today's calendar date where the user is, as YYYY-MM-DD (local, no time zone shift) */
+export function todayString(now: Date = new Date()): string {
+    return aDateToString({ date: now.getDate(), month: now.getMonth(), year: now.getFullYear() });
+}
+
+/**
+ * A calendar's date range, short: "15 Jan – 15 Jul 2026"; both years when they differ
+ * ("15 Dec 2025 – 15 Jan 2026"); one date alone when the other is missing; '' for none
+ */
+export function formatDateRange(start: string | null | undefined, end: string | null | undefined): string {
+    const a = stringToADate(start), b = stringToADate(end);
+    if (a && b) {
+        if (a.year !== b.year) return `${formatDate(a)} – ${formatDate(b)}`;
+        return `${formatDate(a).slice(0, -5)} – ${formatDate(b)}`;
+    }
+    return a ? formatDate(a) : b ? formatDate(b) : '';
+}
+
+/**
+ * Whether a calendar runs now: 'ended' (its end date has passed), 'later' (its start
+ * date is still to come) or null (it runs today, or a date is missing). Compared as
+ * YYYY-MM-DD calendar dates, so no time zone moves a day.
+ */
+export function serviceState(start: string | null | undefined, end: string | null | undefined, today: string = todayString()): 'ended' | 'later' | null {
+    if (end && end < today) return 'ended';
+    if (start && start > today) return 'later';
+    return null;
+}

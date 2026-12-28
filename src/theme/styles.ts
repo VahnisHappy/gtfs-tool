@@ -47,6 +47,12 @@ export const TIME_FIELD_WIDTH = 'w-[60px]';
  */
 export const SECONDARY_ACTION = `inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-primary-ink bg-field px-3 text-sm text-primary-ink transition-colors hover:bg-primary-soft dark:bg-transparent dark:hover:bg-primary-soft ${FOCUS_RING}`;
 
+/**
+ * A warning that never blocks saving (a route segment that couldn't be routed, a calendar
+ * that has ended): a muted edge on the panel tint, normal text. Errors use Notice.
+ */
+export const WARNING_BOX = 'rounded border border-ink-muted bg-panel-tint p-3 text-sm text-ink';
+
 /** A small text button that reads as a link ("cancel", "try again", "all") */
 export const LINK_BUTTON = `rounded text-xs font-medium text-primary-ink underline-offset-2 hover:underline ${FOCUS_RING}`;
 

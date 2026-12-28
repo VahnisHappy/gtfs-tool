@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aDateToString, formatDate, formatDateWithWeekday, stringToADate, weekdayOf, weekdaysLabel } from '../dates';
+import { aDateToString, formatDate, formatDateRange, formatDateWithWeekday, serviceState, stringToADate, todayString, weekdayOf, weekdaysLabel } from '../dates';
 
 describe('dates', () => {
     it('are shown as "15 Jan 2026", always the same length', () => {
@@ -49,5 +49,28 @@ describe('dates', () => {
         expect(weekdaysLabel(days())).toBe('no weekdays');
         // The form's 0 / 1 values too
         expect(weekdaysLabel([0, 1, 1, 1, 1, 1, 0])).toBe('mon–fri');
+    });
+});
+
+describe('a calendar\'s dates', () => {
+    it('as a range: the year once when both share it, else both; one date when the other is missing', () => {
+        expect(formatDateRange('2026-01-15', '2026-07-15')).toBe('15 Jan – 15 Jul 2026');
+        expect(formatDateRange('2025-12-15', '2026-01-15')).toBe('15 Dec 2025 – 15 Jan 2026');
+        expect(formatDateRange('2026-01-15', '')).toBe('15 Jan 2026');
+        expect(formatDateRange(null, null)).toBe('');
+    });
+
+    it('today is the local calendar date (no shift to UTC)', () => {
+        // Late on 31 Dec where the user is; in UTC+0 it may already be the next day or year
+        expect(todayString(new Date(2026, 11, 31, 23, 59))).toBe('2026-12-31');
+        expect(todayString(new Date(2026, 0, 1, 0, 1))).toBe('2026-01-01');
+    });
+
+    it('ended once the end date has passed; starts later before the start date; running on both days themselves', () => {
+        expect(serviceState('2026-01-01', '2026-04-30', '2026-05-01')).toBe('ended');
+        expect(serviceState('2026-01-01', '2026-05-01', '2026-05-01')).toBeNull();
+        expect(serviceState('2026-05-01', '2026-12-31', '2026-05-01')).toBeNull();
+        expect(serviceState('2026-05-02', '2026-12-31', '2026-05-01')).toBe('later');
+        expect(serviceState('', '', '2026-05-01')).toBeNull();
     });
 });

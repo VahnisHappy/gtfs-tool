@@ -23,7 +23,8 @@ import { useDeleteFlow } from "../../hooks/useDeleteFlow";
 import { useGuardedPanel } from "../../hooks/unsavedChanges";
 import { calendarDeleteImpact } from "../../services/deleteImpact";
 import { detailTitle } from "../../services/panelTitle";
-import { aDateToString, stringToADate } from "../../services/dates";
+import { aDateToString, serviceState, stringToADate, todayString } from "../../services/dates";
+import { FOCUS_RING, LINK_BUTTON, WARNING_BOX } from "../../theme/styles";
 
 interface CalendarFormData {
     service_id: string;
@@ -139,6 +140,19 @@ export default function CalendarContentDetail() {
         days: weekdays,
         exceptions: exceptions.map(e => ({ date: typeof e.date.value === 'string' ? e.date.value : null, type: e.type.value })),
     });
+
+    /** The end date has passed (today's local date): a warning, saving stays allowed */
+    const hasEnded = serviceState(startDate, endDate, todayString()) === 'ended';
+
+    /** Quick choices under the days: they set all seven at once, an unsaved change like a toggle */
+    const DAY_FIELDS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
+    const setDays = (on: readonly number[]) => DAY_FIELDS.forEach((name, i) =>
+        setValue(name, on.includes(i) ? 1 : 0, { shouldDirty: true }));
+    const DAY_PRESETS = [
+        { label: 'weekdays', days: [1, 2, 3, 4, 5] },
+        { label: 'weekend', days: [0, 6] },
+        { label: 'every day', days: [0, 1, 2, 3, 4, 5, 6] },
+    ];
 
     /** After a save attempt, a calendar that never runs says so in red under the day toggles */
     const daysError = saveTried && missing.includes(NO_RUNNING_DAY)
@@ -328,7 +342,7 @@ export default function CalendarContentDetail() {
                             deleteLabel={`delete ${calendarLabel}`}
                         />
                 </>}
-                overlay={<DeleteDialog itemLabel={calendarLabel} state={deletion.state} onConfirm={deletion.confirm} onCancel={deletion.cancel} />}
+                overlay={<DeleteDialog itemLabel={calendarLabel} tripCount state={deletion.state} onConfirm={deletion.confirm} onCancel={deletion.cancel} />}
             >
                 <div className="p-4 space-y-4">
                             <div>
@@ -375,15 +389,30 @@ export default function CalendarContentDetail() {
                                                     aria-label={dayFieldName}
                                                     aria-pressed={isActive}
                                                     onClick={() => setValue(dayFieldName as keyof CalendarFormData, isActive ? 0 : 1, { shouldDirty: true })}
-                                                    className={`w-full h-12 border rounded transition-colors cursor-pointer ${isActive
-                                                        ? ''
-                                                        : 'bg-[#f8f9fa] dark:bg-[#000814] border-[#d1d5db] dark:border-white/15 hover:bg-panel-hover'
+                                                    // Selected: the day's colour with a check (ink-fixed: at least 3.7:1 on every
+                                                    // day's colour); hover darkens it, or tints an unselected day
+                                                    className={`flex h-12 w-full cursor-pointer items-center justify-center rounded border transition-[filter,background-color] ${FOCUS_RING} ${isActive
+                                                        ? 'text-ink-fixed hover:brightness-90'
+                                                        : 'bg-[#f8f9fa] dark:bg-[#000814] border-[#d1d5db] dark:border-white/15 hover:bg-panel-hover dark:hover:bg-panel-hover'
                                                         }`}
                                                     style={isActive ? { backgroundColor: color, borderColor: color } : undefined}
-                                                />
+                                                >
+                                                    {isActive && (
+                                                        <svg aria-hidden="true" viewBox="0 0 256 256" className="size-5" fill="currentColor">
+                                                            <path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z" />
+                                                        </svg>
+                                                    )}
+                                                </button>
                                             </div>
                                         );
                                     })}
+                                </div>
+                                <div className="mt-1.5 flex gap-3">
+                                    {DAY_PRESETS.map(preset => (
+                                        <button key={preset.label} type="button" className={LINK_BUTTON} onClick={() => setDays(preset.days)}>
+                                            {preset.label}
+                                        </button>
+                                    ))}
                                 </div>
                                 <FieldError id="calendar-days-error" section message={daysError} />
                             </div>
@@ -433,6 +462,10 @@ export default function CalendarContentDetail() {
                                     )}
                                 />
                             </div>
+
+                            {hasEnded && (
+                                <p role="status" className={WARNING_BOX}>This service has ended. Trips that use it will not appear in trip planners.</p>
+                            )}
 
                             {/* Exception Section */}
                             <ExceptionSection
