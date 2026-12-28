@@ -315,14 +315,14 @@ export default function TripContentDetail() {
                     <div className="space-y-3">
                         <FormSelectInput
                             name="routeId"
-                            label="route"
+                            label="route id"
                             options={routeOptions}
                             placeholder="select route"
                             rules={{ required: true }}
                         />
                         <FormSelectInput
                             name="serviceId"
-                            label="service"
+                            label="service id"
                             options={serviceOptions}
                             placeholder="select service"
                             rules={{ required: 'select a service' }}

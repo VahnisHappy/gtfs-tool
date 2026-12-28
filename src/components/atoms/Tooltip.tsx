@@ -10,8 +10,8 @@ export type TooltipProps = {
     text: string;
     /** false: nothing is shown (e.g. a name that isn't truncated) */
     show?: boolean;
-    /** Where the tooltip opens, relative to the control */
-    placement?: 'below' | 'below-end';
+    /** Where the tooltip opens, relative to the control (above: the control is last in a scrolling box, whose bottom edge would cut it off) */
+    placement?: 'below' | 'below-end' | 'above';
     /** Classes for the wrapper (e.g. min-w-0 so a truncating child can shrink) */
     className?: string;
     /**
@@ -54,7 +54,7 @@ export default function Tooltip({ id, text, show = true, placement = 'below', cl
             <span
                 id={id}
                 role="tooltip"
-                className={`invisible absolute top-full mt-1.5 ${TIP} ${
+                className={`invisible absolute ${placement === 'above' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'} ${TIP} ${
                     placement === 'below-end' ? 'right-0' : 'left-0'
                 } ${show ? 'group-hover/tip:visible group-has-[:focus-visible]/tip:visible' : ''}`}
             >

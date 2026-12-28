@@ -261,3 +261,27 @@ it('times past 24:00:00 are saved as typed', async () => {
     ]);
     expect(store.getState().tripState.data[0].stopTimes[2].departureTime.value).toEqual({ hour: 25, minute: 11, second: 8 });
 });
+
+describe('GTFS field names', () => {
+    it('the pickers are "route id" and "service id", still showing the route name and the running days', () => {
+        openTrip();
+        expect(screen.getByText('route id', { selector: 'label' })).toBeTruthy();
+        expect(screen.getByText('service id', { selector: 'label' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: '3 · route_003' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'weekday · mon–fri' })).toBeTruthy();
+    });
+
+    it('arrive / depart show the stop_times field on hover and keyboard focus', async () => {
+        const user = openTrip();
+        for (const [name, text] of [['arrive', 'GTFS: stop_times.arrival_time'], ['depart', 'GTFS: stop_times.departure_time']] as const) {
+            const heading = screen.getByText(name, { selector: 'span[tabindex="0"]' });
+            const tip = document.getElementById(heading.getAttribute('aria-describedby')!)!;
+            expect([tip.getAttribute('role'), tip.textContent]).toEqual(['tooltip', text]);
+            expect(tip.className).toContain('group-has-[:focus-visible]/tip:visible');
+        }
+        // Reached with Tab, like any control
+        screen.getByText('arrive', { selector: 'span[tabindex="0"]' }).focus();
+        await user.tab();
+        expect(document.activeElement?.textContent).toBe('depart');
+    });
+});

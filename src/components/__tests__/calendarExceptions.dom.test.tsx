@@ -240,7 +240,8 @@ describe('a row that changes nothing', () => {
         expect(rows()[0].hint()).toBeNull();
         await user.click(screen.getByRole('button', { name: 'thursday' }));
         expect(rows()[0].hint()).toBe(NO_SERVICE_THURSDAYS);
-        expect(rows()[0].type('does not run').getAttribute('aria-describedby')).toMatch(/-hint$/);
+        // Described by the row's hint, and by the GTFS field it sets (its tooltip)
+        expect(rows()[0].type('does not run').getAttribute('aria-describedby')!.split(' ')[0]).toMatch(/-hint$/);
         expect(redErrors()).toEqual([]);
         expect(saveOff()).toBe(false);
 
@@ -309,5 +310,19 @@ describe('clearing the old exception dates fails', () => {
         await user.click(save());
         await waitFor(() => expect(store.getState().appState.isCalendarDetailOpen).toBe(false));
         expect(createDate).toHaveBeenCalledOnce();
+    });
+});
+
+describe('GTFS field names', () => {
+    it('runs / does not run show the field they set (calendar_dates.exception_type) on hover and keyboard focus', () => {
+        openWeekday();
+        for (const [name, text] of [['runs', 'GTFS: calendar_dates.exception_type = 1'], ['does not run', 'GTFS: calendar_dates.exception_type = 2']] as const) {
+            const radio = rows()[0].type(name);
+            const tip = document.getElementById(radio.getAttribute('aria-describedby')!.split(' ').at(-1)!)!;
+            expect([tip.getAttribute('role'), tip.textContent]).toEqual(['tooltip', text]);
+            // The shared Tooltip: shown while hovered or while the radio has keyboard focus
+            expect(tip.className).toContain('group-hover/tip:visible');
+            expect(tip.className).toContain('group-has-[:focus-visible]/tip:visible');
+        }
     });
 });

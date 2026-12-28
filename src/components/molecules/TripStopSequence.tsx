@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { Fragment, useEffect, useId, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '../../store';
@@ -10,10 +10,18 @@ import type { AutoTimesInput } from '../../services/autoStopTimes';
 import { stopTimeProblems, tripSummary } from '../../services/tripStopTimes';
 import type { TripStopSequenceItem } from '../../services/tripStopTimes';
 import StopTimeItem from './StopTimeItem';
-import { TIME_FIELD_WIDTH } from '../../theme/styles';
+import { FOCUS_RING, TIME_FIELD_WIDTH } from '../../theme/styles';
+import Tooltip from '../atoms/Tooltip';
 import { stopHighlight } from '../../services/stopHighlight';
 import AutoCalculateSection from './AutoCalculateSection';
 import FieldError from '../atoms/FieldError';
+
+/** The time columns' headings and the GTFS field each one fills */
+const TIME_HEADINGS = [
+    { label: 'arrive', gtfs: 'GTFS: stop_times.arrival_time', placement: 'below' },
+    // Its right edge: the last column, near the panel's edge
+    { label: 'depart', gtfs: 'GTFS: stop_times.departure_time', placement: 'below-end' },
+] as const;
 
 interface TripStopSequenceProps {
     /** route_id of the trip's route ('' = none chosen) */
@@ -97,12 +105,18 @@ export default function TripStopSequence({ routeId, error }: TripStopSequencePro
                             ) : routeId}
                         </p>
                     )}
-                    {/* The time columns' headings, once (each field has its own full name: "arrive at Siam") */}
-                    <div aria-hidden="true" className="-mx-1 flex items-end gap-1 pb-1 text-[11px] font-medium text-ink-muted">
+                    {/* The time columns' headings, once (each field has its own full name: "arrive at Siam"),
+                        with the GTFS field on hover and keyboard focus */}
+                    <div className="-mx-1 flex items-end gap-1 pb-1 text-[11px] font-medium text-ink-muted">
                         <span className="flex-1" />
-                        <span className={`${TIME_FIELD_WIDTH} shrink-0 text-center`}>arrive</span>
-                        <span className="w-3 shrink-0" />
-                        <span className={`${TIME_FIELD_WIDTH} shrink-0 text-center`}>depart</span>
+                        {TIME_HEADINGS.map(({ label, gtfs, placement }, i) => (
+                            <Fragment key={label}>
+                                {i > 0 && <span className="w-3 shrink-0" />}
+                                <Tooltip id={`time-heading-${label}-gtfs`} text={gtfs} placement={placement} className={`${TIME_FIELD_WIDTH} shrink-0 justify-center`}>
+                                    <span tabIndex={0} aria-describedby={`time-heading-${label}-gtfs`} className={`rounded px-1 ${FOCUS_RING}`}>{label}</span>
+                                </Tooltip>
+                            </Fragment>
+                        ))}
                         <span className="size-5 shrink-0" />
                     </div>
                     <ol aria-label="stops in order" className="-mx-1">

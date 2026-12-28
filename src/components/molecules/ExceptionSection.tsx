@@ -9,8 +9,8 @@ import { SECONDARY_ACTION, radioOptionClass } from "../../theme/styles";
 
 /** GTFS calendar_dates exception_type: 1 = service added, 2 = service removed */
 const TYPES = [
-    { value: '1', label: 'runs' },
-    { value: '2', label: 'does not run' },
+    { value: '1', label: 'runs', gtfs: 'GTFS: calendar_dates.exception_type = 1' },
+    { value: '2', label: 'does not run', gtfs: 'GTFS: calendar_dates.exception_type = 2' },
 ] as const;
 
 interface ExceptionSectionProps {
@@ -116,22 +116,27 @@ export default function ExceptionSection({
                                     aria-label={dateName}
                                     className="flex flex-wrap gap-1"
                                 >
-                                    {TYPES.map(({ value, label }) => {
+                                    {TYPES.map(({ value, label, gtfs }) => {
                                         const selected = exception.type.value === value;
+                                        const gtfsId = `${nameBase}-${id}-type-${value}-gtfs`;
                                         return (
-                                            // mb-0!: the global label margin would push the row open below the radios
-                                            <label key={value} className={`${radioOptionClass(selected)} mb-0!`}>
-                                                <input
-                                                    type="radio"
-                                                    name={`${nameBase}-${id}-type`}
-                                                    value={value}
-                                                    checked={selected}
-                                                    aria-invalid={typeError ? true : undefined}
-                                                    aria-describedby={typeError ? typeErrorId : hint ? hintId : undefined}
-                                                    onChange={() => onTypeChange(id, value)}
-                                                />
-                                                <span className="font-medium">{label}</span>
-                                            </label>
+                                            // The GTFS field it sets, on hover and keyboard focus; above: the last row
+                                            // can be the bottom of the panel's scrolling box, which would cut it off
+                                            <Tooltip key={value} id={gtfsId} text={gtfs} placement="above">
+                                                {/* mb-0!: the global label margin would push the row open below the radios */}
+                                                <label className={`${radioOptionClass(selected)} mb-0!`}>
+                                                    <input
+                                                        type="radio"
+                                                        name={`${nameBase}-${id}-type`}
+                                                        value={value}
+                                                        checked={selected}
+                                                        aria-invalid={typeError ? true : undefined}
+                                                        aria-describedby={`${typeError ? typeErrorId : hint ? hintId : ''} ${gtfsId}`.trim()}
+                                                        onChange={() => onTypeChange(id, value)}
+                                                    />
+                                                    <span className="font-medium">{label}</span>
+                                                </label>
+                                            </Tooltip>
                                         );
                                     })}
                                 </div>
