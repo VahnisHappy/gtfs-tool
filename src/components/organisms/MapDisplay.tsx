@@ -14,7 +14,8 @@ import { TOP_CONTROLS_RIGHT } from "../../theme/styles"
 import { isAnyDetailOpen } from "../../store/slices/appSlice"
 import { followContainerSize } from "../../services/followContainerSize"
 import { mapCovers, revealShift } from "../../services/revealMarker"
-import { rightPanelOpen, zoomToBoundsPadding, zoomToPoint } from "../../services/mapFocus"
+import { rightPanelOpen, userMovedMapAt, zoomToBoundsPadding, zoomToPoint } from "../../services/mapFocus"
+import { prefersReducedMotion } from "../../hooks/usePresence"
 import { CONTROL_ZONE_GAP, rightPanelBottom, shouldShiftBottomControls } from "../../services/rightPanelBounds"
 
 export type MapDisplayProps = {
@@ -44,6 +45,8 @@ export default function MapDisplay(props: MapDisplayProps) {
     const activeAgencyId = useSelector((state: RootState) => state.agencyState.activeAgencyId)
     const handleMapClick = (e: mapboxgl.MapMouseEvent) => props.onClick?.(e)
     const handleMove = (e: ViewStateChangeEvent) => dispatch(MapActions.actions.setViewState({ viewState: e.viewState, agencyId: activeAgencyId }))
+    // A move the user started (it has their input event; the app's zoom-to calls have none)
+    const handleMoveStart = (e: ViewStateChangeEvent) => { if ('originalEvent' in e && e.originalEvent) userMovedMapAt.set(Date.now()) }
     const mapRef = useRef<MapRef | null>(null)
     const [mapLoaded, setMapLoaded] = useState(false)
     const containerRef = useRef<HTMLDivElement>(null)
@@ -93,7 +96,8 @@ export default function MapDisplay(props: MapDisplayProps) {
         const map = mapRef.current
         if (!map || !bounds) return
         const padding = zoomToBoundsPadding(rightOpenNow(), { left: 24, right: 24, top: 64, bottom: 40 })
-        map.fitBounds(bounds, { padding, maxZoom: 16, duration: 1000 })
+        // Reduced motion: straight there, no animation
+        map.fitBounds(bounds, { padding, maxZoom: 16, duration: prefersReducedMotion() ? 0 : 1000 })
     }, [bounds])
 
     // Fly to location when flyTo changes
@@ -160,6 +164,7 @@ export default function MapDisplay(props: MapDisplayProps) {
                 mapStyle={mapStyle}
                 onClick={handleMapClick}
                 onMove={handleMove}
+                onMoveStart={handleMoveStart}
                 onLoad={handleMapLoad}
                 cursor={props.cursor}
                 customAttribution="© OpenStreetMap contributors"

@@ -22,7 +22,12 @@ import PlannerWhySection from '../../../components/organisms/planner/PlannerWhyS
 import PlanStationsButton from '../../../components/organisms/planner/PlanStationsButton';
 import PlanStationsLink from '../../../components/organisms/planner/PlanStationsLink';
 import RouteLegend from '../../../components/organisms/planner/RouteLegend';
-import { setContent, setImportedRoute, setPlannedStations, openPlanner } from '../../../store/slices/appSlice';
+import { setContent, setImportedRoute, setPlannedStations, openPlanner, startArea, addAreaVertex, finishArea, setAreaPOIs, setStationPlanPointA, setStationPlanPointB, setRouteOptions, acceptRoute, setCoverageReport } from '../../../store/slices/appSlice';
+import PolygonResultsPanel from '../../../components/organisms/planner/PolygonResultsPanel';
+import { planMethod, planReady } from '../../../services/planner/planMethod';
+import { categoryCoverage } from '../../../services/planner/areaDisplay';
+import type { GalleryDispatch } from '../galleryStore';
+import type { POI } from '../../../types';
 import type { CandidateMethod, ImportedRoute, PlannedStation, Point, RouteOption, RouteReview } from '../../../types';
 import type { CoverageEntry } from '../../../store/states';
 import type { PlanRunResult } from '../../../services/stationPlanRunner';
@@ -131,6 +136,47 @@ const POIS_STEP = {
     pointCount: 4, counts: [] as { category: string; count: number }[], selected: [] as string[], priority: [] as string[], dark: false,
     onDraw: noop, onScan: noop, onClearCorners: noop, onRedraw: noop, onCancel: noop, onRetry: noop, onSelectedChange: noop, onTogglePriority: noop,
 };
+
+// ---- a plan that just finished (the whole planner panel) ------------------------------------
+// planMethod and planReady are one each for the page: each state is its own entry, so open
+// it alone (#/dev/ui-states?c=…) to see it as in the app
+
+const READY_A = { lat: 60.17, lng: 24.94 };
+const READY_B = { lat: 60.19, lng: 24.95 };
+const READY_POIS: POI[] = Array.from({ length: 9 }, (_, i) => ({
+    id: String(i), name: `place ${i + 1}`, categoryLabel: ['food', 'education', 'healthcare'][i % 3],
+    coordinates: [24.938 + (i % 3) * 0.004, 60.168 + i * 0.0025], weight: 1,
+}));
+/** Two plans with the same stations, one per entry (each is its own array: planReady matches by array) */
+const readyStations = (): PlannedStation[] => [0, 1, 2, 3].map(i => ({ position: { lat: 60.172 + i * 0.006, lng: 24.941 + i * 0.002 }, index: i + 1, nearbyPOIs: [] }));
+const READY_STATIONS = readyStations();
+const VIEW_RESULTS_STATIONS = readyStations();
+
+/** The planner open on a finished plan (as when "plan" has just finished), Gravity-SA */
+const readySetup = (stations: PlannedStation[], viewResults: boolean | null) => (d: GalleryDispatch) => {
+    d(openPlanner());
+    d(startArea());
+    for (const [lat, lng] of [[60.16, 24.92], [60.2, 24.92], [60.2, 24.97], [60.16, 24.97]]) d(addAreaVertex({ lat, lng }));
+    d(finishArea());
+    d(setAreaPOIs(READY_POIS));
+    d(setStationPlanPointA(READY_A));
+    d(setStationPlanPointB(READY_B));
+    d(setRouteOptions([{ path: [READY_A, READY_B], distanceM: 2400, durationS: 360 }]));
+    d(acceptRoute());
+    planMethod.set({ stations, method: 'gravity-sa' });
+    d(setPlannedStations(stations));
+    d(setCoverageReport(categoryCoverage(READY_POIS, stations, [], 500)));
+    if (viewResults !== null) planReady.set({ stations, finish: 1, viewResults });
+};
+
+/** Scrolls the results heading to the top of the panel once, as a finishing plan does */
+function ScrolledToResults({ children }: { children: ReactNode }) {
+    useEffect(() => {
+        const timer = setTimeout(() => document.querySelector('[data-gallery-ready] h5')?.scrollIntoView({ block: 'start' }), 300);
+        return () => clearTimeout(timer);
+    }, []);
+    return <div data-gallery-ready>{children}</div>;
+}
 
 const samples: GalleryGroupSamples = {
     PlannerSavedNotice: () => <>
@@ -295,6 +341,20 @@ const samples: GalleryGroupSamples = {
         <PanelState label="alternative, with arrow (empty stop list)" padded><PlanStationsLink alternative arrow /></PanelState>
     </>,
 
+    'plan ready': () => (
+        <ScreenState label="finished: scrolled to “N stations ready”; share of places, method, stop naming, also save route, then save and clear (all above the fold at 760 px), then the stations (on the map one after another, under 1 s)" width={380} height={760}>
+            <StoreState setup={readySetup(READY_STATIONS, null)}>
+                <ScrolledToResults><PolygonResultsPanel /></ScrolledToResults>
+            </StoreState>
+        </ScreenState>
+    ),
+    'plan ready, view results': () => (
+        <ScreenState label="finished while the user scrolled or typed in the panel: no jump, “view results” at the bottom" width={380} height={760}>
+            <StoreState setup={readySetup(VIEW_RESULTS_STATIONS, true)}>
+                <PolygonResultsPanel />
+            </StoreState>
+        </ScreenState>
+    ),
     RouteLegend: () => <>
         <ScreenState label="GTFS route, before planning" width={300} height={170}>
             <StoreState setup={d => d(setImportedRoute(IMPORTED))}><RouteLegend /></StoreState>

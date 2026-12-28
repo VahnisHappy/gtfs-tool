@@ -1,6 +1,7 @@
 /**
  * What jsdom lacks and the panels use, for DOM tests: ResizeObserver (the
- * right panel reports its bottom edge) and matchMedia (prefers-reduced-motion).
+ * right panel reports its bottom edge), matchMedia (prefers-reduced-motion) and
+ * scrollIntoView (a finished plan scrolls the planner to its results; spy on it).
  * Import it first in a `@vitest-environment jsdom` test.
  */
 
@@ -11,6 +12,8 @@ class NoopResizeObserver {
 }
 
 globalThis.ResizeObserver ??= NoopResizeObserver as unknown as typeof ResizeObserver;
+
+Element.prototype.scrollIntoView ??= function scrollIntoView() {};
 
 window.matchMedia ??= (query: string) => ({
     // Reduced motion: panels open and close without waiting for transitions

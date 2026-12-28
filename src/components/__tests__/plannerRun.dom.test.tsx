@@ -7,7 +7,7 @@
 
 import '../../test/dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import store from '../../store';
@@ -16,7 +16,9 @@ import {
     setPriorityCategoryIds, setRouteOptions, setStationPlanPointA, setStationPlanPointB, startArea,
 } from '../../store/slices/appSlice';
 import PolygonResultsPanel from '../organisms/planner/PolygonResultsPanel';
-import { planDimmed } from '../../services/planner/planMethod';
+import { planDimmed, planReady } from '../../services/planner/planMethod';
+import { userMovedMapAt } from '../../services/mapFocus';
+import MapActions from '../../store/slices/mapSlice';
 import type { POI } from '../../types';
 
 vi.mock('../../services/planner/routeSuggestion', () => ({
@@ -186,12 +188,19 @@ describe('a running plan', () => {
 });
 
 describe('the results', () => {
-    it('a line each: stations, the share of places within walking reach, the method; a station by its name (id)', async () => {
+    it('"N stations ready" in large text, the share of places, the method, stop naming, "also save route", save and clear, then the stations', async () => {
         const { worker } = await startPlanning();
         worker.finish();
-        const list = screen.getByRole('list', { name: 'planned stations' });
-        expect([...list.previousElementSibling!.children].map(line => line.textContent))
-            .toEqual(['1 station', '50% of places within 500 m', 'method: Gravity-SA']);
+        const heading = screen.getByRole('heading', { name: '1 station ready' });
+        expect(heading.className).toContain('text-lg');
+        const after = (el: Element, n: number): Element[] => n === 0 || !el.nextElementSibling ? [] : [el.nextElementSibling, ...after(el.nextElementSibling, n - 1)];
+        const [coverage, method, naming, saveRoute, save, list] = after(heading, 6);
+        expect([coverage.textContent, method.textContent]).toEqual(['50% of places within 500 m', 'method: Gravity-SA']);
+        // What decides what is saved comes before the save button
+        expect(naming.contains(screen.getByLabelText('ID prefix'))).toBe(true);
+        expect(saveRoute.contains(screen.getByRole('checkbox', { name: 'also save route' }))).toBe(true);
+        expect([...save.querySelectorAll('button')].map(b => b.textContent)).toEqual(['save stops & route', 'clear']);
+        expect(list).toBe(screen.getByRole('list', { name: 'planned stations' }));
         expect(list.querySelector('span.truncate')?.textContent).toBe('station 1 (station_001)');
         expect(/[·•]/.test(list.parentElement!.textContent!)).toBe(false);
     });
@@ -203,5 +212,133 @@ describe('the results', () => {
         const lines = [...screen.getByText('random seed: 42').parentElement!.children].map(line => line.textContent);
         expect(lines.slice(0, 2)).toEqual(['method: Gravity-SA (topped up with evenly spaced candidates)', 'random seed: 42']);
         expect(lines.join(' ')).not.toMatch(/[·•]|requested|objective|accessibility/);
+    });
+});
+
+describe('when a plan is ready', () => {
+    const scrolls = () => vi.mocked(Element.prototype.scrollIntoView).mock.contexts as Element[];
+    const heading = () => screen.getByRole('heading', { name: '1 station ready' });
+    const announced = () => screen.getAllByRole('status').map(s => s.textContent).includes('1 station ready');
+    const viewResults = () => screen.queryByRole('button', { name: 'view results' });
+    const bounds = () => store.getState().mapState.bounds;
+    const hidden = (value: boolean) => Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
+    beforeEach(() => {
+        vi.spyOn(Element.prototype, 'scrollIntoView');
+        planReady.set(null);
+        userMovedMapAt.set(null);
+        store.dispatch(MapActions.actions.setBound([0, 0, 0, 0]));
+    });
+    afterEach(() => { hidden(false); document.title = 'GTFS editor'; });
+
+    it('scrolls the panel to the heading, announces it, fits the map to the route and stations, and moves focus there from "plan"', async () => {
+        const { worker } = await startPlanning();
+        expect(document.activeElement?.textContent).toBe('planning...');
+        worker.finish();
+        expect(scrolls()).toEqual([heading()]);
+        // Reduced motion (the test default): a jump, not a smooth scroll
+        expect(vi.mocked(Element.prototype.scrollIntoView).mock.calls[0][0]).toEqual({ block: 'start', behavior: 'auto' });
+        expect(announced()).toBe(true);
+        expect(document.activeElement).toBe(heading());
+        // The route A → B and the station, clear of both panels (MapDisplay pads by them)
+        expect(bounds()).toEqual([24.94, 60.17, 24.94, 60.19]);
+        expect(viewResults()).toBeNull();
+        // Nothing else: no dialog, no saving
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.queryByText(/saved/)).toBeNull();
+        // The stations are shown in order on the map for this finish
+        expect(planReady.get()).toEqual({ stations: stations(), finish: expect.any(Number), viewResults: false });
+    });
+
+    it('with motion, scrolls smoothly', async () => {
+        vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList);
+        const { worker } = await startPlanning();
+        worker.finish();
+        expect(vi.mocked(Element.prototype.scrollIntoView).mock.calls[0][0]).toEqual({ block: 'start', behavior: 'smooth' });
+    });
+
+    it('leaves focus where the user put it when that is not "plan" or "cancel"', async () => {
+        const { worker } = await startPlanning();
+        const close = screen.getByRole('button', { name: 'Close station planner' });
+        close.focus();
+        worker.finish();
+        expect(document.activeElement).toBe(close);
+        expect(scrolls()).toEqual([heading()]);
+    });
+
+    it('re-planning takes the last feedback away while it runs and gives it again when it finishes', async () => {
+        const { user, worker } = await startPlanning();
+        worker.finish();
+        const first = planReady.get()!.finish;
+        await user.click(screen.getByRole('button', { name: 'plan (2 POIs)' }));
+        expect(announced()).toBe(false);
+        expect(planReady.get()).toBeNull();
+        FakeWorker.all[1].finish();
+        expect(announced()).toBe(true);
+        expect(scrolls()).toHaveLength(2);
+        expect(planReady.get()!.finish).toBe(first + 1);
+        // The 40% fade of the replaced plan is gone
+        expect(screen.getByRole('list', { name: 'planned stations' }).parentElement!.className).not.toContain('opacity-40');
+    });
+
+    it('a cancelled or failed plan gives none of it', async () => {
+        const { user, worker } = await startPlanning();
+        hidden(true);
+        await user.click(screen.getByRole('button', { name: 'cancel' }));
+        await user.click(screen.getByRole('button', { name: 'plan (2 POIs)' }));
+        FakeWorker.all[1].send({ type: 'error', message: 'no distances' });
+        worker.finish(); // a cancelled run's result is ignored
+        expect(scrolls()).toEqual([]);
+        expect(announced()).toBe(false);
+        expect(bounds()).toEqual([0, 0, 0, 0]);
+        expect(document.title).toBe('GTFS editor');
+        expect(planReady.get()).toBeNull();
+        expect(viewResults()).toBeNull();
+    });
+
+    it('in a hidden tab, the page title says so until the tab is back', async () => {
+        const { worker } = await startPlanning();
+        hidden(true);
+        worker.finish();
+        expect(document.title).toBe('1 station ready');
+        hidden(false);
+        act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+        expect(document.title).toBe('GTFS editor');
+    });
+
+    it('when the user scrolled or typed in the panel in the last 2 s: no scroll, a "view results" button at the bottom instead', async () => {
+        const now = vi.spyOn(Date, 'now');
+        const { user, worker } = await startPlanning();
+        const panel = screen.getByRole('complementary', { name: 'Station planner' });
+        now.mockReturnValue(10_000);
+        fireEvent.wheel(panel.querySelector('[data-plan-controls]')!);
+        now.mockReturnValue(11_500);
+        worker.finish();
+        expect(scrolls()).toEqual([]);
+        expect(announced()).toBe(true);
+        await user.click(viewResults()!);
+        expect(scrolls()).toEqual([heading()]);
+        expect(document.activeElement).toBe(heading());
+        expect(viewResults()).toBeNull();
+
+        // Typing counts the same; an older one doesn't
+        await user.click(screen.getByRole('button', { name: 'plan (2 POIs)' }));
+        fireEvent.keyDown(screen.getByLabelText('ID prefix'), { key: 'a' });
+        now.mockReturnValue(12_000);
+        FakeWorker.all[1].finish();
+        expect(viewResults()).not.toBeNull();
+        await user.click(screen.getByRole('button', { name: 'plan (2 POIs)' }));
+        now.mockReturnValue(20_000);
+        FakeWorker.all[2].finish();
+        expect(viewResults()).toBeNull();
+        expect(scrolls()).toHaveLength(2);
+    });
+
+    it('does not move the map when the user moved it while the plan ran', async () => {
+        const { worker } = await startPlanning();
+        userMovedMapAt.set(Date.now() + 1);
+        worker.finish();
+        expect(bounds()).toEqual([0, 0, 0, 0]);
+        // The rest of the feedback still comes
+        expect(scrolls()).toEqual([heading()]);
     });
 });

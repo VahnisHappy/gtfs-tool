@@ -4,7 +4,8 @@ import { Source, Layer, Marker, useMap } from 'react-map-gl/mapbox';
 import { setViaPoints } from '../../../store/slices/appSlice';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { stationHighlight } from '../../../services/stopHighlight';
-import { planDimmed } from '../../../services/planner/planMethod';
+import { planDimmed, planReady, readyPlanOf, STATION_REVEAL, stationRevealDelayMs } from '../../../services/planner/planMethod';
+import { prefersReducedMotion } from '../../../hooks/usePresence';
 import { effectiveCorridorGeoJSON } from '../../../services/planner/corridorCoverage';
 import { useCorridorPath } from '../../../hooks/useCorridorPath';
 import { useMapTheme } from '../../../hooks/useMapTheme';
@@ -41,6 +42,10 @@ export default function StationPlanDisplay() {
     const highlighted = useSyncExternalStore(stationHighlight.subscribe, stationHighlight.get);
     // A new plan is running: these stations are about to be replaced
     const dimmed = useSyncExternalStore(planDimmed.subscribe, planDimmed.get) !== null;
+    // A plan that just finished: its stations appear one after another (new markers for each
+    // finish); a restored plan, and reduced motion, show them at once
+    const ready = readyPlanOf(useSyncExternalStore(planReady.subscribe, planReady.get), plannedStations);
+    const reveal = ready !== null && !prefersReducedMotion();
     const routePath = useSelector((state: RootState) => state.appState.stationPlanRoutePath);
     const importedRoute = useSelector((state: RootState) => state.appState.importedRoute);
     const corridorPath = useCorridorPath();
@@ -322,10 +327,17 @@ export default function StationPlanDisplay() {
                 at most), still under the map's controls (also 2, later in the page). They have no
                 click or hover of their own: pointer-events none, so the stop beneath stays usable (!important:
                 Mapbox sets pointer-events: auto inline on its markers) */}
-            {plannedStations.map(s => (
+            {plannedStations.map((s, i) => (
                 // The hovered or focused station (its row in the results) on top of the others
-                <Marker key={s.index} longitude={s.position.lng} latitude={s.position.lat} anchor="center" className={`pointer-events-none! transition-opacity ${s.index === highlighted ? 'z-3' : 'z-2'} ${dimmed ? 'opacity-40' : ''}`}>
-                    <StopShapeIcon kind={station.kind} size={STATION_ICON_SIZE}>{s.index}</StopShapeIcon>
+                <Marker key={`${ready?.finish ?? 0}-${s.index}`} longitude={s.position.lng} latitude={s.position.lat} anchor="center" className={`pointer-events-none! transition-opacity ${s.index === highlighted ? 'z-3' : 'z-2'} ${dimmed ? 'opacity-40' : ''}`}>
+                    {/* Fading in from its starting style (shown only by the look: the stations are in
+                        Redux and the results at once) */}
+                    <span
+                        className={reveal ? 'block transition-[opacity,scale] ease-out starting:scale-50 starting:opacity-0' : 'block'}
+                        style={reveal ? { transitionDuration: `${STATION_REVEAL.FADE_MS}ms`, transitionDelay: `${stationRevealDelayMs(i, plannedStations.length)}ms` } : undefined}
+                    >
+                        <StopShapeIcon kind={station.kind} size={STATION_ICON_SIZE}>{s.index}</StopShapeIcon>
+                    </span>
                 </Marker>
             ))}
         </>

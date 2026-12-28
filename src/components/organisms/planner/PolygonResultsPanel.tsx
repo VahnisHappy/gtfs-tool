@@ -58,7 +58,9 @@ import { planDimmed, planMethod } from '../../../services/planner/planMethod';
 import { loadLoaderDrawings } from '../../../services/planner/loaderDrawings';
 import { LOADING_SHOW_DELAY_MS, useShownAfter } from '../../../hooks/useElapsed';
 import StopShapeIcon from '../../atoms/StopShapeIcon';
-import { FOCUS_RING, fieldClass } from '../../../theme/styles';
+import { FOCUS_RING, SECONDARY_ACTION, fieldClass } from '../../../theme/styles';
+import { usePlanReady } from '../../../hooks/usePlanReady';
+import { boundsOf, userMovedMapAt } from '../../../services/mapFocus';
 import { newRouteColor } from '../../../theme/colors';
 
 /** The result of the last "plan" click, with the inputs needed to export it */
@@ -137,6 +139,9 @@ async function logSensitivityAnalysis({ input: { pois }, route: { path } }: Plan
  *   4. results: summary, stations, naming and saving; details collapsed.
  * Each step boundary is a named handler (for study logging).
  */
+/** "1 station ready", "8 stations ready": the results heading, its announcement and the hidden tab's title */
+const readyText = (count: number) => `${count} station${count !== 1 ? 's' : ''} ready`;
+
 export default function PolygonResultsPanel() {
     const dispatch = useDispatch();
     const isOpen = useSelector((state: RootState) => state.appState.isPolygonPanelOpen);
@@ -327,6 +332,8 @@ export default function PolygonResultsPanel() {
         };
     }, [isOpen, pointA, pointB, planPOIs, importedRoute, stationPlanRoutePath, viaPoints, candidateMethod, priorityCategoryIds, customStationCount]);
     const planRun = usePlanRun(planRequest);
+    // A finished plan is noticed: scroll (or "view results"), focus, announcement, tab title
+    const planReady = usePlanReady(plannedStations);
 
     // The scan's loading drawings come with the planner, not with the app
     useEffect(() => { if (isOpen) void loadLoaderDrawings(); }, [isOpen]);
@@ -343,6 +350,8 @@ export default function PolygonResultsPanel() {
     const handlePlan = () => {
         // One seed for the count search and the placement, reported so the run can be replayed
         const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+        const startedAt = Date.now();
+        planReady.started();
         planRun.start(seed, result => {
             const { pois, method, priorityCategories } = result.input;
             dispatch(setStationPlanRoutePath(result.route.path));
@@ -353,6 +362,11 @@ export default function PolygonResultsPanel() {
             dispatch(setPlannedStations(result.plan.stations));
             setLastRun({ result, method });
             dispatch(setCoverageReport(categoryCoverage(pois, result.plan.stations, priorityCategories, UI_PULL_RADIUS)));
+            // The route and its stations in view, clear of both side panels; not when the user
+            // moved the map while it planned (they are looking somewhere on purpose)
+            const planBounds = boundsOf([...result.route.path, ...result.plan.stations.map(s => s.position)]);
+            if (planBounds && (userMovedMapAt.get() ?? -Infinity) < startedAt) dispatch(MapActions.setBound(planBounds));
+            planReady.finished(result.plan.stations, readyText(result.plan.stations.length));
             // Thesis experiment, dev only: off unless VITE_ENABLE_SENSITIVITY=true
             if (import.meta.env.VITE_ENABLE_SENSITIVITY === 'true') {
                 logSensitivityAnalysis(result).catch(err => console.error('Sensitivity analysis failed:', err));
@@ -507,10 +521,10 @@ export default function PolygonResultsPanel() {
     const canCalculate = planRequest !== null && !planRun.running && !saving;
     const steps = plannerStepStatuses({ areaReady, routeReady, planned: hasPlan });
 
-    // The summary, a line each: stations, the share of the planning places within walking reach, the method
+    // The summary, a line each: "N stations ready" (the heading), the share of the planning
+    // places within walking reach, the method stored with the result
     const coveredTotal = coverageReport.reduce((sum, c) => sum + c.covered, 0);
     const placesTotal = coverageReport.reduce((sum, c) => sum + c.total, 0);
-    const stationsLine = `${plannedStations.length} station${plannedStations.length !== 1 ? 's' : ''}`;
     const coverageLine = placesTotal > 0 ? `${Math.round((coveredTotal / placesTotal) * 100)}% of places within ${UI_PULL_RADIUS} m` : null;
 
     return (
@@ -522,7 +536,18 @@ export default function PolygonResultsPanel() {
             onClose={handleClose}
             closeLabel="Close station planner"
             fullHeight
+            footer={planReady.showViewResults ? (
+                // The plan finished while the user was scrolling or typing: no jump, an offer instead
+                <div className="border-t border-line p-3">
+                    <button type="button" onClick={planReady.viewResults} className={`${SECONDARY_ACTION} w-full justify-center`}>
+                        view results
+                    </button>
+                </div>
+            ) : undefined}
         >
+            <div {...planReady.bodyProps}>
+            {/* Stays mounted, so "N stations ready" is announced when a plan finishes */}
+            <p role="status" className="sr-only">{planReady.announcement}</p>
             <PlannerSavedNotice notice={savedNotice} onDismiss={dismissSavedNotice} />
             <PlannerStepper statuses={steps} />
 
@@ -598,6 +623,7 @@ export default function PolygonResultsPanel() {
                         onStationCountChange={setCustomStationCount}
                         onMethodChange={setCandidateMethod}
                     />
+                    <div {...planReady.planControlsProps}>
                     <button
                         type="button"
                         onClick={handlePlan}
@@ -617,6 +643,7 @@ export default function PolygonResultsPanel() {
                             onCancel={handleCancelPlan}
                         />
                     )}
+                    </div>
                     <Notice className="mt-2">{planRun.error}</Notice>
                 </PlannerStep>
             )}
@@ -625,53 +652,13 @@ export default function PolygonResultsPanel() {
                 <PlannerStep id="results" title="results">
                     {/* While a new plan runs, the results it will replace are dimmed */}
                     <div className={`transition-opacity ${dimReplaced ? 'opacity-40' : ''}`}>
-                        <div aria-live="polite">
-                            <p className="text-sm font-medium text-ink">{stationsLine}</p>
-                            {coverageLine && <p className="text-sm text-ink">{coverageLine}</p>}
-                            {shownMethod && <p className="text-xs text-ink-muted">method: {methodLabel(shownMethod)}</p>}
-                        </div>
-
-                        {/* Each station under the id and name it gets on save; hover or focus rings it on the map */}
-                        <ul aria-label="planned stations" className="mt-2 space-y-1" onMouseLeave={() => stationHighlight.set(null)}>
-                            {plannedStations.map((station, i) => {
-                                const label = stopLabels[i];
-                                return (
-                                    <li key={station.index}>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleFlyTo(station.position.lng, station.position.lat)}
-                                            onMouseEnter={() => stationHighlight.set(station.index)}
-                                            onFocus={() => stationHighlight.set(station.index)}
-                                            onBlur={() => stationHighlight.set(null)}
-                                            aria-label={`zoom to station ${station.index}${label ? `, ${label.id} ${label.name}` : ''}`}
-                                            className={`flex w-full items-center gap-2 rounded border border-line p-2 text-left transition-colors hover:border-primary ${station.index === highlightedStation ? 'bg-primary-soft' : ''} ${FOCUS_RING}`}
-                                        >
-                                            {/* The station's marker as on the map: its method's colour and shape */}
-                                            <StopShapeIcon kind={shownMethod === 'grid-sa' ? 'grid' : 'gravity'} size={20}>
-                                                {station.index}
-                                            </StopShapeIcon>
-                                            <span className="min-w-0">
-                                                <span className="block truncate text-sm text-ink">
-                                                    {label ? `${label.name} (${label.id})` : `station ${station.index}`}
-                                                </span>
-                                                <span className="block text-xs text-ink-muted">
-                                                    {station.position.lat.toFixed(6)}, {station.position.lng.toFixed(6)}
-                                                </span>
-                                            </span>
-                                        </button>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-
-                        <PlannerWhySection
-                            stations={plannedStations}
-                            run={lastRun}
-                            coverage={coverageReport}
-                            radius={UI_PULL_RADIUS}
-                            onExport={handleExportComparison}
-                        />
-
+                        {/* The heading a finished plan scrolls to (and focuses, from "plan" or "cancel");
+                            the announcement is the status above, so this isn't a live region */}
+                        <h5 ref={planReady.headingRef} tabIndex={-1} className={`scroll-mt-3 rounded text-lg font-semibold text-ink ${FOCUS_RING}`}>
+                            {readyText(plannedStations.length)}
+                        </h5>
+                        {coverageLine && <p className="text-sm text-ink">{coverageLine}</p>}
+                        {shownMethod && <p className="text-xs text-ink-muted">method: {methodLabel(shownMethod)}</p>}
                         {/* Stop ID and name prefix */}
                         <div className="mt-3 space-y-2">
                             <p className="text-xs font-semibold text-ink-muted">stop naming</p>
@@ -732,6 +719,7 @@ export default function PolygonResultsPanel() {
                             )}
                         </div>
 
+                        {/* Save and clear, after what decides what is saved; then the stations */}
                         <div className="mt-3 flex gap-2">
                             <button
                                 type="button"
@@ -751,9 +739,53 @@ export default function PolygonResultsPanel() {
                             </button>
                         </div>
                         <Notice className="mt-2">{saveError}</Notice>
+
+                        {/* Each station under the id and name it gets on save; hover or focus rings it on the map */}
+                        <ul aria-label="planned stations" className="mt-2 space-y-1" onMouseLeave={() => stationHighlight.set(null)}>
+                            {plannedStations.map((station, i) => {
+                                const label = stopLabels[i];
+                                return (
+                                    <li key={station.index}>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleFlyTo(station.position.lng, station.position.lat)}
+                                            onMouseEnter={() => stationHighlight.set(station.index)}
+                                            onFocus={() => stationHighlight.set(station.index)}
+                                            onBlur={() => stationHighlight.set(null)}
+                                            aria-label={`zoom to station ${station.index}${label ? `, ${label.id} ${label.name}` : ''}`}
+                                            className={`flex w-full items-center gap-2 rounded border border-line p-2 text-left transition-colors hover:border-primary ${station.index === highlightedStation ? 'bg-primary-soft' : ''} ${FOCUS_RING}`}
+                                        >
+                                            {/* The station's marker as on the map: its method's colour and shape */}
+                                            <StopShapeIcon kind={shownMethod === 'grid-sa' ? 'grid' : 'gravity'} size={20}>
+                                                {station.index}
+                                            </StopShapeIcon>
+                                            <span className="min-w-0">
+                                                <span className="block truncate text-sm text-ink">
+                                                    {label ? `${label.name} (${label.id})` : `station ${station.index}`}
+                                                </span>
+                                                <span className="block text-xs text-ink-muted">
+                                                    {station.position.lat.toFixed(6)}, {station.position.lng.toFixed(6)}
+                                                </span>
+                                            </span>
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+
+                        <PlannerWhySection
+                            stations={plannedStations}
+                            run={lastRun}
+                            coverage={coverageReport}
+                            radius={UI_PULL_RADIUS}
+                            onExport={handleExportComparison}
+                        />
+
                     </div>
                 </PlannerStep>
             )}
+
+            </div>
 
             <ConfirmDialog
                 isOpen={pendingDiscard !== null}

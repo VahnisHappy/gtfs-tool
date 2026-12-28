@@ -21,6 +21,8 @@ const meta: GalleryGroupMeta = {
         { name: 'PlannerWhySection', files: [`${P}/PlannerWhySection.tsx`] },
         { name: 'PlanStationsButton', files: [`${P}/PlanStationsButton.tsx`] },
         { name: 'PlanStationsLink', files: [`${P}/PlanStationsLink.tsx`] },
+        { name: 'plan ready', files: [`${P}/PolygonResultsPanel.tsx`, 'src/hooks/usePlanReady.ts', `${P}/StationPlanDisplay.tsx`, 'src/services/planner/planMethod.ts'] },
+        { name: 'plan ready, view results', files: [`${P}/PolygonResultsPanel.tsx`, 'src/hooks/usePlanReady.ts'] },
         { name: 'RouteLegend', files: [`${P}/RouteLegend.tsx`] },
     ],
 };

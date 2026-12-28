@@ -1,3 +1,12 @@
+import { createViewStore } from './viewStore';
+
+/**
+ * When the user last moved the map themselves (drag, scroll zoom, keys; Date.now()), not
+ * counting moves by the app (zoom-to calls). A fit the app wants to make after a long task
+ * (a plan finishing) is skipped when this is later than the task's start.
+ */
+export const userMovedMapAt = createViewStore<number>();
+
 /** Gap between a floating panel and the screen edge, and between panel and map content */
 const PANEL_GAP = 12;
 /** Widths of the floating panels (Content.tsx w-80; RightPanel.tsx 338 px, every right-hand panel) */
