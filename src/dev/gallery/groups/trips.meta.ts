@@ -7,11 +7,11 @@ const meta: GalleryGroupMeta = {
     entries: [
         {
             name: 'TripContent',
-            files: ['src/components/templates/TripContent.tsx', 'src/components/molecules/TripCard.tsx', 'src/components/molecules/ListRow.tsx', 'src/components/atoms/RouteLine.tsx', 'src/services/tripStopTimes.ts', 'src/services/dates.ts'],
+            files: ['src/components/templates/TripContent.tsx', 'src/components/molecules/TripCard.tsx', 'src/components/atoms/Range.tsx', 'src/components/molecules/ListRow.tsx', 'src/components/atoms/RouteLine.tsx', 'src/services/tripStopTimes.ts', 'src/services/dates.ts'],
         },
         {
             name: 'TripContentDetail',
-            files: ['src/components/organisms/TripContentDetail.tsx', 'src/components/molecules/TripStopSequence.tsx', 'src/components/molecules/StopTimeItem.tsx', 'src/components/atoms/SelectInput.tsx', 'src/components/molecules/AutoCalculateSection.tsx'],
+            files: ['src/components/organisms/TripContentDetail.tsx', 'src/components/molecules/TripStopSequence.tsx', 'src/components/molecules/StopTimeItem.tsx', 'src/components/atoms/Range.tsx', 'src/components/atoms/SelectInput.tsx', 'src/components/molecules/AutoCalculateSection.tsx'],
         },
     ],
 };

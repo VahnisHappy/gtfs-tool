@@ -665,12 +665,12 @@ export default function PolygonResultsPanel() {
                             <div className="flex items-center gap-2">
                                 <label htmlFor="planner-id-prefix" className="w-16 shrink-0">ID prefix</label>
                                 <input id="planner-id-prefix" type="text" value={idPrefix} onChange={e => setIdPrefix(e.target.value)} className={namingField()} placeholder="station" />
-                                <span className="whitespace-nowrap text-xs text-ink-muted">→ {idPrefix}_001</span>
+                                <span className="whitespace-nowrap text-xs text-ink-muted">e.g. {idPrefix}_001</span>
                             </div>
                             <div className="flex items-center gap-2">
                                 <label htmlFor="planner-name-prefix" className="w-16 shrink-0">name</label>
                                 <input id="planner-name-prefix" type="text" value={namePrefix} onChange={e => setNamePrefix(e.target.value)} className={namingField()} placeholder="Station" />
-                                <span className="whitespace-nowrap text-xs text-ink-muted">→ {namePrefix} 1</span>
+                                <span className="whitespace-nowrap text-xs text-ink-muted">e.g. {namePrefix} 1</span>
                             </div>
                         </div>
 

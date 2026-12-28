@@ -8,6 +8,7 @@ import { useEditorNavigation } from '../../hooks/editorNavigation';
 import { calculateStopTimes } from '../../services/autoStopTimes';
 import type { AutoTimesInput } from '../../services/autoStopTimes';
 import { stopTimeProblems, tripSummary } from '../../services/tripStopTimes';
+import Range from '../atoms/Range';
 import type { TripStopSequenceItem } from '../../services/tripStopTimes';
 import StopTimeItem from './StopTimeItem';
 import { FOCUS_RING, TIME_FIELD_WIDTH } from '../../theme/styles';
@@ -91,7 +92,7 @@ export default function TripStopSequence({ routeId, error }: TripStopSequencePro
                 </p>
             ) : (
                 <>
-                    <p className="text-xs tabular-nums text-ink">{summary.times}</p>
+                    <p className="text-xs tabular-nums text-ink"><Range from={summary.start ?? 'no time yet'} to={summary.end ?? 'no time yet'} /></p>
                     <p className="text-xs tabular-nums text-ink">{summary.details}</p>
                     {routeId && (
                         <p className="mt-0.5 mb-2 text-xs text-ink-muted">

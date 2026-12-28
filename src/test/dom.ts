@@ -26,3 +26,17 @@ window.matchMedia ??= (query: string) => ({
     removeEventListener: () => {},
     dispatchEvent: () => false,
 }) as MediaQueryList;
+
+/** An element's text as it looks: without what only screen readers get (sr-only) */
+export function seenText(element: Element): string {
+    const copy = element.cloneNode(true) as Element;
+    copy.querySelectorAll('.sr-only').forEach(el => el.remove());
+    return copy.textContent ?? '';
+}
+
+/** An element's text as screen readers hear it: without what is hidden from them (aria-hidden) */
+export function heardText(element: Element): string {
+    const copy = element.cloneNode(true) as Element;
+    copy.querySelectorAll('[aria-hidden="true"]').forEach(el => el.remove());
+    return copy.textContent ?? '';
+}

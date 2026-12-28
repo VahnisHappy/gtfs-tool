@@ -6,7 +6,7 @@
  * are saved as typed (the backend writes them to stop_times.txt as they are).
  */
 
-import '../../test/dom';
+import { heardText, seenText } from '../../test/dom';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -114,23 +114,50 @@ describe('saved values', () => {
     });
 });
 
+/** The trip panel's time summary, as seen and as heard */
+const summaryTimes = () => {
+    const line = screen.getByText(/^08:00:30/);
+    return { seen: seenText(line), heard: heardText(line) };
+};
+
 describe('rows', () => {
     it("show every stop's times at once, with the summary above and the optional fields closed", () => {
         openTrip();
         expect(rows().map(r => r.getAttribute('aria-label'))).toEqual(['1 of 3: Stop a, a', '2 of 3: Stop b, b', '3 of 3: Stop c, c']);
         expect(values('arrival')).toEqual(['08:00:00', '08:05:00', '08:14:42']);
         expect(values('departure')).toEqual(['08:00:30', '08:05:30', '08:14:42']);
-        // Times on one line, then duration and stops with a comma
-        expect(screen.getByText('08:00:30 → 08:14:42').nextElementSibling?.textContent).toBe('14 min 12 s, 3 stops');
+        // Times on one line ("–" seen, "to" heard), then duration and stops with a comma
+        expect(summaryTimes()).toEqual({ seen: '08:00:30 – 08:14:42', heard: '08:00:30 to 08:14:42' });
+        expect(screen.getByText(/^08:00:30/).nextElementSibling?.textContent).toBe('14 min 12 s, 3 stops');
         expect(screen.queryByText('pickup type')).toBeNull();
         // The panel body is the only scroll area
         expect(screen.getByRole('list', { name: 'stops in order' }).closest('[class*="max-h"]')?.tagName).toBe('ASIDE');
     });
 
+    it('an en dash between arrive and depart: muted, the same width as before, hidden from screen readers', () => {
+        openTrip();
+        for (const row of rows()) {
+            const dash = inputs('arrival').find(input => row.contains(input))!.closest('div')!.parentElement!
+                .querySelector(':scope span[aria-hidden="true"].w-3');
+            expect(dash?.textContent).toBe('–');
+            expect(dash?.className).toContain('text-ink-muted');
+            expect(dash?.className).toContain('shrink-0');
+        }
+        expect(document.body.textContent).not.toContain('→');
+    });
+
+    it('an end time not typed yet: "no time yet"', async () => {
+        const user = openTrip();
+        await user.clear(inputs('arrival')[2]);
+        await user.clear(inputs('departure')[2]);
+        expect(summaryTimes()).toEqual({ seen: '08:00:30 – no time yet', heard: '08:00:30 to no time yet' });
+    });
+
     it('the summary follows the typing', async () => {
         const user = openTrip();
         await retype(user, inputs('arrival')[2], '09:00:30');
-        expect(screen.getByText('08:00:30 → 09:00:30').nextElementSibling?.textContent).toBe('1 h, 3 stops');
+        expect(summaryTimes().seen).toBe('08:00:30 – 09:00:30');
+        expect(screen.getByText(/^08:00:30/).nextElementSibling?.textContent).toBe('1 h, 3 stops');
     });
 
     it('optional fields belong to their own stop and are saved', async () => {

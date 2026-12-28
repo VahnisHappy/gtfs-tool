@@ -10,7 +10,7 @@
  * The real components on a stand-in for Mapbox (test/fakeMapbox).
  */
 
-import '../../test/dom';
+import { heardText, seenText } from '../../test/dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -22,6 +22,7 @@ import tripSlice from '../../store/slices/tripSlice';
 import Map from '../Map';
 import RouteContent from '../templates/RouteContent';
 import RouteContentDetail from '../organisms/RouteContentDetail';
+import RouteShapeWarning from '../molecules/RouteShapeWarning';
 import UnsavedChangesProvider from '../organisms/UnsavedChangesProvider';
 import { routeFocus } from '../../services/stopHighlight';
 import { ROUTE_LAYERS, routeLineFeatures } from '../../services/routeLines';
@@ -226,5 +227,15 @@ describe('stored and saved data', () => {
         expect(sent.route_path).toEqual(before[0].path);
         expect([sent.route_color, sent.route_stop_ids]).toEqual(['FF3B30', ['a', 'b', 'c']]);
         update.mockRestore();
+    });
+});
+
+describe('a segment that couldn\'t be routed', () => {
+    it('names its two stops with an en dash ("to" for screen readers), and the route when given', () => {
+        render(<RouteShapeWarning segments={[{ from: 'station_003', to: 'station_004' }, { from: 'a', to: 'b', route: 'R2' }]} routing={false} onRetry={() => undefined} />);
+        const [one, two] = screen.getAllByRole('listitem');
+        expect(seenText(one)).toBe("couldn't route station_003 – station_004");
+        expect(heardText(one)).toBe("couldn't route station_003 to station_004");
+        expect(seenText(two)).toBe("couldn't route a – b (route R2)");
     });
 });

@@ -8,7 +8,7 @@ const meta: GalleryGroupMeta = {
         { name: 'AutoCalculateSection', files: ['src/components/molecules/AutoCalculateSection.tsx'] },
         { name: 'ExceptionSection', files: ['src/components/molecules/ExceptionSection.tsx', 'src/components/atoms/SelectDate.tsx', 'src/services/saveRequirements.ts'] },
         { name: 'SearchLocation', files: ['src/components/molecules/SearchLocation.tsx', 'src/hooks/usePopoverDismiss.ts'] },
-        { name: 'RouteShapeWarning', files: ['src/components/molecules/RouteShapeWarning.tsx', 'src/theme/styles.ts'] },
+        { name: 'RouteShapeWarning', files: ['src/components/molecules/RouteShapeWarning.tsx', 'src/components/atoms/Range.tsx', 'src/theme/styles.ts'] },
     ],
 };
 export default meta;

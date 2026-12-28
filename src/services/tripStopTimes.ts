@@ -127,17 +127,18 @@ export function stopTimeProblems(sequence: readonly TimedStop[]): StopTimeProble
 }
 
 /**
- * A trip's times and size, shown on two lines: times "08:00:00 → 08:14:12" (a time that
- * isn't known yet is "–") and details "14 min 12 s, 7 stops"
+ * A trip's times and size, shown on two lines: its first and last time ("08:00:00 – 08:14:12";
+ * null while not known yet) and details "14 min 12 s, 7 stops"
  */
-export function tripSummary(sequence: readonly TimedStop[]): { times: string, details: string } {
+export function tripSummary(sequence: readonly TimedStop[]): { start: string | null, end: string | null, details: string } {
     const first = sequence[0]?.stopTime;
     const last = sequence[sequence.length - 1]?.stopTime;
     const start = normalizeTime(first?.departureTime) ?? normalizeTime(first?.arrivalTime);
     const end = normalizeTime(last?.arrivalTime) ?? normalizeTime(last?.departureTime);
     const seconds = start && end ? timeToSeconds(end)! - timeToSeconds(start)! : -1;
     return {
-        times: `${start ?? '–'} → ${end ?? '–'}`,
+        start,
+        end,
         details: [
             ...(seconds >= 0 ? [formatDuration(seconds)] : []),
             `${sequence.length} ${sequence.length === 1 ? 'stop' : 'stops'}`,

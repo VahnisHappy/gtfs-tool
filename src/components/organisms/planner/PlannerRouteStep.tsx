@@ -41,7 +41,7 @@ export default function PlannerRouteStep({ pointA, pointB, mode, onPickA, onPick
                 <>
                     <FixedPoint label="A" point={pointA} />
                     <FixedPoint label="B" point={pointB} />
-                    <p className="text-xs text-ink-muted">start and end of the GTFS route — no A→B routing</p>
+                    <p className="text-xs text-ink-muted">start and end of the GTFS route — no routing between A and B</p>
                 </>
             ) : (
                 <>

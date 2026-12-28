@@ -306,7 +306,7 @@ export default function RouteContentDetail() {
 
                                     <RouteStopsSection stopIds={editingRoute.stopIds} color={watchedColor || editingRoute.color} error={stopsError} />
                                     <RouteShapeWarning
-                                        segments={shapeStatus.failed.map(f => `${f.fromId} → ${f.toId}`)}
+                                        segments={shapeStatus.failed.map(f => ({ from: f.fromId, to: f.toId }))}
                                         routing={shapeStatus.routing}
                                         onRetry={routeShapeStatus.retry}
                                     />

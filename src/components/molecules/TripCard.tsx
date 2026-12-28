@@ -2,6 +2,7 @@ import { memo, useRef, useState } from "react";
 import type { Trip } from "../../types";
 import ListRow from "./ListRow";
 import { formatClockTime, tripTimeSpan } from "../../services/tripStopTimes";
+import Range from "../atoms/Range";
 
 export type TripCardProps = {
     trip: Trip;
@@ -14,7 +15,7 @@ export type TripCardProps = {
 }
 
 /**
- * A trip in the trips list: first departure → last arrival, its name (its id when it has
+ * A trip in the trips list: first departure – last arrival, its name (its id when it has
  * none; cut short with "…", in full in a tooltip), and on the right the days it runs and
  * its number of stops. A missing calendar is named in the danger colour.
  */
@@ -45,12 +46,12 @@ function TripCard({ trip, index, days, isSelected, onSelect }: TripCardProps) {
                 <div className="min-w-0 flex-1">
                     {span ? (
                         <span className="block text-sm tabular-nums text-ink">
-                            {formatClockTime(span.start)} → {formatClockTime(span.end)}
+                            <Range from={formatClockTime(span.start)} to={formatClockTime(span.end)} />
                         </span>
                     ) : (
                         <span className="block text-sm italic text-ink-muted">no times yet</span>
                     )}
-                    {/* Commas only for screen readers: "06:15 → 06:55, Early bird, sat, sun, 3 stops" */}
+                    {/* Commas only for screen readers: "06:15 to 06:55, Early bird, sat, sun, 3 stops" */}
                     <span className="sr-only">, </span>
                     <span ref={titleRef} className="block truncate text-xs text-ink-muted">{title}</span>
                 </div>

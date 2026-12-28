@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 /**
  * The trips tab: trips grouped by route (the routes tab's order), each group by first
- * departure, trips without times last ("no times yet"). A row: first departure → last
+ * departure, trips without times last ("no times yet"). A row: first departure – last
  * arrival (past midnight as "01:10 (+1 day)"), the trip's name (its id without one), and
  * on the right its days and number of stops. A missing route or calendar is named in the danger colour. Rows use
  * the shared states; a click on the open trip closes it. The empty list explains trips,
  * and what to add first.
  */
 
-import '../../test/dom';
+import { heardText, seenText } from '../../test/dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -55,7 +55,7 @@ function show(trips: Trip[], routes: Route[] = [route('R2', 'Silom'), route('R10
 const list = () => within(screen.getByTestId('list'));
 const groups = () => list().queryAllByRole('region').map(section => ({
     heading: within(section).getByRole('heading').textContent,
-    rows: within(section).getAllByRole('button').map(b => b.textContent),
+    rows: within(section).getAllByRole('button').map(heardText),
 }));
 
 beforeEach(() => store.dispatch(closeTripDetail()));
@@ -71,10 +71,11 @@ describe('the trips list', () => {
         ]);
         expect(groups()).toEqual([
             // R2 sorts before R10 (as in the routes tab); a heading is the short name
-            // A row: times, its name (the id only without one), days, stops; screen readers hear commas
-            { heading: 'Silom', rows: ['06:15 → 06:55, Early bird, sat, sun, 3 stops', '09:00 → 09:40, t-late, mon–fri, 3 stops', 'no times yet, t-none, mon–fri, 3 stops'] },
+            // A row: times, its name (the id only without one), days, stops; screen readers hear
+            // "to" for the dash, and commas
+            { heading: 'Silom', rows: ['06:15 to 06:55, Early bird, sat, sun, 3 stops', '09:00 to 09:40, t-late, mon–fri, 3 stops', 'no times yet, t-none, mon–fri, 3 stops'] },
             // No short name: the id
-            { heading: 'R10', rows: ['07:00 → 07:30, t-ten, every day, 3 stops'] },
+            { heading: 'R10', rows: ['07:00 to 07:30, t-ten, every day, 3 stops'] },
         ]);
     });
 
@@ -90,7 +91,10 @@ describe('the trips list', () => {
 
     it('shows times past midnight with the day they fall on; the saved time stays 25:10', () => {
         show([trip('night', 'R2', 'wk', '24:40', '25:10')]);
-        expect(screen.getByText('00:40 (+1 day) → 01:10 (+1 day)')).toBeTruthy();
+        // Seen with an en dash, a space on each side
+        const times = screen.getByText(/^00:40 \(\+1 day\)/);
+        expect(seenText(times)).toBe('00:40 (+1 day) – 01:10 (+1 day)');
+        expect(heardText(times)).toBe('00:40 (+1 day) to 01:10 (+1 day)');
         expect(store.getState().tripState.data[0].stopTimes[2].arrivalTime.value).toEqual({ hour: 25, minute: 10, second: 0 });
     });
 

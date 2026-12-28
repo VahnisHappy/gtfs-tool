@@ -28,7 +28,7 @@ const NOT_SET = { value: '', label: 'not set' };
 
 /**
  * One stop of the trip's strip map: its node on the line, number, name (its ID below,
- * smaller; the ID alone without a name), and its arrival → departure times to type in
+ * smaller; the ID alone without a name), and its arrival – departure times to type in
  * (HH:MM:SS, hours past 24 allowed). Its optional stop_times fields are behind the small
  * button at the end of the row. Hovered or focused, its stop is highlighted on the map.
  */
@@ -98,7 +98,7 @@ export default function StopTimeItem({ stop, index, count, color, problems, onTo
                         )}
                     </span>
                     {timeInput('arrivalTime', 'arrive')}
-                    <span aria-hidden="true" className="w-3 shrink-0 text-center text-xs text-ink-muted">→</span>
+                    <span aria-hidden="true" className="w-3 shrink-0 text-center text-xs text-ink-muted">–</span>
                     {timeInput('departureTime', 'depart')}
                     <button
                         type="button"

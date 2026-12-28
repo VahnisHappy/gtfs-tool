@@ -170,10 +170,10 @@ const samples: GalleryGroupSamples = {
     SearchLocation: () => <SearchStates />,
     RouteShapeWarning: () => <>
         <PanelState label="one segment couldn't be routed: a neutral note (no border, no icon), saving stays allowed" padded>
-            <RouteShapeWarning segments={['station_003 → station_004']} routing={false} onRetry={noop} />
+            <RouteShapeWarning segments={[{ from: 'station_003', to: 'station_004' }]} routing={false} onRetry={noop} />
         </PanelState>
         <PanelState label="two segments, retrying" padded>
-            <RouteShapeWarning segments={['station_003 → station_004', 'station_007 → station_008']} routing onRetry={noop} />
+            <RouteShapeWarning segments={[{ from: 'station_003', to: 'station_004' }, { from: 'station_007', to: 'station_008', route: 'R2' }]} routing onRetry={noop} />
         </PanelState>
     </>,
 };

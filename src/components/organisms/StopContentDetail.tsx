@@ -357,7 +357,7 @@ export default function StopContentDetail() {
           {unrouted.length > 0 && (
             <div className="mx-4">
               <RouteShapeWarning
-                segments={unrouted.map(u => `${u.fromId} → ${u.toId} (route ${u.routeId})`)}
+                segments={unrouted.map(u => ({ from: u.fromId, to: u.toId, route: u.routeId }))}
                 routing={reshaping}
                 onRetry={retryUnrouted}
               />
