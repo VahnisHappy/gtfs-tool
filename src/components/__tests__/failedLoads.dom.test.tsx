@@ -6,7 +6,7 @@
 
 import '../../test/dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
@@ -38,10 +38,14 @@ let project = 0;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 async function server(request: string | URL | Request) {
-    const endpoint = new URL(request instanceof Request ? request.url : request).pathname.split('/')[1];
+    const path = new URL(request instanceof Request ? request.url : request).pathname;
+    const endpoint = path.split('/')[1];
     const failure = failing[endpoint];
     if (failure === 'offline') throw new TypeError('Failed to fetch');
-    return failure ? json({ message: 'database is down' }, failure) : json(DATA[endpoint]);
+    if (failure) return json({ message: 'database is down' }, failure);
+    // The projects page's route maps
+    if (path === '/agencies/previews') return json([{ agency_id: 'p1', route_count: 1, stop_count: 1, trip_count: 0, routes: [] }]);
+    return json(DATA[endpoint]);
 }
 
 /** RTK Query builds a Request with jsdom's AbortSignal, which Node's Request refuses */
@@ -135,18 +139,24 @@ describe('lists that failed to load', () => {
 
 describe('deleting a project', () => {
     it('a failure is shown and the project stays; a successful retry clears it', async () => {
-        vi.spyOn(window, 'confirm').mockReturnValue(true);
         const user = userEvent.setup();
         render(<Provider store={store}><MemoryRouter><Dashboard /></MemoryRouter></Provider>);
-        await screen.findByRole('heading', { name: 'City bus' });
+        const tile = () => screen.queryByRole('button', { name: /^City bus/ });
+        await waitFor(() => expect(tile()).not.toBeNull());
+        /** "…", then "delete", then the dialog's "delete" */
+        const remove = async () => {
+            await user.click(screen.getByRole('button', { name: 'project actions, City bus' }));
+            await user.click(screen.getByRole('menuitem', { name: 'delete' }));
+            await user.click(within(screen.getByRole('dialog', { name: 'delete project City bus?' })).getByRole('button', { name: 'delete' }));
+        };
         failing = { agencies: 500 };
-        await user.click(screen.getByRole('button', { name: 'delete' }));
+        await remove();
         expect((await screen.findByRole('alert')).textContent).toBe('Couldn\'t delete "City bus": database is down. The project is still here.');
-        screen.getByRole('heading', { name: 'City bus' });
+        expect(tile()).not.toBeNull();
 
         failing = {};
-        await user.click(screen.getByRole('button', { name: 'delete' }));
-        await waitFor(() => expect(screen.queryByRole('heading', { name: 'City bus' })).toBeNull());
+        await remove();
+        await waitFor(() => expect(tile()).toBeNull());
         expect(screen.queryByRole('alert')).toBeNull();
     });
 });

@@ -1,99 +1,164 @@
-import { useState, useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import type { RootState } from "../../store";
 import ButtonAction from "../atoms/ButtonAction";
 import ProjectModal from "../organisms/ProjectModal";
-import ProjectCard from "../molecules/ProjectCard";
+import ProjectTile, { NoLines, type TilePreview } from "../organisms/ProjectTile";
 import { AgencyActions } from "../../store/actions";
-import { agencyApi } from "../../services/api";
+import { agencyApi, errorReason, type AgencyPreviewPayload } from "../../services/api";
 import { projectDeleteFailure } from "../../services/projectDeleteFailure";
+import { LAST_OPENED_KEY, latestFirst } from "../../services/projectPreview";
 import Notice from "../molecules/Notice";
+import { PROJECTS_PAGE } from "../../theme/styles";
 import type { Agency } from "../../types";
 
+/** The previews of every project, by agency_id, once loaded */
+type Previews = 'loading' | 'failed' | Map<string, AgencyPreviewPayload>;
+
+const toAgency = (a: Awaited<ReturnType<typeof agencyApi.getAll>>[number]): Agency => ({
+    id: { value: a.agency_id },
+    name: { value: a.agency_name },
+    url: { value: a.agency_url },
+    timezone: { value: a.agency_timezone },
+    ...(a.agency_lang && { lang: { value: a.agency_lang } }),
+    ...(a.agency_phone && { phone: { value: a.agency_phone } }),
+    ...(a.agency_fare_url && { fareUrl: { value: a.agency_fare_url } }),
+    ...(a.agency_email && { email: { value: a.agency_email } }),
+});
+
+/**
+ * The projects page: "projects" with "new project", then the projects as cards of one size,
+ * the latest (opened last in this browser) first. No projects: one wide card that invites
+ * the first one. The previews reload after a project is created, edited,
+ * imported into or deleted.
+ */
 export default function Dashboard() {
     const dispatch = useDispatch();
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [editAgency, setEditAgency] = useState<Agency | null>(null);
     const agencies = useSelector((state: RootState) => state.agencyState.data);
+    const [listState, setListState] = useState<'loading' | 'loaded' | { error: string }>('loading');
+    const [previews, setPreviews] = useState<Previews>('loading');
+    // Read once: opening a project leaves the page
+    const [lastOpened] = useState(() => localStorage.getItem(LAST_OPENED_KEY));
 
     const deleteFailure = useSyncExternalStore(projectDeleteFailure.subscribe, projectDeleteFailure.get);
     const undeleted = agencies.find(a => a.id.value === deleteFailure?.agencyId);
     useEffect(() => () => projectDeleteFailure.set(null), []);
 
+    /** The previews (again): a failed reload keeps the ones shown */
+    const loadPreviews = useCallback(() => agencyApi.getPreviews().then(
+        list => setPreviews(new Map(list.map(p => [p.agency_id, p]))),
+        error => {
+            console.error('Failed to load project previews:', error);
+            setPreviews(shown => (shown instanceof Map ? shown : 'failed'));
+        },
+    ), []);
+
     useEffect(() => {
         const loadAgencies = async () => {
             try {
                 const data = await agencyApi.getAll();
-                const agencies: Agency[] = data.map((a) => ({
-                    id: { value: a.agency_id },
-                    name: { value: a.agency_name },
-                    url: { value: a.agency_url },
-                    timezone: { value: a.agency_timezone },
-                    ...(a.agency_lang && { lang: { value: a.agency_lang } }),
-                    ...(a.agency_phone && { phone: { value: a.agency_phone } }),
-                    ...(a.agency_fare_url && { fareUrl: { value: a.agency_fare_url } }),
-                    ...(a.agency_email && { email: { value: a.agency_email } }),
-                }));
-                dispatch(AgencyActions.setAgencies(agencies));
+                dispatch(AgencyActions.setAgencies(data.map(toAgency)));
+                setListState('loaded');
             } catch (error) {
                 console.error('Failed to load agencies:', error);
+                setListState({ error: errorReason(error) });
             }
         };
-        loadAgencies();
-    }, []);
+        void loadAgencies();
+    }, [dispatch]);
+    useEffect(() => { void loadPreviews(); }, [loadPreviews]);
+
+    const previewOf = (id: string): TilePreview =>
+        previews instanceof Map ? previews.get(id) ?? 'loading' : previews;
+
+    const ordered = latestFirst(agencies, lastOpened);
+    // The list is still on its way: nothing yet (the first-project tile would flash)
+    const waiting = (listState === 'loading' || typeof listState === 'object') && agencies.length === 0;
 
     return (
-        <div className="p-8">
-            <div className="justify-end flex mb-6 items-center">
-                <p className="text-sm text-ink-muted mr-4 flex items-center gap-1">
-                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256"><path d="M140,180a12,12,0,1,1-12-12A12,12,0,0,1,140,180ZM128,72c-22.06,0-40,16.15-40,36v4a8,8,0,0,0,16,0v-4c0-11,10.77-20,24-20s24,9,24,20-10.77,20-24,20a8,8,0,0,0-8,8v8a8,8,0,0,0,16,0v-.72c18.24-3.35,32-17.9,32-35.28C168,88.15,150.06,72,128,72Zm104,56A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"></path></svg>
-                    user guide
-                </p>
-                <ButtonAction label="new project" onClick={() => setIsCreateOpen(true)} />
-            </div>
+        <ProjectsView
+            agencies={ordered}
+            previewOf={previewOf}
+            waiting={waiting}
+            onNew={() => setIsCreateOpen(true)}
+            onEdit={setEditAgency}
+            onChanged={() => { void loadPreviews(); }}
+            notices={<>
+                <Notice className="mb-6">
+                    {deleteFailure && `Couldn't delete ${undeleted ? `"${undeleted.name.value}"` : 'the project'}: ${deleteFailure.reason}. The project is still here.`}
+                </Notice>
+                <Notice className="mb-6">
+                    {typeof listState === 'object' && `Couldn't load your projects: ${listState.error}. Reload the page to try again.`}
+                </Notice>
+            </>}
+        >
+            <ProjectModal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} onSaved={() => { void loadPreviews(); }} />
 
-            <Notice className="mb-6">
-                {deleteFailure && `Couldn't delete ${undeleted ? `"${undeleted.name.value}"` : 'the project'}: ${deleteFailure.reason}. The project is still here.`}
-            </Notice>
-
-            {agencies.length > 0 ? (
-                <div>
-                    <h2 className="text-xl font-semibold mb-4">
-                        agencies ({agencies.length})
-                    </h2>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 auto-rows-fr">
-                        {agencies.map((agency) => (
-                            <ProjectCard
-                                key={agency.id.value}
-                                agency={agency}
-                                onEdit={() => setEditAgency(agency)}
-                            />
-                        ))}
-                    </div>
-                </div>
-            ) : (
-                <div className="flex flex-col items-center justify-center py-16">
-                    <div className="text-center mb-8">
-                        <svg aria-hidden="true" className="mx-auto h-24 w-24 text-ink-muted mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
-                        </svg>
-                        <h3 className="text-lg font-medium text-ink mb-2">No projects yet</h3>
-                        <p className="text-ink-muted mb-6">get started by creating your first GTFS project</p>
-                    </div>
-                </div>
-            )}
-
-            {/* Create mode — no agency prop */}
-            <ProjectModal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} />
-
-            {/* Edit mode — pass the agency */}
             {editAgency && (
                 <ProjectModal
                     isOpen={!!editAgency}
                     onClose={() => setEditAgency(null)}
+                    onSaved={() => { void loadPreviews(); }}
                     agency={editAgency}
                 />
             )}
+        </ProjectsView>
+    );
+}
+
+export type ProjectsViewProps = {
+    /** The projects, the latest first */
+    agencies: Agency[];
+    previewOf: (agencyId: string) => TilePreview;
+    /** The list is still loading (or failed with nothing to show): no tiles, no first-project tile */
+    waiting?: boolean;
+    onNew: () => void;
+    onEdit: (agency: Agency) => void;
+    onChanged: () => void;
+    notices?: ReactNode;
+    /** The dialogs */
+    children?: ReactNode;
+};
+
+/** The page itself (also the gallery's): heading and "new project", then the cards or the first-project card */
+export function ProjectsView({ agencies, previewOf, waiting = false, onNew, onEdit, onChanged, notices, children }: ProjectsViewProps) {
+    return (
+        <div className={PROJECTS_PAGE.container}>
+            <div className={PROJECTS_PAGE.inner}>
+                <div className="mb-6 flex items-center justify-between gap-4">
+                    <h2 className="text-2xl font-semibold text-ink">projects</h2>
+                    {/* No projects: the first-project tile has the one "new project" */}
+                    {(waiting || agencies.length > 0) && <ButtonAction label="new project" onClick={onNew} />}
+                </div>
+                {notices}
+                {waiting ? null : agencies.length > 0 ? (
+                    <ul className={PROJECTS_PAGE.grid} aria-label="projects">
+                        {agencies.map(agency => (
+                            <li key={agency.id.value} className={`flex min-w-0 ${PROJECTS_PAGE.card}`}>
+                                <ProjectTile
+                                    agency={agency}
+                                    preview={previewOf(agency.id.value)}
+                                    onEdit={() => onEdit(agency)}
+                                    onChanged={onChanged}
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    <section aria-labelledby="first-project" className="flex flex-col rounded-xl bg-panel-solid">
+                        {/* Where a project's route map will be */}
+                        <div className="relative h-40 shrink-0 rounded-t-xl bg-tile" aria-hidden="true"><NoLines /></div>
+                        <div className="flex flex-col items-start gap-3 px-4 pb-6 pt-4 @min-[40rem]:px-6">
+                            <h3 id="first-project" className="text-xl font-semibold text-ink">make your first project</h3>
+                            <p className="max-w-md text-base text-ink">Add stops and routes, plan stations, then export GTFS.</p>
+                            <ButtonAction label="new project" onClick={onNew} />
+                        </div>
+                    </section>
+                )}
+                {children}
+            </div>
         </div>
     );
 }

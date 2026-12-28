@@ -635,11 +635,34 @@ export interface CreateAgencyPayload {
 
 export interface UpdateAgencyPayload extends Partial<CreateAgencyPayload> { }
 
+/** [lng, lat] */
+export type PreviewPoint = [number, number];
+
+/** A project's preview for the projects page (GET /agencies/previews) */
+export interface AgencyPreviewPayload {
+  agency_id: string;
+  /** Every route of the project, with or without a line */
+  route_count: number;
+  stop_count: number;
+  /** Every trip of the project (counted on the server) */
+  trip_count: number;
+  /** A few routes with a line (2 or more points), simplified; color is #RRGGBB or null */
+  routes: { route_id: string; color: string | null; path: PreviewPoint[] }[];
+  /** The stops, only for small projects */
+  stops?: PreviewPoint[];
+}
+
 // Agency API functions
 export const agencyApi = {
   async getAll() {
     const response = await authFetch(`${API_BASE_URL}/agencies`);
     return handleResponse<CreateAgencyPayload[]>(response);
+  },
+
+  /** The projects' route maps and counts, in getAll's order */
+  async getPreviews() {
+    const response = await authFetch(`${API_BASE_URL}/agencies/previews`);
+    return handleResponse<AgencyPreviewPayload[]>(response);
   },
 
   async getById(id: string) {

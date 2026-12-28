@@ -121,6 +121,8 @@ export const MAP_ICON_BUTTON_OPEN = 'bg-nav-selected! text-nav-selected-ink';
 /** The surface of the map popovers and of the search box's message and results: the panels' edge and glass, MAP_POPOVER_RADIUS */
 export const MAP_POPOVER_SURFACE = `${MAP_POPOVER_RADIUS} ${PANEL_EDGE} ${DETAIL_PANEL_FILL}`;
 export const MAP_POPOVER = `absolute right-0 top-full mt-2 ${MAP_POPOVER_SURFACE}`;
+/** A menu over the page (a project tile's "…"): placed and moving as the map popovers, on a solid surface (lines would show through glass) */
+export const PAGE_POPOVER = `absolute right-0 top-full mt-2 ${MAP_POPOVER_RADIUS} border border-line bg-panel-solid shadow-lg`;
 export const POPOVER_TIMEOUT_MS = 250;
 export const POPOVER_MOTION = {
     base: 'origin-top-right transition-[opacity,translate,scale] motion-reduce:transition-none',
@@ -188,3 +190,22 @@ export function stopMarkerDotClass(selected: boolean, draggable: boolean): strin
         : 'scale-50 bg-ink-muted-fixed'
     }`;
 }
+
+/**
+ * The projects page: the container its grid measures (a container query, so the gallery
+ * shows it as a window that wide), its padding, and the grid of equal cards: one column on
+ * phones, two from 640 px (tablets), three from 1120 px, four from 1600 px. Rows are all as
+ * tall as the tallest card, at least 18rem.
+ */
+export const PROJECTS_PAGE = {
+    container: '@container',
+    inner: 'mx-auto max-w-screen-2xl p-4 @min-[40rem]:p-8',
+    grid: 'grid grid-cols-1 auto-rows-fr gap-5 @min-[40rem]:grid-cols-2 @min-[70rem]:grid-cols-3 @min-[100rem]:grid-cols-4',
+    card: 'min-h-72',
+} as const;
+
+/**
+ * A card's open button (its name): an overlay stretches it over the whole card, which gets
+ * the shared focus ring. What else the card offers (a menu, a link) sits above it (relative z-10).
+ */
+export const CARD_OPEN = "rounded outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-offset-1 focus-visible:after:ring-focus";

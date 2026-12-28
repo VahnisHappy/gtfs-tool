@@ -1,14 +1,13 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import type { KeyboardEvent, ReactNode } from 'react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '../../store';
 import MapActions from '../../store/slices/mapSlice';
 import { isAnyDetailOpen } from '../../store/slices/appSlice';
 import { MAP_STYLES } from '../../data';
-import { usePresence } from '../../hooks/usePresence';
-import { usePopoverDismiss } from '../../hooks/usePopoverDismiss';
+import { useMenuPopover } from '../../hooks/useMenuPopover';
 import Tooltip from '../atoms/Tooltip';
-import { MAP_ICON_BUTTON, MAP_ICON_BUTTON_OPEN, MAP_POPOVER, POPOVER_MOTION, POPOVER_TIMEOUT_MS, navItemClass } from '../../theme/styles';
+import { MAP_ICON_BUTTON, MAP_ICON_BUTTON_OPEN, MAP_POPOVER, POPOVER_MOTION, navItemClass } from '../../theme/styles';
 
 const LABEL = 'map style';
 
@@ -32,89 +31,32 @@ export default function MapStyleMenu() {
     const dispatch = useDispatch();
     const mapStyle = useSelector((state: RootState) => state.mapState.mapStyle);
     const rightPanelOpen = useSelector((state: RootState) => isAnyDetailOpen(state.appState) || state.appState.isPolygonPanelOpen);
-    const [open, setOpen] = useState(false);
-    /** Which item takes the focus when the menu opens */
-    const [focusOnOpen, setFocusOnOpen] = useState<'current' | 'last'>('current');
-    const rootRef = useRef<HTMLDivElement>(null);
-    const buttonRef = useRef<HTMLButtonElement>(null);
-    const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
-    const menuId = useId();
-    const { phase, present, shown, onTransitionEnd } = usePresence(open, POPOVER_TIMEOUT_MS);
-
-    const close = useCallback((returnFocus: boolean) => {
-        setOpen(false);
-        if (returnFocus) buttonRef.current?.focus();
-    }, []);
-    const dismiss = useCallback(() => close(false), [close]);
-    usePopoverDismiss(open, rootRef, dismiss, { shieldMap: true });
+    const menu = useMenuPopover({
+        itemCount: MAP_STYLES.length,
+        startIndex: () => MAP_STYLES.findIndex(style => style.id === mapStyle),
+        shieldMap: true,
+    });
+    const { open, close, present, shown } = menu;
 
     // A side panel or the planner opening closes it ("adjust state when a prop changes")
     const [panelWasOpen, setPanelWasOpen] = useState(rightPanelOpen);
     if (rightPanelOpen !== panelWasOpen) {
         setPanelWasOpen(rightPanelOpen);
-        if (rightPanelOpen) setOpen(false);
+        if (rightPanelOpen) close(false);
     }
-
-    const openMenu = (focus: 'current' | 'last') => {
-        setFocusOnOpen(focus);
-        setOpen(true);
-    };
-
-    // Focus the current (or last) item as soon as the menu is there
-    useEffect(() => {
-        if (!open || !present) return;
-        const current = MAP_STYLES.findIndex(style => style.id === mapStyle);
-        itemRefs.current[focusOnOpen === 'last' ? MAP_STYLES.length - 1 : Math.max(current, 0)]?.focus();
-        // Only on opening, not when the style changes
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [open, present]);
 
     const choose = (id: string) => {
         dispatch(MapActions.actions.setMapStyle(id));
         close(true);
     };
 
-    const handleButtonKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
-        if (open || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
-        e.preventDefault();
-        openMenu(e.key === 'ArrowUp' ? 'last' : 'current');
-    };
-
-    const handleMenuKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-        const items = itemRefs.current.filter((item): item is HTMLButtonElement => !!item);
-        const index = items.indexOf(document.activeElement as HTMLButtonElement);
-        const move = (to: number) => {
-            e.preventDefault();
-            items[(to + items.length) % items.length]?.focus();
-        };
-        if (e.key === 'ArrowDown') move(index + 1);
-        else if (e.key === 'ArrowUp') move(index - 1);
-        else if (e.key === 'Home') move(0);
-        else if (e.key === 'End') move(items.length - 1);
-        // Tab leaves the menu (to the next control) and closes it
-        else if (e.key === 'Tab') close(false);
-    };
-
-    const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-        if (e.key === 'Escape' && open) {
-            e.preventDefault();
-            close(true);
-        }
-    };
-
     return (
-        <div ref={rootRef} className="relative" onKeyDown={handleKeyDown}>
+        <div {...menu.rootProps} className="relative">
             {/* The tooltip only wraps the button, so it doesn't show while the focus is in the menu */}
-            <Tooltip id={`${menuId}-tip`} text={LABEL} show={!open} placement="below-end">
+            <Tooltip id={`${menu.menuProps.id}-tip`} text={LABEL} show={!open} placement="below-end">
                 <button
-                    ref={buttonRef}
-                    type="button"
+                    {...menu.buttonProps}
                     aria-label={LABEL}
-                    aria-haspopup="menu"
-                    aria-expanded={open}
-                    aria-controls={present ? menuId : undefined}
-                    onClick={() => (open ? close(true) : openMenu('current'))}
-                    onKeyDown={handleButtonKeyDown}
                     className={`${MAP_ICON_BUTTON} ${open ? MAP_ICON_BUTTON_OPEN : ''}`}
                 >
                     {/* Phosphor Palette, bold, 18 px: the search icon's weight and size */}
@@ -126,13 +68,8 @@ export default function MapStyleMenu() {
 
             {present && (
                 <div
-                    id={menuId}
-                    role="menu"
+                    {...menu.menuProps}
                     aria-label={LABEL}
-                    // Out of reach while closing
-                    inert={phase === 'exit'}
-                    onKeyDown={handleMenuKeyDown}
-                    onTransitionEnd={onTransitionEnd}
                     className={`${MAP_POPOVER} flex w-36 flex-col gap-0.5 p-1 ${POPOVER_MOTION.base} ${shown ? POPOVER_MOTION.shown : POPOVER_MOTION.hidden}`}
                 >
                     {MAP_STYLES.map((style, i) => {
@@ -140,12 +77,10 @@ export default function MapStyleMenu() {
                         return (
                             <button
                                 key={style.id}
-                                ref={el => { itemRefs.current[i] = el; }}
+                                {...menu.itemProps(i)}
                                 type="button"
                                 role="menuitemradio"
                                 aria-checked={selected}
-                                // Arrow keys move the focus inside the menu; Tab leaves it
-                                tabIndex={-1}
                                 onClick={() => choose(style.id)}
                                 className={`flex h-8 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm font-medium transition-colors ${navItemClass(selected)}`}
                             >

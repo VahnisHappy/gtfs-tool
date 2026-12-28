@@ -37,7 +37,7 @@ describe('UI gallery', () => {
         expect(usage.files).toEqual(['src/components/organisms/planner/PolygonResultsPanel.tsx']);
         expect(usage.files.some(f => f.startsWith('src/dev/'))).toBe(false);
         const notice = await usageOf('src/components/molecules/Notice.tsx');
-        expect(notice.files).toContain('src/components/molecules/ProjectCard.tsx');
+        expect(notice.files).toContain('src/components/organisms/ProjectTile.tsx');
         expect(notice.tests.every(f => f.includes('__tests__/'))).toBe(true);
         // A side-effect import counts too
         expect((await usageOf('src/index.css')).files).toEqual(['src/main.tsx']);

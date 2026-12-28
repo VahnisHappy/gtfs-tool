@@ -55,6 +55,8 @@
   --nav-hover-ink: #1f1d1a;
   --nav-selected: #c7dfff;
   --nav-selected-ink: #0055aa;
+  --tile: #e3efff;
+  --tile-hover: #d3e6ff;
   /* --- end of brand tokens --- */
 
   --glass: rgb(255 255 255 / 0.8);
@@ -105,6 +107,8 @@
   --nav-hover: rgb(199 223 255 / 0.15);
   --nav-hover-ink: #ffffff;
   --area: #c7dfff;
+  --tile: rgb(199 223 255 / 0.12);
+  --tile-hover: rgb(199 223 255 / 0.2);
   /* --- end of brand tokens --- */
 
   --glass:#0b090a;
@@ -167,6 +171,8 @@
   --color-nav-hover-ink: var(--nav-hover-ink);
   --color-nav-selected: var(--nav-selected);
   --color-nav-selected-ink: var(--nav-selected-ink);
+  --color-tile: var(--tile);
+  --color-tile-hover: var(--tile-hover);
   --color-glass: var(--glass);
   --color-glass-border: var(--glass-border);
   --color-glass-divider: var(--glass-divider);

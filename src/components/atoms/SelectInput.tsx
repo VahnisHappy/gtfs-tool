@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo, useId } from "react";
 import FieldError from "./FieldError";
+import { describedBy } from "../../services/fieldError";
 import { fieldClass } from "../../theme/styles";
 import RouteLine from "./RouteLine";
 
@@ -15,10 +16,14 @@ export type SelectInputProps = {
     /** The field's validation error, in red under it */
     errorMessage?: string;
     searchable?: boolean;
+    /** Short help under the field, announced with it (as TextInput's) */
+    hint?: string;
 }
 
-export default function SelectInput({ label, value, onChange, options = [], placeholder = "select", error = false, errorMessage, searchable = false }: SelectInputProps) {
-    const errorId = `${useId()}-error`;
+export default function SelectInput({ label, value, onChange, options = [], placeholder = "select", error = false, errorMessage, searchable = false, hint }: SelectInputProps) {
+    const id = useId();
+    const errorId = `${id}-error`;
+    const hintId = `${id}-hint`;
     const invalid = error || !!errorMessage;
     const [isOpen, setIsOpen] = useState(false);
     const [search, setSearch] = useState("");
@@ -82,7 +87,7 @@ export default function SelectInput({ label, value, onChange, options = [], plac
                     type="button"
                     onClick={handleToggle}
                     aria-invalid={invalid || undefined}
-                    aria-describedby={errorMessage ? errorId : undefined}
+                    aria-describedby={describedBy(errorMessage && errorId, hint && hintId)}
                     className={`flex w-full items-center justify-between text-left ${fieldClass({ invalid })}`}
                 >
                     <span className={`mr-2 flex min-w-0 items-center gap-2 ${selectedOption ? 'text-ink' : 'text-placeholder'}`}
@@ -142,6 +147,7 @@ export default function SelectInput({ label, value, onChange, options = [], plac
                 )}
             </div>
             <FieldError id={errorId} message={errorMessage} />
+            {hint && <p id={hintId} className="mt-1 text-xs text-ink-muted">{hint}</p>}
         </div>
     );
 }

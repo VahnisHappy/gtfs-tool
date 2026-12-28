@@ -17,9 +17,19 @@ export type ProjectModalProps = {
   onClose: () => void;
   /** Pass an existing agency to edit. Omit for create mode. */
   agency?: Agency;
+  /** After a successful save (the projects page reloads its previews) */
+  onSaved?: () => void;
 };
 
-export default function ProjectModal({ isOpen, onClose, agency }: ProjectModalProps) {
+/** What the agency name and timezone are for (shown under the fields) */
+export const AGENCY_NAME_HINT = 'The transit operator, such as HSL. Also used as the project name.';
+export const AGENCY_TIMEZONE_HINT = 'Used for all times in this project.';
+
+/**
+ * A project's agency (agency.txt): "new project" or "edit project". The page says project;
+ * the fields use their GTFS names.
+ */
+export default function ProjectModal({ isOpen, onClose, agency, onSaved }: ProjectModalProps) {
   const dispatch = useDispatch();
   const isEdit = !!agency;
 
@@ -74,6 +84,7 @@ export default function ProjectModal({ isOpen, onClose, agency }: ProjectModalPr
       }
       reset();
       onClose();
+      onSaved?.();
     } catch (error) {
       if (!isEdit && error instanceof ApiError && error.status === 409) {
         alert(`Agency ID "${data.agency_id}" already exists. Please use a different ID.`);
@@ -90,19 +101,19 @@ export default function ProjectModal({ isOpen, onClose, agency }: ProjectModalPr
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={isEdit ? 'edit project' : 'create new project'}>
+    <Modal isOpen={isOpen} onClose={onClose} title={isEdit ? 'edit project' : 'new project'}>
       <FormProvider {...methods}>
         <form onSubmit={handleSubmit(onSubmit)}>
           <div className="space-y-4">
             {/* Required Fields */}
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
                 <FormInput name="agency_id" label="agency id" placeholder="e.g., agency-001" rules={{ required: true }} disabled={isEdit}/>
-                <FormInput name="agency_name" label="agency name" placeholder="e.g., city transit" rules={{ required: true }}/>
+                <FormInput name="agency_name" label="agency name" placeholder="e.g., city transit" rules={{ required: true }} hint={AGENCY_NAME_HINT}/>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <FormInput name="agency_url" label="agency URL" placeholder="https://example.com" rules={{ required: true }}/>
-                <FormSelectInput name="agency_timezone" label="timezone" options={timezoneOptions} rules={{ required: true }} searchable/>
+              <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+                <FormInput name="agency_url" label="agency url" placeholder="https://example.com" rules={{ required: true }}/>
+                <FormSelectInput name="agency_timezone" label="agency timezone" options={timezoneOptions} rules={{ required: true }} searchable hint={AGENCY_TIMEZONE_HINT}/>
               </div>
             </div>
 
@@ -125,13 +136,13 @@ export default function ProjectModal({ isOpen, onClose, agency }: ProjectModalPr
                 {showOptionalFields && (
                     <div className="absolute top-full left-0 w-full mt-2 p-4 space-y-4 border border-line rounded shadow-xl bg-white z-50">
                         <div className="grid grid-cols-2 gap-3">
-                            <FormInput name="agency_lang" label="language" placeholder="e.g., en"/>
-                            <FormInput name="agency_phone" label="phone" placeholder="e.g., +1-555-1234"/>
+                            <FormInput name="agency_lang" label="agency lang" placeholder="e.g., en"/>
+                            <FormInput name="agency_phone" label="agency phone" placeholder="e.g., +1-555-1234"/>
                         </div>
 
                         <div>
-                            <FormInput name="agency_fare_url" label="fare URL" placeholder="https://example.com/fares"/>
-                            <FormInput name="agency_email" label="email" placeholder="e.g., info@example.com"/>
+                            <FormInput name="agency_fare_url" label="agency fare url" placeholder="https://example.com/fares"/>
+                            <FormInput name="agency_email" label="agency email" placeholder="e.g., info@example.com"/>
                             <FormInput name="cemv_support" label="cemv support" placeholder="e.g., support@example.com"/>
                         </div>
                     </div>

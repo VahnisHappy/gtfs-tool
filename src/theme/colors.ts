@@ -18,6 +18,10 @@ export const PALETTE = {
     primaryHover: '#004488',
     /** Selected tab and rows, hover tints, dark links and focus. Never with white text */
     ice: '#c7dfff',
+    /** Ice halfway to white: the route maps on the projects page's cards */
+    iceLight: '#e3efff',
+    /** Ice's light tint a little darker: the map's hover on a project card */
+    iceLightHover: '#d3e6ff',
     /** Loading spinners only. Never with white text, never as light text, never for stops or routes */
     teal: '#00aaaa',
     /** The "plan stations" map button only (primary text, icon and border) */
@@ -121,6 +125,9 @@ export const THEME_TOKENS = {
         // Selected tab and map style: the same in both themes
         'nav-selected': PALETTE.ice,
         'nav-selected-ink': PALETTE.primary,
+        // The projects page: a card's map area, and its hover
+        tile: PALETTE.iceLight,
+        'tile-hover': PALETTE.iceLightHover,
     },
     dark: {
         'primary-ink': PALETTE.ice,
@@ -145,6 +152,8 @@ export const THEME_TOKENS = {
         'nav-hover': 'rgb(199 223 255 / 0.15)',
         'nav-hover-ink': PALETTE.white,
         area: PALETTE.ice,
+        tile: 'rgb(199 223 255 / 0.12)',
+        'tile-hover': 'rgb(199 223 255 / 0.2)',
     },
 } as const;
 
