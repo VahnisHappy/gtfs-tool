@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * The routes tab and the routes on the map. A row: the route's colour as an upright bar
- * (one size, no outline), its name with its id below (the id alone without a
- * name, "no line drawn" without a shape), its stops and trips. Hovering a row brings the
+ * (one size, no outline), its name with its id below (the id alone without a name), and
+ * on the right its stops and trips ("no line drawn" in their place without a shape). Hovering a row brings the
  * route forward and fades the others, without moving the map; leaving restores them.
  * Opening a route keeps it forward and fits the map once. A click on a line opens the top
  * route there, only with no drawing or placing mode on. A new route gets the first unused
@@ -83,12 +83,22 @@ afterEach(cleanup);
 describe('the routes list', () => {
     it('shows each route: colour bar, name and id (the id alone without a name), stops and trips', () => {
         show();
-        expect([...screen.getByTestId('list').querySelectorAll('li button')].map(b => b.textContent)).toEqual([
-            'SukhumvitR13 stops2 trips',
-            'R22 stops1 trip',
-            // No shape: said after the id
-            'Night owlR3 · no line drawn2 stopsno trips',
+        const rows = [...screen.getByTestId('list').querySelectorAll('li button')];
+        // Screen readers hear the parts with commas (they are visible only as layout)
+        expect(rows.map(b => b.textContent)).toEqual([
+            'Sukhumvit, R1, 3 stops, 2 trips',
+            'R2, 2 stops, 1 trip',
+            // No shape: said on the right, in place of the trip count
+            'Night owl, R3, 2 stops, no line drawn',
         ]);
+        // Seen: name and id on the left, stops and trips (or no line) on the right; no dots
+        const seen = (b: Element) => [...b.querySelectorAll('span.block')].map(s => s.textContent!.replace(/^, /, ''));
+        expect(rows.map(seen)).toEqual([
+            ['Sukhumvit', 'R1', '3 stops', '2 trips'],
+            ['R2', '2 stops', '1 trip'],
+            ['Night owl', 'R3', '2 stops', 'no line drawn'],
+        ]);
+        expect(rows.some(b => /[·•]/.test(b.textContent!))).toBe(false);
         const bars = [...screen.getByTestId('list').querySelectorAll<HTMLElement>('li span[aria-hidden]')];
         expect(bars.map(b => b.style.backgroundColor)).toEqual(['rgb(255, 59, 48)', 'rgb(255, 204, 0)', 'rgb(0, 122, 255)']);
         // Every colour, even the pale yellow, gets the same bar: one size, no outline

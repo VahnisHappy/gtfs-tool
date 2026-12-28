@@ -24,7 +24,7 @@ import { useGuardedPanel } from "../../hooks/unsavedChanges";
 import { calendarDeleteImpact } from "../../services/deleteImpact";
 import { detailTitle } from "../../services/panelTitle";
 import { aDateToString, serviceState, stringToADate, todayString } from "../../services/dates";
-import { FOCUS_RING, LINK_BUTTON, WARNING_BOX } from "../../theme/styles";
+import { FOCUS_RING, LINK_BUTTON, NOTE_BOX } from "../../theme/styles";
 
 interface CalendarFormData {
     service_id: string;
@@ -464,7 +464,7 @@ export default function CalendarContentDetail() {
                             </div>
 
                             {hasEnded && (
-                                <p role="status" className={WARNING_BOX}>This service has ended. Trips that use it will not appear in trip planners.</p>
+                                <p role="status" className={NOTE_BOX}>This service has ended. Trips that use it will not appear in trip planners.</p>
                             )}
 
                             {/* Exception Section */}

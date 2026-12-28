@@ -98,11 +98,12 @@ export function existingRouteReference(
     const realStops = found.map(s => ({ lat: s.lat, lng: s.lng }));
 
     const directionId = variant?.directionId === null || variant === null ? null : String(variant.directionId);
+    // "12 (R1), direction 0, shape S0" (the route label has its own brackets)
     const sourceName = [
         routeLabel(route),
         directionId !== null ? `direction ${directionId}` : null,
         shapeId ? `shape ${shapeId}` : shapeSource === 'route_path' ? 'stored path' : null,
-    ].filter(Boolean).join(' · ');
+    ].filter(Boolean).join(', ');
 
     return {
         route: {

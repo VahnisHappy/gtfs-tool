@@ -10,6 +10,7 @@ import {
 import { MapActions, StopActions, RouteActions } from '../../../store/actions';
 import { useState, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
 import { usePlanMethod } from '../../../hooks/usePlanMethod';
+import { methodLabel } from '../../../constants/methods';
 import { MAP_STYLES, poi_categories } from '../../../data';
 import { findOptimalStationCountGridSa } from '../../../services/stationPlanner';
 import { haversine } from '../../../factory';
@@ -506,11 +507,11 @@ export default function PolygonResultsPanel() {
     const canCalculate = planRequest !== null && !planRun.running && !saving;
     const steps = plannerStepStatuses({ areaReady, routeReady, planned: hasPlan });
 
-    // One summary line: stations, and the share of the planning places within walking reach
+    // The summary, a line each: stations, the share of the planning places within walking reach, the method
     const coveredTotal = coverageReport.reduce((sum, c) => sum + c.covered, 0);
     const placesTotal = coverageReport.reduce((sum, c) => sum + c.total, 0);
-    const summary = `${plannedStations.length} station${plannedStations.length !== 1 ? 's' : ''}`
-        + (placesTotal > 0 ? ` · ${Math.round((coveredTotal / placesTotal) * 100)}% of places within ${UI_PULL_RADIUS} m` : '');
+    const stationsLine = `${plannedStations.length} station${plannedStations.length !== 1 ? 's' : ''}`;
+    const coverageLine = placesTotal > 0 ? `${Math.round((coveredTotal / placesTotal) * 100)}% of places within ${UI_PULL_RADIUS} m` : null;
 
     return (
         <RightPanel
@@ -624,7 +625,11 @@ export default function PolygonResultsPanel() {
                 <PlannerStep id="results" title="results">
                     {/* While a new plan runs, the results it will replace are dimmed */}
                     <div className={`transition-opacity ${dimReplaced ? 'opacity-40' : ''}`}>
-                        <p aria-live="polite" className="text-sm font-medium text-ink">{summary}</p>
+                        <div aria-live="polite">
+                            <p className="text-sm font-medium text-ink">{stationsLine}</p>
+                            {coverageLine && <p className="text-sm text-ink">{coverageLine}</p>}
+                            {shownMethod && <p className="text-xs text-ink-muted">method: {methodLabel(shownMethod)}</p>}
+                        </div>
 
                         {/* Each station under the id and name it gets on save; hover or focus rings it on the map */}
                         <ul aria-label="planned stations" className="mt-2 space-y-1" onMouseLeave={() => stationHighlight.set(null)}>
@@ -647,7 +652,7 @@ export default function PolygonResultsPanel() {
                                             </StopShapeIcon>
                                             <span className="min-w-0">
                                                 <span className="block truncate text-sm text-ink">
-                                                    {label ? `${label.id} · ${label.name}` : `station ${station.index}`}
+                                                    {label ? `${label.name} (${label.id})` : `station ${station.index}`}
                                                 </span>
                                                 <span className="block text-xs text-ink-muted">
                                                     {station.position.lat.toFixed(6)}, {station.position.lng.toFixed(6)}

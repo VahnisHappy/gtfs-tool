@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /**
- * The calendars tab and panel. A list row: the service id, then its dates, trips and
- * exception dates on one line, with "ended" or "starts later" by today's local date. The
+ * The calendars tab and panel. A list row: the service id, with "ended" or "starts later"
+ * (by today's local date) on the right; then its dates, with its trips on the right. The
  * panel: a check on each selected day (at least 3:1 on its colour), quick choices
- * (weekdays, weekend, every day) that count as a change, a warning once the service has
+ * (weekdays, weekend, every day) that count as a change, a note once the service has
  * ended, and the delete dialog saying how many trips use it. None of this changes what a
  * save sends (the backend writes it, as it is, to calendar.txt).
  */
@@ -60,26 +60,32 @@ function openPanel(index: number) {
     return user;
 }
 const day = (name: string) => screen.getByRole('button', { name });
+/** A calendar row's two text lines as seen (screen-reader commas left out), each [left, right] */
+const rowLines = (row: Element) => [...row.querySelectorAll(':scope > div > div:first-child > div')]
+    .map(line => [...line.children].map(part => [...part.childNodes].filter(n => !(n instanceof Element && n.classList.contains('sr-only'))).map(n => n.textContent).join('')));
 
 describe('the calendars list', () => {
-    it('says under each service id its dates, trips and exception dates, and whether it has ended or starts later', () => {
+    it('shows the service id with ended or starts later on the right, then its dates with its trips on the right', () => {
         showList();
-        const lines = [...document.querySelectorAll('li button')].map(row => row.querySelector('span.text-xs')?.textContent);
-        expect(lines).toEqual([
-            // Sorted by id; no exceptions: left out
-            '01 Jan – 31 Dec 2027 · no trips · starts later',
+        // Sorted by id; each line: [left, right]; no exception count, no dots
+        expect([...document.querySelectorAll('li button')].map(rowLines)).toEqual([
+            [['next_year', 'starts later'], ['01 Jan – 31 Dec 2027', 'no trips']],
             // One year: said once
-            '15 Jan – 15 Jul 2026 · 1 trip · 1 exception date',
+            [['weekday'], ['15 Jan – 15 Jul 2026', '1 trip']],
             // Two years: both
-            '15 Dec 2025 – 15 Jan 2026 · 2 trips · ended',
+            [['winter', 'ended'], ['15 Dec 2025 – 15 Jan 2026', '2 trips']],
         ]);
         expect(screen.getByText('ended').className).toContain('text-danger-ink');
+        expect(screen.getByText('starts later').className).toContain('text-ink-muted');
+        // Screen readers hear the parts with commas
+        expect(document.querySelector('li button')!.textContent).toMatch(/^next_year, starts later, 01 Jan – 31 Dec 2027, no trips/);
+        expect([...document.querySelectorAll('li button')].some(b => /[·•]/.test(b.textContent!))).toBe(false);
     });
 
     it('uses the local calendar date: a calendar ending today has not ended', () => {
         store.dispatch(calendarSlice.actions.setCalendar([cal('today', '2026-01-01', '2026-05-01', WEEKDAYS)]));
         showList();
-        expect(document.querySelector('li span.text-xs')?.textContent).toBe('01 Jan – 01 May 2026 · no trips');
+        expect(rowLines(document.querySelector('li button')!)).toEqual([['today'], ['01 Jan – 01 May 2026', 'no trips']]);
     });
 
     it('empty: says what a calendar is', () => {

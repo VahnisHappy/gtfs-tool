@@ -73,7 +73,7 @@ describe('existingRouteReference', () => {
         expect(ref.realStops).toEqual([{ lat: 1.30, lng: 103.80 }, { lat: 1.31, lng: 103.81 }, { lat: 1.32, lng: 103.82 }]);
         expect(missingStops).toBe(0);
         expect(ref).toMatchObject({ city: 'Singapore', routeId: 'R1', shortName: '12', directionId: '0', shapeId: 'S0', shapeSource: 'route_path' });
-        expect(ref.sourceName).toBe('12 (R1) · direction 0 · shape S0');
+        expect(ref.sourceName).toBe('12 (R1), direction 0, shape S0');
     });
 
     it('stop ids missing from the project are skipped and counted', () => {

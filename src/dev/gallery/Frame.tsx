@@ -33,10 +33,10 @@ export function UsageDetails({ label, load }: { label: ReactNode; load: () => Pr
     );
 }
 
-/** "path · used by 7 files (+3 tests)": the files that import it */
+/** "path, used by 7 files (+3 tests)": the files that import it */
 function UsageLine({ file }: { file: string }) {
     const load = useCallback(() => usageOf(file), [file]);
-    return <UsageDetails load={load} label={<><code className="text-ink">{file}</code>{' · used by '}</>} />;
+    return <UsageDetails load={load} label={<><code className="text-ink">{file}</code>{', used by '}</>} />;
 }
 
 /** One component: its name (a link to it alone), the files an edit touches with who uses them, and its states */

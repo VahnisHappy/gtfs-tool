@@ -39,7 +39,7 @@ const importedRoute: ImportedRoute = {
     directionId: '1',
     shapeId: 'S12',
     shapeSource: 'route_path',
-    sourceName: '12A (12) · direction 1 · shape S12',
+    sourceName: '12A (12), direction 1, shape S12',
 };
 const pois: POI[] = [{ id: '1', name: 'a', categoryLabel: 'food', coordinates: [103.805, 1.305], weight: 1 }];
 

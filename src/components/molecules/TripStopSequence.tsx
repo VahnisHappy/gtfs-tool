@@ -47,6 +47,7 @@ export default function TripStopSequence({ routeId, error }: TripStopSequencePro
     const sequence: TripStopSequenceItem[] = watch('stopSequence') || [];
     const routeIndex = routes.findIndex(r => r.id.value === routeId);
     const route = routeIndex >= 0 ? routes[routeIndex] : undefined;
+    const summary = tripSummary(sequence);
     const saveTried = formState.submitCount > 0;
     // A stop the trip visits twice: its fields' names say which visit
     const visits = new Map<string, number>();
@@ -90,7 +91,8 @@ export default function TripStopSequence({ routeId, error }: TripStopSequencePro
                 </p>
             ) : (
                 <>
-                    <p className="text-xs tabular-nums text-ink">{tripSummary(sequence)}</p>
+                    <p className="text-xs tabular-nums text-ink">{summary.times}</p>
+                    <p className="text-xs tabular-nums text-ink">{summary.details}</p>
                     {routeId && (
                         <p className="mt-0.5 mb-2 text-xs text-ink-muted">
                             stops from{' '}

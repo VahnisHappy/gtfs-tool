@@ -96,8 +96,8 @@ describe('saved values', () => {
         store.dispatch(tripSlice.actions.setTrips([night]));
         const user = openTrip(night);
         // The pickers show names and days; the form holds the ids
-        expect(screen.getByRole('button', { name: '3 · route_003' })).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'weekday · mon–fri' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: '3 (route_003)' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'weekday (mon–fri)' })).toBeTruthy();
         expect(values('arrival')).toEqual(['24:40:00', '24:55:00', '25:10:00']);
         await user.type(screen.getByLabelText('trip name'), 'Night');
         await user.click(save());
@@ -120,7 +120,8 @@ describe('rows', () => {
         expect(rows().map(r => r.getAttribute('aria-label'))).toEqual(['1 of 3: Stop a, a', '2 of 3: Stop b, b', '3 of 3: Stop c, c']);
         expect(values('arrival')).toEqual(['08:00:00', '08:05:00', '08:14:42']);
         expect(values('departure')).toEqual(['08:00:30', '08:05:30', '08:14:42']);
-        expect(screen.getByText('08:00:30 → 08:14:42 · 14 min 12 s · 3 stops')).toBeTruthy();
+        // Times on one line, then duration and stops with a comma
+        expect(screen.getByText('08:00:30 → 08:14:42').nextElementSibling?.textContent).toBe('14 min 12 s, 3 stops');
         expect(screen.queryByText('pickup type')).toBeNull();
         // The panel body is the only scroll area
         expect(screen.getByRole('list', { name: 'stops in order' }).closest('[class*="max-h"]')?.tagName).toBe('ASIDE');
@@ -129,7 +130,7 @@ describe('rows', () => {
     it('the summary follows the typing', async () => {
         const user = openTrip();
         await retype(user, inputs('arrival')[2], '09:00:30');
-        expect(screen.getByText('08:00:30 → 09:00:30 · 1 h · 3 stops')).toBeTruthy();
+        expect(screen.getByText('08:00:30 → 09:00:30').nextElementSibling?.textContent).toBe('1 h, 3 stops');
     });
 
     it('optional fields belong to their own stop and are saved', async () => {
@@ -153,10 +154,10 @@ describe('rows', () => {
 
     it("choosing another route shows its stops; the trip's own route brings its times back", async () => {
         const user = openTrip();
-        // The select shows the route's name and id ("3 · route_003"); the link under the summary its id
+        // The select shows the route's name and id ("3 (route_003)"); the link under the summary its id
         const pick = async (from: string, to: string) => {
-            await user.click(screen.getByRole('button', { name: `3 · ${from}` }));
-            await user.click(screen.getByText(`3 · ${to}`, { selector: 'li' }));
+            await user.click(screen.getByRole('button', { name: `3 (${from})` }));
+            await user.click(screen.getByText(`3 (${to})`, { selector: 'li' }));
         };
         await pick('route_003', 'route_004');
         expect(rows().map(r => r.getAttribute('aria-label'))).toEqual(['1 of 2: Stop c, c', '2 of 2: Stop b, b']);
@@ -267,8 +268,8 @@ describe('GTFS field names', () => {
         openTrip();
         expect(screen.getByText('route id', { selector: 'label' })).toBeTruthy();
         expect(screen.getByText('service id', { selector: 'label' })).toBeTruthy();
-        expect(screen.getByRole('button', { name: '3 · route_003' })).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'weekday · mon–fri' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: '3 (route_003)' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'weekday (mon–fri)' })).toBeTruthy();
     });
 
     it('arrive / depart show the stop_times field on hover and keyboard focus', async () => {

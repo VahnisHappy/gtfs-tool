@@ -21,17 +21,12 @@ const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'frida
 const dayColorClasses = ['bg-[#ef4444]', 'bg-[#ffe100]', 'bg-[#ec4899]', 'bg-[#22c55e]', 'bg-[#f97316]', 'bg-[#4cc9f0]', 'bg-[#a855f7]'];
 
 /**
- * A calendar in the calendars list: its service id; under it its dates, how many trips use
- * it and its exception dates ("15 Jan – 15 Jul 2026 · 1 trip · 1 exception date"), and
- * "ended" (danger) or "starts later" (muted); then its weekdays
+ * A calendar in the calendars list: its service id, with "ended" (danger) or "starts
+ * later" (muted) on the right; under it its dates ("15 Jan – 15 Jul 2026"), with how many
+ * trips use it on the right; then its weekdays. Screen readers hear the parts with commas
  */
 export default function CalendarCard({ calendar, tripCount, isSelected, onSelect, today }: CalendarCardProps) {
-    const exceptionCount = calendar.exceptions?.length ?? calendar.exception ?? 0;
-    const facts = [
-        formatDateRange(calendar.startDate.value, calendar.endDate.value),
-        tripCount === 0 ? 'no trips' : plural(tripCount, 'trip'),
-        exceptionCount > 0 ? plural(exceptionCount, 'exception date') : '',
-    ].filter(Boolean).join(' · ');
+    const dates = formatDateRange(calendar.startDate.value, calendar.endDate.value);
     const state = serviceState(calendar.startDate.value, calendar.endDate.value, today);
     return (
         <li>
@@ -43,15 +38,18 @@ export default function CalendarCard({ calendar, tripCount, isSelected, onSelect
             >
             <div className="space-y-1">
                 <div>
-                    <span className="block font-medium text-ink wrap-anywhere">
-                        {calendar.id.value}
-                    </span>
-                    <span className="block text-xs text-ink-muted">
-                        {facts}
+                    <div className="flex items-baseline gap-3">
+                        <span className="min-w-0 flex-1 font-medium text-ink wrap-anywhere">
+                            {calendar.id.value}
+                        </span>
                         {/* Red on the selected row's tint would be under 4.5:1: the normal text colour there */}
-                        {state === 'ended' && <> · <span className={`font-medium ${isSelected ? 'text-ink' : 'text-danger-ink'}`}>ended</span></>}
-                        {state === 'later' && ' · starts later'}
-                    </span>
+                        {state === 'ended' && <span className={`shrink-0 text-xs font-medium ${isSelected ? 'text-ink' : 'text-danger-ink'}`}><span className="sr-only">, </span>ended</span>}
+                        {state === 'later' && <span className="shrink-0 text-xs text-ink-muted"><span className="sr-only">, </span>starts later</span>}
+                    </div>
+                    <div className="flex items-baseline gap-3 text-xs">
+                        {dates && <span className="min-w-0 flex-1 text-ink-muted"><span className="sr-only">, </span>{dates}</span>}
+                        <span className="ml-auto shrink-0 tabular-nums text-ink-muted"><span className="sr-only">, </span>{tripCount === 0 ? 'no trips' : plural(tripCount, 'trip')}</span>
+                    </div>
                 </div>
                 <div className="grid grid-cols-7 gap-1">
                     {calendar.days.map((isActive, idx) => (

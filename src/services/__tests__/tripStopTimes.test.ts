@@ -45,9 +45,9 @@ describe('stopTimeProblems', () => {
 });
 
 describe('tripSummary', () => {
-    it('is first departure → last arrival · duration · stop count', () => {
-        expect(tripSummary([at('07:59:30', '08:00:00'), at('08:05:00'), at('08:14:12', '08:20:00')])).toBe('08:00:00 → 08:14:12 · 14 min 12 s · 3 stops');
-        expect(tripSummary([at('08:00:00'), at('')])).toBe('08:00:00 → – · 2 stops');
+    it('is first departure → last arrival, then duration and stop count', () => {
+        expect(tripSummary([at('07:59:30', '08:00:00'), at('08:05:00'), at('08:14:12', '08:20:00')])).toEqual({ times: '08:00:00 → 08:14:12', details: '14 min 12 s, 3 stops' });
+        expect(tripSummary([at('08:00:00'), at('')])).toEqual({ times: '08:00:00 → –', details: '2 stops' });
     });
 });
 

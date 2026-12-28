@@ -5,6 +5,13 @@ import type { PlanRunResult } from '../../../services/stationPlanRunner';
 import { poiCategoryLabel } from '../../../services/planner/poiCategories';
 import { routeStatusLabel } from '../../../services/stationPlanRunner';
 import { FOCUS_RING } from '../../../theme/styles';
+import { methodLabel } from '../../../constants/methods';
+import type { MethodUsed } from '../../../services/stationPlannerCore';
+
+/** The method a run used, by the names the rest of the UI uses ("Gravity-SA"); its peaks topped up: said so */
+function methodUsedLabel(used: MethodUsed): string {
+    return used === 'gravity-sa+fill' ? `${methodLabel('gravity-sa')} (topped up with evenly spaced candidates)` : methodLabel(used);
+}
 
 interface Props {
     stations: PlannedStation[];
@@ -54,10 +61,21 @@ export default function PlannerWhySection({ stations, run, coverage, radius, onE
 
             <div id={contentId} hidden={!open}>
                 {run && diagnostics && (
-                    <p className="mt-2 text-xs text-ink-muted">
-                        seed {diagnostics.seed} · {diagnostics.objective} · {diagnostics.methodUsed}
-                        {diagnostics.methodUsed !== run.method && ` (requested ${run.method})`} · {routeStatusLabel(run.result.route)}
-                    </p>
+                    // A line each, from what was stored with the result (a line whose value is missing
+                    // is left out): the method (and the one asked for when it fell back), the seed that
+                    // replays it, the SA objective, the route
+                    <div className="mt-2 space-y-0.5 text-xs text-ink-muted">
+                        {diagnostics.methodUsed && (
+                            <p>
+                                method: {methodUsedLabel(diagnostics.methodUsed)}
+                                {diagnostics.methodRequested && !diagnostics.methodUsed.startsWith(diagnostics.methodRequested)
+                                    && ` (requested ${methodLabel(diagnostics.methodRequested)})`}
+                            </p>
+                        )}
+                        {diagnostics.seed !== undefined && <p>random seed: {diagnostics.seed}</p>}
+                        {diagnostics.objective && <p>objective: {diagnostics.objective}</p>}
+                        <p>{routeStatusLabel(run.result.route)}</p>
+                    </div>
                 )}
 
                 {/* Elbow curve of the automatic station count */}

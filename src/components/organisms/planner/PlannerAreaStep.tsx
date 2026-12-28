@@ -21,8 +21,8 @@ export default function PlannerAreaStep({ pointCount, closed, doneLabel = 'done'
         <>
                     <p aria-live="polite" className="mb-2 text-xs text-ink-muted">
                         {closed
-                            ? `area done · ${points}`
-                            : `click the map to add corners · ${points}${canFinish ? '' : ` (at least ${MIN_POINTS})`}`}
+                            ? `area done (${points})`
+                            : `click the map to add corners (${points}${canFinish ? '' : `, at least ${MIN_POINTS}`})`}
                     </p>
                     <div className="flex gap-2">
                         {!closed && (

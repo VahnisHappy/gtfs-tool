@@ -73,11 +73,11 @@ export default function TripContentDetail() {
     // saved): a route by its colour line and name, a service by its days
     const routeOptions = useMemo(() => routes.filter(r => r.id.value).map(r => ({
         value: r.id.value,
-        label: r.name.value && r.name.value !== r.id.value ? `${r.name.value} · ${r.id.value}` : r.id.value,
+        label: r.name.value && r.name.value !== r.id.value ? `${r.name.value} (${r.id.value})` : r.id.value,
         color: r.color,
     })), [routes]);
     const serviceOptions = useMemo(() => calendars.filter(c => c.id.value)
-        .map(c => ({ value: c.id.value, label: `${c.id.value} · ${weekdaysLabel(c.days)}` })), [calendars]);
+        .map(c => ({ value: c.id.value, label: `${c.id.value} (${weekdaysLabel(c.days)})` })), [calendars]);
 
     // Field errors show as soon as a value is invalid (typing or leaving the field), not only on save
     const methods = useForm<TripFormData>({ mode: 'all', defaultValues: EMPTY_TRIP_FORM });

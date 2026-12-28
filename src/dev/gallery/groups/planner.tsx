@@ -51,7 +51,7 @@ function DrawingSamples() {
     );
     return <>
         {drawings.map(d => (
-            <State key={d.category} label={`${d.category} · ${d.lines.length} lines (${d.lines.filter(l => l.reveal.kind === 'circle').length} circular)`}>
+            <State key={d.category} label={`${d.category}: ${d.lines.length} lines (${d.lines.filter(l => l.reveal.kind === 'circle').length} circular)`}>
                 <div className={`flex gap-3 p-3 ${PANEL_FRAME} ${DETAIL_PANEL_FILL}`}>
                     {cell('finished (still)', <LoaderDrawingFrame drawing={d} ms={FINISHED_MS} dark={dark} />)}
                     {cell('half drawn', <LoaderDrawingFrame drawing={d} ms={SHAPE_IN_MS + DRAW_MS / 2} dark={dark} />)}
@@ -92,7 +92,7 @@ const RUN = {
             optimalP: 4,
             diagnostics: { coverageTarget: 0.8, coverageTargetReached: true, noCoverage: false },
         },
-        plan: { diagnostics: { seed: 42, objective: 'gravity', methodUsed: 'gravity-sa' } },
+        plan: { diagnostics: { seed: 42, objective: 'accessibility', methodRequested: 'gravity-sa', methodUsed: 'gravity-sa' } },
     } as unknown as PlanRunResult,
 };
 const IMPORTED: ImportedRoute = {

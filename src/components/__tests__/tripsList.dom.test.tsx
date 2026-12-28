@@ -2,8 +2,8 @@
 /**
  * The trips tab: trips grouped by route (the routes tab's order), each group by first
  * departure, trips without times last ("no times yet"). A row: first departure → last
- * arrival (past midnight as "01:10 (+1 day)"), the trip's name · id, its days and its
- * number of stops. A missing route or calendar is named in the danger colour. Rows use
+ * arrival (past midnight as "01:10 (+1 day)"), the trip's name (its id without one), and
+ * on the right its days and number of stops. A missing route or calendar is named in the danger colour. Rows use
  * the shared states; a click on the open trip closes it. The empty list explains trips,
  * and what to add first.
  */
@@ -71,9 +71,10 @@ describe('the trips list', () => {
         ]);
         expect(groups()).toEqual([
             // R2 sorts before R10 (as in the routes tab); a heading is the short name
-            { heading: 'Silom', rows: ['06:15 → 06:55Early bird · t-earlysat, sun3 stops', '09:00 → 09:40t-latemon–fri3 stops', 'no times yett-nonemon–fri3 stops'] },
+            // A row: times, its name (the id only without one), days, stops; screen readers hear commas
+            { heading: 'Silom', rows: ['06:15 → 06:55, Early bird, sat, sun, 3 stops', '09:00 → 09:40, t-late, mon–fri, 3 stops', 'no times yet, t-none, mon–fri, 3 stops'] },
             // No short name: the id
-            { heading: 'R10', rows: ['07:00 → 07:30t-tenevery day3 stops'] },
+            { heading: 'R10', rows: ['07:00 → 07:30, t-ten, every day, 3 stops'] },
         ]);
     });
 
@@ -125,7 +126,7 @@ describe('the trips list', () => {
     it('cuts a long name with "…" and offers it in full in a tooltip', async () => {
         const long = 'A very long trip name that does not fit the left panel at all';
         const user = show([trip('T1', 'R2', 'wk', '08:00', '09:00', long)]);
-        const name = screen.getByText(`${long} · T1`, { selector: 'span.truncate' });
+        const name = screen.getByText(long, { selector: 'span.truncate' });
         expect(name.className).toContain('truncate');
         const button = screen.getByRole('button', { name: /^08:00/ });
         // Not cut short: no tooltip on hover
@@ -138,7 +139,7 @@ describe('the trips list', () => {
         Object.defineProperty(name, 'clientWidth', { value: 200 });
         await user.hover(button);
         const tooltip = document.getElementById('trip-row-0-full')!;
-        expect(tooltip.textContent).toBe(`${long} · T1`);
+        expect(tooltip.textContent).toBe(long);
         expect(tooltip.parentElement).toBe(document.body);
         expect(button.getAttribute('aria-describedby')).toBe('trip-row-0-full');
         await user.unhover(button);

@@ -21,7 +21,7 @@ const cal = (id: string, start: string, end: string, days: boolean[], exceptions
 });
 const WEEKDAYS = [false, true, true, true, true, true, false];
 const CALENDARS = [
-    // One year, a trip, an exception date
+    // One year, a trip (its exception date isn't counted in the list)
     cal('weekday', `${year}-01-15`, `${year}-12-31`, WEEKDAYS, [{ id: { value: 'e1' }, date: { value: `${year}-03-02` }, type: { value: '2' } }]),
     // Two years, ended, two trips
     cal('winter', `${year - 2}-12-15`, `${year - 1}-01-15`, [true, false, false, false, false, false, true]),
@@ -58,7 +58,7 @@ function Panel({ label, setup, height = 760, click }: { label: string; setup: (d
 
 const samples: GalleryGroupSamples = {
     CalendarContent: () => <>
-        <LeftPanelState label="dates, trips and exception dates under each id; ended (danger), starts later (muted), both years when they differ, a long id" setup={fill()}>
+        <LeftPanelState label="id with ended (danger) or starts later (muted) on the right; dates with trips on the right; both years when they differ; a long id" setup={fill()}>
             <CalendarContent />
         </LeftPanelState>
         <LeftPanelState label="empty" setup={fill([])}>
@@ -68,7 +68,7 @@ const samples: GalleryGroupSamples = {
 
     CalendarContentDetail: () => <>
         <Panel label="weekdays: a check on each selected day; weekdays / weekend / every day under them (Tab: focus ring)" setup={open(0)} />
-        <Panel label="ended: a warning (saving stays allowed)" setup={open(1)} />
+        <Panel label="ended: a neutral note (saving stays allowed)" setup={open(1)} />
         <Panel label="delete: says how many trips use it (the dialog covers the page, as in the app; with none: No trips use it.)" setup={open(1)} height={560} click='[aria-label="delete calendar winter"]' />
     </>,
 };

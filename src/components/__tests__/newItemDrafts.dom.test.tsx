@@ -221,9 +221,9 @@ describe('trips', () => {
         await u.type(field('trip name'), 'Morning express');
 
         await u.click(screen.getByRole('button', { name: 'select route' }));
-        await u.click(screen.getByText('Sukhumvit · R1', { selector: 'li' }));
+        await u.click(screen.getByText('Sukhumvit (R1)', { selector: 'li' }));
         await u.click(screen.getByRole('button', { name: 'select service' }));
-        await u.click(screen.getByText('weekday · mon–fri', { selector: 'li' }));
+        await u.click(screen.getByText('weekday (mon–fri)', { selector: 'li' }));
         expect(hint()).toBe('incomplete: first and last stop times');
 
         // Each stop's times are inputs in its row

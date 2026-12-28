@@ -80,7 +80,7 @@ function Corner({ line, stops = [] }: { line: Point[], stops?: Point[] }) {
 
 const samples: GalleryGroupSamples = {
     RouteContent: () => <>
-        <LeftPanelState label="routes: colour bar, name and id, no name, no line drawn, a pale colour, a long name (hover or Tab: brings it forward on the map, tooltip when cut)" setup={fill(ROUTES)}>
+        <LeftPanelState label="routes: colour bar, name with its id below, no name, no line drawn (right, in place of the trips), a pale colour, a long name (hover or Tab: brings it forward on the map, tooltip when cut)" setup={fill(ROUTES)}>
             <RouteContent />
         </LeftPanelState>
         <LeftPanelState label="a route open (selected row)" setup={fill(ROUTES, 1)}>

@@ -1,4 +1,4 @@
-import { FOCUS_RING, WARNING_BOX } from '../../theme/styles';
+import { FOCUS_RING, NOTE_BOX } from '../../theme/styles';
 export type RouteShapeWarningProps = {
     /** The segments that couldn't be routed, e.g. "station_003 → station_004" */
     segments: string[];
@@ -15,7 +15,7 @@ export type RouteShapeWarningProps = {
 export default function RouteShapeWarning({ segments, routing, onRetry }: RouteShapeWarningProps) {
     if (segments.length === 0) return null;
     return (
-        <div role="status" className={WARNING_BOX}>
+        <div role="status" className={NOTE_BOX}>
             <ul className="space-y-0.5">
                 {segments.map(segment => <li key={segment}>couldn't route {segment}</li>)}
             </ul>

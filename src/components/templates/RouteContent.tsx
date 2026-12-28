@@ -20,8 +20,8 @@ const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
 /**
  * A route in the routes list: its colour as an upright bar, its name with its id below
- * (the id alone without a name; "no line drawn" without a shape), its number of stops and
- * trips. Hovering or focusing it brings the route forward on the map (routeFocus, the
+ * (the id alone without a name), and on the right its number of stops and trips ("no line
+ * drawn" in place of the trips without a shape). Hovering or focusing it brings the route forward on the map (routeFocus, the
  * others faded; the map doesn't move); leaving it puts everything back. A name cut short
  * is shown in full in a tooltip.
  */
@@ -48,21 +48,19 @@ const RouteRow = memo(function RouteRow({ route, index, trips, isSelected, onSel
             onSelect={() => onSelect(index)}
             onReveal={reveal}
             onConceal={conceal}
-            tooltip={{ id: `route-row-${index}-full`, text: name ? `${name} · ${id}` : id, show: cut }}
+            tooltip={{ id: `route-row-${index}-full`, text: name ? `${name} (${id})` : id, show: cut }}
         >
             <div className="flex items-center gap-2.5">
                 <RouteLine color={route.color} />
                 <div className="min-w-0 flex-1">
                     <span ref={titleRef} className="block truncate text-sm font-medium text-ink">{name || id}</span>
-                    {(name || noLine) && (
-                        <span className="block truncate text-xs text-ink-muted">
-                            {name ? id : ''}{name && noLine ? ' · ' : ''}{noLine ? 'no line drawn' : ''}
-                        </span>
-                    )}
+                    {/* Commas only for screen readers: "Sukhumvit, R1, 3 stops, 2 trips" */}
+                    {name && <><span className="sr-only">, </span><span className="block truncate text-xs text-ink-muted">{id}</span></>}
                 </div>
                 <div className="shrink-0 text-right text-xs tabular-nums">
-                    <span className="block text-ink">{plural(route.stopIds.length, 'stop')}</span>
-                    <span className="block text-ink-muted">{trips === 0 ? 'no trips' : plural(trips, 'trip')}</span>
+                    <span className="block text-ink"><span className="sr-only">, </span>{plural(route.stopIds.length, 'stop')}</span>
+                    {/* No line: that, in place of the trip count */}
+                    <span className="block text-ink-muted"><span className="sr-only">, </span>{noLine ? 'no line drawn' : trips === 0 ? 'no trips' : plural(trips, 'trip')}</span>
                 </div>
             </div>
         </ListRow>

@@ -5,6 +5,7 @@ import ExceptionSection from '../../../components/molecules/ExceptionSection';
 import { calculateStopTimes } from '../../../services/autoStopTimes';
 import type { ExceptionDate, Route } from '../../../types';
 import SearchLocation from '../../../components/molecules/SearchLocation';
+import RouteShapeWarning from '../../../components/molecules/RouteShapeWarning';
 import { geoApi, type GeocodingResult } from '../../../services/api';
 import { PANEL_WIDTH } from '../../../services/mapFocus';
 import { DETAIL_PANEL_FILL, PANEL_FRAME, TOP_CONTROLS_RIGHT } from '../../../theme/styles';
@@ -167,5 +168,13 @@ const samples: GalleryGroupSamples = {
         </PanelState>
     </>,
     SearchLocation: () => <SearchStates />,
+    RouteShapeWarning: () => <>
+        <PanelState label="one segment couldn't be routed: a neutral note (no border, no icon), saving stays allowed" padded>
+            <RouteShapeWarning segments={['station_003 → station_004']} routing={false} onRetry={noop} />
+        </PanelState>
+        <PanelState label="two segments, retrying" padded>
+            <RouteShapeWarning segments={['station_003 → station_004', 'station_007 → station_008']} routing onRetry={noop} />
+        </PanelState>
+    </>,
 };
 export default samples;

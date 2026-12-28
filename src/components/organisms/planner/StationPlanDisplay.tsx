@@ -260,7 +260,7 @@ export default function StationPlanDisplay() {
                     }}
                 >
                     <div
-                        title={routeReview === 'adjusting' ? 'drag to move · click to remove' : `via point ${i + 1}`}
+                        title={routeReview === 'adjusting' ? 'drag to move, click to remove' : `via point ${i + 1}`}
                         className={`w-5 h-5 rounded-full bg-white border-2 border-primary text-[10px] font-bold text-primary flex items-center justify-center shadow ${routeReview === 'adjusting' ? 'cursor-move' : ''}`}
                     >
                         {i + 1}

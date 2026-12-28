@@ -5,7 +5,7 @@ import ConfirmDialog from './ConfirmDialog';
 import Notice from './Notice';
 import { normalizeTime } from '../../services/gtfsTime';
 import type { AutoTimesInput } from '../../services/autoStopTimes';
-import { SECONDARY_ACTION } from '../../theme/styles';
+import { NOTE_BOX, SECONDARY_ACTION } from '../../theme/styles';
 
 interface AutoCalculateSectionProps {
     /** Some stop has a time already: says they are replaced, and asks before overwriting */
@@ -95,7 +95,7 @@ export default function AutoCalculateSection({ hasTimes, stopCount, onCalculate,
                     />
                 </div>
                 {hasTimes && (
-                    <p className="rounded-md bg-panel-inset p-3">This replaces the times shown now. Nothing is saved until you press save.</p>
+                    <p className={NOTE_BOX}>This replaces the times shown now. Nothing is saved until you press save.</p>
                 )}
                 <Notice>{error}</Notice>
             </ConfirmDialog>

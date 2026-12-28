@@ -35,7 +35,8 @@ class FakeWorker {
     send(message: object) { act(() => this.onmessage!({ data: { runId: this.request.runId, ...message } })); }
     finish() {
         const station = { position: { lat: 60.18, lng: 24.94 }, index: 1, nearbyPOIs: [] };
-        this.send({ type: 'done', result: { count: null, stationCount: 1, plan: { stations: [station], diagnostics: {} } } });
+        const diagnostics = { methodRequested: 'gravity-sa', methodUsed: 'gravity-sa+fill', seed: 42, objective: 'accessibility' };
+        this.send({ type: 'done', result: { count: null, stationCount: 1, plan: { stations: [station], diagnostics } } });
     }
 }
 
@@ -181,5 +182,26 @@ describe('a running plan', () => {
         expect(results().className).not.toContain('opacity-40');
         expect(planDimmed.get()).toBeNull();
         expect(worker.terminate).toHaveBeenCalled();
+    });
+});
+
+describe('the results', () => {
+    it('a line each: stations, the share of places within walking reach, the method; a station by its name (id)', async () => {
+        const { worker } = await startPlanning();
+        worker.finish();
+        const list = screen.getByRole('list', { name: 'planned stations' });
+        expect([...list.previousElementSibling!.children].map(line => line.textContent))
+            .toEqual(['1 station', '50% of places within 500 m', 'method: Gravity-SA']);
+        expect(list.querySelector('span.truncate')?.textContent).toBe('station 1 (station_001)');
+        expect(/[·•]/.test(list.parentElement!.textContent!)).toBe(false);
+    });
+
+    it('"why these stations?" says, a line each, the method by its UI name, the random seed and the objective stored with the result', async () => {
+        const { user, worker } = await startPlanning();
+        worker.finish();
+        await user.click(screen.getByRole('button', { name: 'why these stations?' }));
+        const lines = [...screen.getByText('random seed: 42').parentElement!.children].map(line => line.textContent);
+        expect(lines.slice(0, 3)).toEqual(['method: Gravity-SA (topped up with evenly spaced candidates)', 'random seed: 42', 'objective: accessibility']);
+        expect(lines.join(' ')).not.toMatch(/[·•]|requested/);
     });
 });

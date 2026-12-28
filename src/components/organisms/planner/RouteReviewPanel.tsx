@@ -58,7 +58,7 @@ export default function RouteReviewPanel({
                             >
                                 <input type="radio" name="route-option" checked={i === selected} onChange={() => onSelect(i)} />
                                 <span className="font-medium">{i === 0 ? 'suggested' : `alternative ${i}`}</span>
-                                <span className="ml-auto text-ink-muted">{km(option.distanceM)} · {min(option.durationS)}</span>
+                                <span className="ml-auto text-ink-muted">{km(option.distanceM)}, {min(option.durationS)}</span>
                             </label>
                         ))}
                     </div>
@@ -76,11 +76,11 @@ export default function RouteReviewPanel({
             {review === 'adjusting' && (
                 <>
                     <p className="text-xs text-ink-muted mb-1">
-                        click the map to add a via point · drag to move · click a via point to remove it
+                        click the map to add a via point, drag one to move it, click one to remove it
                     </p>
                     <p className="text-xs text-ink-muted mb-2">
                         {viaCount} via point{viaCount !== 1 ? 's' : ''}
-                        {loading ? ' · re-routing…' : adjusted && viaCount > 0 ? ` · ${km(adjusted.distanceM)} · ${min(adjusted.durationS)}` : ''}
+                        {loading ? ', re-routing…' : adjusted && viaCount > 0 ? `, ${km(adjusted.distanceM)}, ${min(adjusted.durationS)}` : ''}
                     </p>
                     <div className="grid grid-cols-2 gap-2">
                         <button

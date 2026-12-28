@@ -126,18 +126,23 @@ export function stopTimeProblems(sequence: readonly TimedStop[]): StopTimeProble
     });
 }
 
-/** "08:00:00 → 08:14:12 · 14 min 12 s · 7 stops"; a time that isn't known yet is "–" */
-export function tripSummary(sequence: readonly TimedStop[]): string {
+/**
+ * A trip's times and size, shown on two lines: times "08:00:00 → 08:14:12" (a time that
+ * isn't known yet is "–") and details "14 min 12 s, 7 stops"
+ */
+export function tripSummary(sequence: readonly TimedStop[]): { times: string, details: string } {
     const first = sequence[0]?.stopTime;
     const last = sequence[sequence.length - 1]?.stopTime;
     const start = normalizeTime(first?.departureTime) ?? normalizeTime(first?.arrivalTime);
     const end = normalizeTime(last?.arrivalTime) ?? normalizeTime(last?.departureTime);
     const seconds = start && end ? timeToSeconds(end)! - timeToSeconds(start)! : -1;
-    return [
-        `${start ?? '–'} → ${end ?? '–'}`,
-        ...(seconds >= 0 ? [formatDuration(seconds)] : []),
-        `${sequence.length} ${sequence.length === 1 ? 'stop' : 'stops'}`,
-    ].join(' · ');
+    return {
+        times: `${start ?? '–'} → ${end ?? '–'}`,
+        details: [
+            ...(seconds >= 0 ? [formatDuration(seconds)] : []),
+            `${sequence.length} ${sequence.length === 1 ? 'stop' : 'stops'}`,
+        ].join(', '),
+    };
 }
 
 // ---- the trips list ------------------------------------------------------------------------

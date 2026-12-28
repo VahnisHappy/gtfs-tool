@@ -116,7 +116,7 @@ function PaletteCard({ name, value }: { name: string; value: string }) {
             <div className="mb-2 h-10 rounded border border-line" style={{ background: value }} />
             <p className="font-semibold">{name} <code className="font-normal text-ink-muted">{value}</code></p>
             <p className="mt-1 text-ink-muted">{uses.length ? uses.join(', ') : 'in no token or map colour'}</p>
-            <UsageDetails load={load} label={<><code>PALETTE.{name}</code>{' · '}</>} />
+            <UsageDetails load={load} label={<><code>PALETTE.{name}</code>{': '}</>} />
         </div>
     );
 }
@@ -143,7 +143,7 @@ function FamilyRow({ value, usage, render }: { value: string; usage: Usage; rend
     return (
         <li className="flex items-baseline gap-4">
             <span className="w-64 shrink-0 text-ink">{render(value)}</span>
-            <UsageDetails load={load} label={<><code className="text-ink">{value}</code>{' · '}</>} />
+            <UsageDetails load={load} label={<><code className="text-ink">{value}</code>{': '}</>} />
         </li>
     );
 }

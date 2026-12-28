@@ -14,15 +14,16 @@ export type TripCardProps = {
 }
 
 /**
- * A trip in the trips list: first departure → last arrival, its name and id (cut short
- * with "…", in full in a tooltip), the days it runs and its number of stops. A missing
- * calendar is named in the danger colour.
+ * A trip in the trips list: first departure → last arrival, its name (its id when it has
+ * none; cut short with "…", in full in a tooltip), and on the right the days it runs and
+ * its number of stops. A missing calendar is named in the danger colour.
  */
 function TripCard({ trip, index, days, isSelected, onSelect }: TripCardProps) {
     const span = tripTimeSpan(trip);
     const stopCount = trip.stopTimes.length;
     const id = trip.id.value;
-    const title = trip.shortName ? `${trip.shortName} · ${id}` : id;
+    // Its name; the id only when it has none
+    const title = trip.shortName || id;
     const titleRef = useRef<HTMLSpanElement>(null);
     // Measured only when the row is hovered or focused (1,000 rows are not measured on every render)
     const [cut, setCut] = useState(false);
@@ -49,9 +50,12 @@ function TripCard({ trip, index, days, isSelected, onSelect }: TripCardProps) {
                     ) : (
                         <span className="block text-sm italic text-ink-muted">no times yet</span>
                     )}
+                    {/* Commas only for screen readers: "06:15 → 06:55, Early bird, sat, sun, 3 stops" */}
+                    <span className="sr-only">, </span>
                     <span ref={titleRef} className="block truncate text-xs text-ink-muted">{title}</span>
                 </div>
                 <div className="min-w-0 max-w-[45%] shrink-0 text-right text-xs">
+                    <span className="sr-only">, </span>
                     {days !== null ? (
                         <span className="block text-ink">{days}</span>
                     ) : (
@@ -59,7 +63,7 @@ function TripCard({ trip, index, days, isSelected, onSelect }: TripCardProps) {
                             {trip.serviceId ? `service ${trip.serviceId} not found` : 'no service'}
                         </span>
                     )}
-                    <span className="block tabular-nums text-ink-muted">{stopCount} {stopCount === 1 ? 'stop' : 'stops'}</span>
+                    <span className="block tabular-nums text-ink-muted"><span className="sr-only">, </span>{stopCount} {stopCount === 1 ? 'stop' : 'stops'}</span>
                 </div>
             </div>
         </ListRow>
