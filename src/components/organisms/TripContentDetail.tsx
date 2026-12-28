@@ -19,7 +19,7 @@ import Notice from "../molecules/Notice";
 import RightPanel from './RightPanel';
 import DeleteDialog from "./DeleteDialog";
 import { useDeleteFlow } from "../../hooks/useDeleteFlow";
-import { useGuardedPanel } from "../../hooks/unsavedChanges";
+import { saveFromForm, useGuardedPanel } from "../../hooks/unsavedChanges";
 import { detailTitle } from "../../services/panelTitle";
 import { weekdaysLabel } from "../../services/dates";
 import { routeBounds } from "../../services/mapFocus";
@@ -172,7 +172,10 @@ export default function TripContentDetail() {
 
     const tripId = isEditMode ? selectedTrip?.id?.value ?? '' : '';
     const requestClose = useGuardedPanel({
-        isOpen: !!isOpen, isDirty: methods.formState.isDirty, label: tripId ? `trip ${tripId}` : 'the new trip', discard,
+        isOpen: !!isOpen, isDirty: methods.formState.isDirty, kind: 'trip', discard,
+        name: selectedTrip?.mode === 'new' ? null : selectedTrip?.shortName || tripId,
+        // What attemptSave does (blocked while something is missing: every error shows)
+        save: () => saveFromForm(handleSubmit, onSubmit, { blocked: saveBlocked }),
     });
 
     const [deleteTrip] = useDeleteTripMutation();
@@ -205,11 +208,11 @@ export default function TripContentDetail() {
         return { ...options, stopId, arrivalTime: { value: parseTimeString(arrivalTime) }, departureTime: { value: parseTimeString(departureTime) } };
     };
 
-    const onSubmit = async (data: TripFormData) => {
+    const onSubmit = async (data: TripFormData): Promise<boolean> => {
         setSaveError(null);
         // The id as typed (required: save is off while it's empty or taken)
         const tripIdToSave = isEditMode ? data.tripId : data.tripId.trim();
-        if (!tripIdToSave) return;
+        if (!tripIdToSave) return false;
         const shortName = data.tripName?.trim() || undefined;
         try {
             // Convert to API format
@@ -229,7 +232,7 @@ export default function TripContentDetail() {
             // Validate that we have stop times
             if (apiData.stop_times.length === 0) {
                 setSaveError('At least one stop needs a time before the trip can be saved.');
-                return;
+                return false;
             }
 
             console.log('Sending trip data to API:', apiData);
@@ -273,12 +276,14 @@ export default function TripContentDetail() {
             }
             
             dispatch(closeTripDetail());
+            return true;
         } catch (error: any) {
             console.error('Failed to save trip:', error);
             
             // The panel stays open with the user's values, so saving can be retried
             const reason = error?.data?.message || error?.message || 'unknown error';
             setSaveError(`Couldn't save the trip: ${reason}. Your changes are still here — try saving again.`);
+            return false;
         }
     };
 

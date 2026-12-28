@@ -75,11 +75,11 @@ export function PanelState({ label, padded = false, children }: { label: string;
 }
 
 /** A panel state that opens a dialog over itself (Modal `contained`): tall enough for it, and its host */
-export function DialogPanelState({ label, children }: { label: string; children: ReactNode }) {
+export function DialogPanelState({ label, width = PANEL_WIDTH.right, height = 600, children }: { label: string; width?: number; height?: number; children: ReactNode }) {
     const [host, setHost] = useState<HTMLElement | null>(null);
     return (
         <State label={label}>
-            <div ref={setHost} style={{ width: PANEL_WIDTH.right }} className={`relative h-[600px] p-4 ${PANEL_FRAME} ${DETAIL_PANEL_FILL}`}>
+            <div ref={setHost} style={{ width, height }} className={`relative p-4 ${PANEL_FRAME} ${DETAIL_PANEL_FILL}`}>
                 <ModalHost.Provider value={host}>{children}</ModalHost.Provider>
             </div>
         </State>

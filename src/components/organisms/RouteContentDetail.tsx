@@ -23,7 +23,7 @@ import FormColorPicker from "../molecules/FormColorPicker";
 import RightPanel from './RightPanel';
 import DeleteDialog from "./DeleteDialog";
 import { useDeleteFlow } from "../../hooks/useDeleteFlow";
-import { useGuardedPanel } from "../../hooks/unsavedChanges";
+import { saveFromForm, useGuardedPanel } from "../../hooks/unsavedChanges";
 import { routeDeleteImpact } from "../../services/deleteImpact";
 import { routeFocus } from "../../services/stopHighlight";
 import { routeBounds } from "../../services/mapFocus";
@@ -160,7 +160,12 @@ export default function RouteContentDetail() {
     };
 
     const routeId = selectedRoute?.mode === 'edit' ? selectedRoute.id.value : '';
-    const requestClose = useGuardedPanel({ isOpen: !!isOpen, isDirty, label: routeId ? `route ${routeId}` : 'the new route', discard });
+    const requestClose = useGuardedPanel({
+        isOpen: !!isOpen, isDirty, kind: 'route', discard,
+        name: isNew ? null : selectedRoute?.name?.value || routeId,
+        // What the save button does (blocked while something is missing: every error shows)
+        save: () => saveFromForm(handleSubmit, onSubmit, { blocked: missing.length > 0 || idTaken }),
+    });
 
     const deletion = useDeleteFlow({
         impact: () => routeDeleteImpact(routeId, trips),
@@ -185,18 +190,18 @@ export default function RouteContentDetail() {
     /** After a save attempt, too few stops says so in red under the stop sequence */
     const stopsError = methods.formState.submitCount > 0 && stopCount < MIN_ROUTE_STOPS ? `add at least ${MIN_ROUTE_STOPS} stops` : undefined;
 
-    const onSubmit = async (data: RouteFormData) => {
-        if (!editingRoute || missing.length > 0) return;
+    const onSubmit = async (data: RouteFormData): Promise<boolean> => {
+        if (!editingRoute || missing.length > 0) return false;
         setSaveError(null);
         // The id as typed (required: save is off while it's empty or taken)
         const routeId = isNew ? data.route_id.trim() : data.route_id;
-        if (!routeId) return;
+        if (!routeId) return false;
 
         try {
             // A new route's id must be free, also on the server (a route that failed to load)
             if (isNew && await idInUse(routeId, otherRouteIds, routesApi.getById)) {
                 setError('route_id', { type: 'taken', message: duplicateIdMessage('route', routeId) }, { shouldFocus: true });
-                return;
+                return false;
             }
 
             // The route's stops, by stop_id (route_stop_ids)
@@ -250,10 +255,12 @@ export default function RouteContentDetail() {
             }
 
             dispatch(closeRouteDetail());
+            return true;
         } catch (err) {
             console.error("Failed to save route:", err);
             // The panel stays open with the user's values, so saving can be retried
             setSaveError(`Couldn't save the route: ${errorReason(err)}. Your changes are still here — try saving again.`);
+            return false;
         }
     };
 

@@ -6,6 +6,9 @@ import { calculateStopTimes } from '../../../services/autoStopTimes';
 import type { ExceptionDate, Route } from '../../../types';
 import SearchLocation from '../../../components/molecules/SearchLocation';
 import RouteShapeWarning from '../../../components/molecules/RouteShapeWarning';
+import { UnsavedChangesDialog } from '../../../components/organisms/UnsavedChangesProvider';
+import DeleteDialog from '../../../components/organisms/DeleteDialog';
+import type { DeleteImpact } from '../../../services/deleteImpact';
 import { geoApi, type GeocodingResult } from '../../../services/api';
 import { PANEL_WIDTH } from '../../../services/mapFocus';
 import { DETAIL_PANEL_FILL, PANEL_FRAME, TOP_CONTROLS_RIGHT } from '../../../theme/styles';
@@ -140,6 +143,15 @@ function ExceptionStates({ initial }: { initial: ExceptionDate[] }) {
     );
 }
 
+/** A delete dialog as a detail panel opens it (the impact the panel worked out) */
+const deleteState = (impact: Partial<DeleteImpact>, busy = false) => ({
+    isOpen: true, busy, error: null, impact: { blockingTrips: [], routesUpdated: [], routesDeleted: [], ...impact },
+});
+/** The dialogs' narrowest room: a 260 px panel, where the answers wrap */
+const NARROW = 260;
+/** The page, as "save your changes?" covers it in the app (the dialog at its widest) */
+const PAGE = 520;
+
 const samples: GalleryGroupSamples = {
     AutoCalculateSection: () => <>
         <DialogPanelState label="fill in times: the trip has times">
@@ -166,6 +178,32 @@ const samples: GalleryGroupSamples = {
                 exceptionRow('c', '2026-05-01', '1'),
             ]} />
         </PanelState>
+    </>,
+    ConfirmDialog: () => <>
+        <DialogPanelState label="save your changes?: an edited stop (focus starts on save)" width={PAGE} height={300}>
+            <UnsavedChangesDialog contained pending={{ kind: 'stop', name: 'Siam Square' }} saving={false} onSave={noop} onDiscard={noop} onKeepEditing={noop} />
+        </DialogPanelState>
+        <DialogPanelState label="a new trip" width={PAGE} height={300}>
+            <UnsavedChangesDialog contained pending={{ kind: 'trip', name: null }} saving={false} onSave={noop} onDiscard={noop} onKeepEditing={noop} />
+        </DialogPanelState>
+        <DialogPanelState label="saving… (every answer waits)" width={PAGE} height={300}>
+            <UnsavedChangesDialog contained pending={{ kind: 'calendar', name: 'weekday' }} saving onSave={noop} onDiscard={noop} onKeepEditing={noop} />
+        </DialogPanelState>
+        <DialogPanelState label="narrow: the answers wrap" width={NARROW} height={340}>
+            <UnsavedChangesDialog contained pending={{ kind: 'route', name: 'Sukhumvit Line' }} saving={false} onSave={noop} onDiscard={noop} onKeepEditing={noop} />
+        </DialogPanelState>
+        <DialogPanelState label="delete: cancel (focused) and a solid delete" height={380}>
+            <DeleteDialog contained itemLabel="stop station_003 (Siam)" state={deleteState({ routesUpdated: ['R1', 'R4'] })} onConfirm={noop} onCancel={noop} />
+        </DialogPanelState>
+        <DialogPanelState label="delete a calendar no trips use" height={300}>
+            <DeleteDialog contained tripCount itemLabel="calendar winter" state={deleteState({})} onConfirm={noop} onCancel={noop} />
+        </DialogPanelState>
+        <DialogPanelState label="can't delete: used by trips" height={360}>
+            <DeleteDialog contained tripCount itemLabel="calendar weekday" state={deleteState({ blockingTrips: ['T1', 'T2', 'T3'] })} onConfirm={noop} onCancel={noop} />
+        </DialogPanelState>
+        <DialogPanelState label="narrow delete, deleting…" width={NARROW} height={340}>
+            <DeleteDialog contained itemLabel="route R1 (Sukhumvit)" state={deleteState({}, true)} onConfirm={noop} onCancel={noop} />
+        </DialogPanelState>
     </>,
     SearchLocation: () => <SearchStates />,
     RouteShapeWarning: () => <>

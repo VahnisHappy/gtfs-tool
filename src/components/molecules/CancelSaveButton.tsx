@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef } from 'react';
 import { FOCUS_RING } from '../../theme/styles';
+import { focusFirstFieldError } from '../../services/fieldErrorFocus';
 
 interface CancelSaveButtonProps {
   onCancel: () => void;
@@ -49,13 +50,7 @@ export default function CancelSaveButton({
   /** A blocked save: the panel shows its errors, then the first one (or its field) gets focus */
   const blockedSave = async () => {
     await onBlockedSave?.();
-    requestAnimationFrame(() => {
-      const error = firstError();
-      if (!error) return;
-      const field = [...(saveRef.current?.closest('aside')?.querySelectorAll<HTMLElement>('[aria-describedby]') ?? [])]
-        .find(el => el.getAttribute('aria-describedby')!.split(' ').includes(error.id));
-      (field ?? error).focus();
-    });
+    requestAnimationFrame(() => focusFirstFieldError(saveRef.current?.closest('aside')));
   };
 
   return (
@@ -86,7 +81,9 @@ export default function CancelSaveButton({
           <button
             type="button"
             ref={saveRef}
-          onClick={disabled ? () => { void blockedSave(); } : onSave}
+            // What the unsaved-changes dialog's "save" falls back to focusing (fieldErrorFocus.ts)
+            data-panel-save
+            onClick={disabled ? () => { void blockedSave(); } : onSave}
             className={`h-9 px-6 text-sm rounded-md border transition-colors ${disabled
               ? 'cursor-not-allowed border-line bg-panel-hover text-ink-muted'
               : 'border-primary bg-primary text-white hover:bg-primary-hover'} ${FOCUS_RING}`}

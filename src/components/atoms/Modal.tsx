@@ -16,6 +16,10 @@ export type ModalProps = {
   footer?: ReactNode;
   /** Opened from inside a right panel: covers only that panel (rounded like it), not the page */
   contained?: boolean;
+  /** false: no × button (a question with its own way out, ConfirmDialog); Escape and the backdrop still close */
+  closeButton?: boolean;
+  /** Classes of the footer row (default: right-aligned under a thin line) */
+  footerClassName?: string;
 };
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -29,7 +33,8 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
  * to where it was when it closes.
  */
 export default function Modal({
-  isOpen, onClose, children, title, footer, contained = false,
+  isOpen, onClose, children, title, footer, contained = false, closeButton = true,
+  footerClassName = 'flex justify-end gap-3 border-t border-line px-6 py-4',
   panelClassName = 'bg-white rounded-lg shadow-xl max-w-2xl',
   titleClassName = 'text-2xl font-bold',
 }: ModalProps) {
@@ -87,14 +92,14 @@ export default function Modal({
         {title && (
           <div className="flex items-center justify-between px-6 pt-5">
             <h2 id={titleId} className={titleClassName}>{title}</h2>
-            <button
+            {closeButton && <button
               type="button"
               onClick={onClose}
               aria-label="Close"
               className="rounded p-1 text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
-            </button>
+            </button>}
           </div>
         )}
 
@@ -103,7 +108,7 @@ export default function Modal({
           {children}
         </div>
 
-        {footer && <div className="flex justify-end gap-3 border-t border-line px-6 py-4">{footer}</div>}
+        {footer && <div className={footerClassName}>{footer}</div>}
       </div>
     </div>,
     host,

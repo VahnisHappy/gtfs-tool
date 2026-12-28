@@ -5,7 +5,7 @@ export type EditorNavigationApi = {
     /**
      * Switch the editor tab, through the unsaved-changes check of an open
      * detail panel. Leaving the stops tab closes the station planner, after
-     * asking "Discard the unsaved plan?" if it has one. `then` runs once the
+     * asking "discard the unsaved plan?" if it has one. `then` runs once the
      * switch happened (not if the user kept editing).
      */
     switchTab: (tab: Content, then?: () => void) => void;

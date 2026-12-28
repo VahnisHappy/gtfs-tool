@@ -20,7 +20,7 @@ import { ID_FALLBACK_PREFIX, ID_LOCKED_HINT, ID_RULES, duplicateIdMessage, idInU
 import RightPanel from './RightPanel';
 import DeleteDialog from "./DeleteDialog";
 import { useDeleteFlow } from "../../hooks/useDeleteFlow";
-import { useGuardedPanel } from "../../hooks/unsavedChanges";
+import { saveFromForm, useGuardedPanel } from "../../hooks/unsavedChanges";
 import { calendarDeleteImpact } from "../../services/deleteImpact";
 import { detailTitle } from "../../services/panelTitle";
 import { aDateToString, serviceState, stringToADate, todayString } from "../../services/dates";
@@ -167,7 +167,10 @@ export default function CalendarContentDetail() {
     const exceptionsChanged = JSON.stringify(exceptions) !== JSON.stringify(selectedCalendar?.mode === 'edit' ? selectedCalendar.exceptions ?? [] : []);
     const isDirty = methods.formState.isDirty || exceptionsChanged;
     const requestClose = useGuardedPanel({
-        isOpen: !!isOpen, isDirty, label: originalServiceId ? `calendar ${originalServiceId}` : 'the new calendar', discard,
+        isOpen: !!isOpen, isDirty, kind: 'calendar', discard,
+        name: isNew ? null : originalServiceId,
+        // What attemptSave does (the exception rows show their errors too)
+        save: () => saveFromForm(handleSubmit, onSubmit, { blocked: saveBlocked, before: () => touchExceptions(exceptions.map(ex => ex.id.value)) }),
     });
 
     const deletion = useDeleteFlow({
@@ -209,16 +212,16 @@ export default function CalendarContentDetail() {
         ))
     }
 
-    const onSubmit = async (data: CalendarFormData) => {
+    const onSubmit = async (data: CalendarFormData): Promise<boolean> => {
         setSaveError(null);
         // The id as typed (required: save is off while it's empty or taken)
         const serviceId = isNew ? data.service_id.trim() : data.service_id;
-        if (!serviceId) return;
+        if (!serviceId) return false;
         try {
             // A new calendar's service id must be free, also on the server (one that failed to load)
             if (isNew && await idInUse(serviceId, knownServiceIds, calendarsApi.getById)) {
                 setError('service_id', { type: 'taken', message: duplicateIdMessage('service', serviceId) }, { shouldFocus: true });
-                return;
+                return false;
             }
 
             // Format dates from YYYY-MM-DD to YYYYMMDD for GTFS
@@ -302,10 +305,12 @@ export default function CalendarContentDetail() {
             }
 
             dispatch(closeCalendarDetail());
+            return true;
         } catch (error) {
             console.error('Failed to save calendar:', error);
             // The panel stays open with the user's values; saving again is safe (the API replaces what was saved)
             setSaveError(`Couldn't save the calendar: ${errorReason(error)}. Your changes are still here — try saving again.`);
+            return false;
         }
     }
 

@@ -23,7 +23,7 @@ import DeleteDialog from './DeleteDialog';
 import { useDeleteFlow } from '../../hooks/useDeleteFlow';
 import { useMoveOpenStop } from '../../hooks/useMoveOpenStop';
 import { coordinateError, nearbyStop, validPosition } from '../../services/stopPlacement';
-import { useGuardedPanel } from '../../hooks/unsavedChanges';
+import { saveFromForm, useGuardedPanel } from '../../hooks/unsavedChanges';
 import { stopDeleteImpact } from '../../services/deleteImpact';
 
 /** The lat/lon arrows and up/down keys: 0.0001° (about 11 m), with Shift 0.001° (about 110 m) */
@@ -219,13 +219,13 @@ export default function StopContentDetail() {
   /** A new stop placed within a few metres of another one: probably a duplicate, but allowed */
   const closeTo = selectedStop?.mode === 'new' && position ? nearbyStop(position, stops, selectedStop.stopIndex) : null;
 
-  const onSubmit = async (data: StopFormData) => {
+  const onSubmit = async (data: StopFormData): Promise<boolean> => {
     setSaveError(null);
     setUnrouted([]);
     // The id as typed (required: save is off while it's empty or taken)
     const stopId = selectedStop?.mode === 'new' ? data.stop_id.trim() : data.stop_id;
-    if (!stopId) return;
-    if (!validPosition(data.stop_lat, data.stop_lon)) return;
+    if (!stopId) return false;
+    if (!validPosition(data.stop_lat, data.stop_lon)) return false;
     try {
       // Clean up the payload: convert string select values to numbers, strip empty optionals
       const cleanData = {
@@ -252,7 +252,7 @@ export default function StopContentDetail() {
         // Also on the server (a stop that failed to load): said under the id field
         if (await idInUse(stopId, otherStopIds, stopsApi.getById)) {
           setError('stop_id', { type: 'taken', message: duplicateIdMessage('stop', stopId) }, { shouldFocus: true });
-          return;
+          return false;
         }
         await stopsApi.create(cleanData);
 
@@ -295,13 +295,15 @@ export default function StopContentDetail() {
         // Saved: discarding no longer puts the stop back, and the form is clean
         if (opened) original.current = { ...opened, ...to };
         reset(data);
-        if (jobs.length > 0 && !await reshapeRoutes(data.stop_id, to, jobs)) return;
+        if (jobs.length > 0 && !await reshapeRoutes(data.stop_id, to, jobs)) return false;
       }
       dispatch(closeStopDetail());
+      return true;
     } catch (error) {
       console.error(error);
       // The panel stays open with the user's values, so saving can be retried
       setSaveError(`Couldn't save the stop: ${errorReason(error)}. Your changes are still here — try saving again.`);
+      return false;
     }
   };
 
@@ -315,7 +317,12 @@ export default function StopContentDetail() {
   };
 
   const stopId = selectedStop?.id?.value ?? '';
-  const requestClose = useGuardedPanel({ isOpen, isDirty, label: `stop ${stopId || '(new)'}`, discard });
+  const requestClose = useGuardedPanel({
+    isOpen, isDirty, kind: 'stop', discard,
+    name: selectedStop?.mode === 'new' ? null : selectedStop?.name?.value || stopId,
+    // What the save button does (blocked while something is missing: every error shows)
+    save: () => saveFromForm(handleSubmit, onSubmit, { blocked: reshaping || missing.length > 0 || idTaken }),
+  });
 
   const deletion = useDeleteFlow({
     impact: () => stopDeleteImpact(stopId, routes, trips),

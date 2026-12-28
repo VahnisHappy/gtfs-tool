@@ -23,7 +23,7 @@ export default function EditorNavigationProvider({ children }: { children: React
     const navigate = useNavigate();
     const store = useStore<RootState>();
     const { guard } = useUnsavedChanges();
-    /** Waiting for an answer to "Discard the unsaved plan?" */
+    /** Waiting for an answer to "discard the unsaved plan?" */
     const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
 
     /** Run `leave` after closing the planner, asking first if its plan would be lost */
@@ -72,7 +72,7 @@ export default function EditorNavigationProvider({ children }: { children: React
             {children}
             <ConfirmDialog
                 isOpen={pendingLeave !== null}
-                title="Discard the unsaved plan?"
+                title="discard the unsaved plan?"
                 confirmLabel="discard"
                 cancelLabel="keep planning"
                 tone="danger"

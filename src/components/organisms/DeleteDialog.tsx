@@ -10,6 +10,8 @@ export type DeleteDialogProps = {
     onCancel: () => void;
     /** Say how many trips use the item, also when none do (a calendar) */
     tripCount?: boolean;
+    /** Over its panel only (the gallery); the app's covers the page */
+    contained?: boolean;
 };
 
 function IdList({ ids }: { ids: string[] }) {
@@ -25,14 +27,15 @@ function IdList({ ids }: { ids: string[] }) {
  * trips use the item; for a stop it also lists the routes that lose it and
  * the routes deleted with it (fewer than 2 stops left).
  */
-export default function DeleteDialog({ itemLabel, state, onConfirm, onCancel, tripCount = false }: DeleteDialogProps) {
+export default function DeleteDialog({ itemLabel, state, onConfirm, onCancel, tripCount = false, contained = false }: DeleteDialogProps) {
     const { impact } = state;
     const trips = impact.blockingTrips.length;
     const blocked = trips > 0;
     return (
         <ConfirmDialog
             isOpen={state.isOpen}
-            title={blocked ? `Can't delete ${itemLabel}` : `Delete ${itemLabel}?`}
+            contained={contained}
+            title={blocked ? `can't delete ${itemLabel}` : `delete ${itemLabel}?`}
             confirmLabel={blocked ? undefined : 'delete'}
             tone="danger"
             busy={state.busy}

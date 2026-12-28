@@ -69,7 +69,7 @@ type LastRun = {
     method: CandidateMethod,
 };
 
-/** A change that drops later work, waiting for "Discard the current plan?" */
+/** A change that drops later work, waiting for "discard the current plan?" */
 type PendingDiscard = { change: () => void, message: string };
 
 /** The stop naming and route fields: a field filling the row beside its label */
@@ -789,7 +789,7 @@ export default function PolygonResultsPanel() {
 
             <ConfirmDialog
                 isOpen={pendingDiscard !== null}
-                title="Discard the current plan?"
+                title="discard the current plan?"
                 confirmLabel="discard"
                 cancelLabel="keep plan"
                 tone="danger"
