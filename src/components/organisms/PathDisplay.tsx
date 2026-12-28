@@ -7,6 +7,8 @@ import { selectEditedRoute } from "../../store/slices/routeSlice";
 import { routeLineFeatures, ROUTE_CLICK_LAYERS, ROUTE_LAYERS, routeKeyAt } from "../../services/routeLines";
 import { useIsDarkMap } from "../../hooks/useMapTheme";
 import { ROUTE_CASING } from "../../theme/colors";
+import { firstLabelLayer, keepLayersBelow } from "../../services/keepLayersBelow";
+import type { LayerBelowMap } from "../../services/keepLayersBelow";
 import type { ExpressionSpecification, FilterSpecification } from "mapbox-gl";
 
 export type PathDisplayProps = {
@@ -21,6 +23,8 @@ export type PathDisplayProps = {
 
 /** The casing on each side of a line (px) */
 const CASING_EACH_SIDE = 1.5;
+/** The route layers, bottom to top: kept in this order below the map's road and place names */
+const ROUTE_LAYER_ORDER = [ROUTE_LAYERS.casing, ROUTE_LAYERS.line, ROUTE_LAYERS.focusCasing, ROUTE_LAYERS.focusLine];
 
 /**
  * The route lines: full colour (overlapping colours don't mix), each with a casing of
@@ -28,6 +32,8 @@ const CASING_EACH_SIDE = 1.5;
  * all casings below all lines, round joins and caps. A focused route (a hovered routes-list
  * row, an open route or trip: routeFocus) is drawn again on top; the others and their
  * casings fade to about 25 %. Focus changes only touch paint and filter, never the data.
+ * All of them sit below the map style's names (roads, places) and above its roads and
+ * bridges; our own layers (planner, stop names) stay above them.
  */
 export default function PathDisplay({ lineWidth, onRouteClick }: PathDisplayProps) {
     const saved = useSelector((state: RootState) => state.routeState.data);
@@ -43,6 +49,12 @@ export default function PathDisplay({ lineWidth, onRouteClick }: PathDisplayProp
     // Clicks and the pointer on the lines, while they're clickable. The pointer is set on the
     // canvas only while over a line, and only a pointer set here is taken off (never a crosshair)
     const { current: mapRef } = useMap();
+    // Below the style's road and place names, also after a style change
+    useEffect(() => {
+        const map = mapRef?.getMap();
+        if (!map) return;
+        return keepLayersBelow(map as unknown as LayerBelowMap, ROUTE_LAYER_ORDER, firstLabelLayer);
+    }, [mapRef]);
     const onClickRef = useRef(onRouteClick);
     useEffect(() => { onClickRef.current = onRouteClick; });
     const clickable = !!onRouteClick;
