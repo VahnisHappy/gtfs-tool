@@ -7,7 +7,7 @@ import ProjectTile, { NoLines, type TilePreview } from "../organisms/ProjectTile
 import { AgencyActions } from "../../store/actions";
 import { agencyApi, errorReason, type AgencyPreviewPayload } from "../../services/api";
 import { projectDeleteFailure } from "../../services/projectDeleteFailure";
-import { LAST_OPENED_KEY, latestFirst } from "../../services/projectPreview";
+import { LAST_OPENED_KEY, latestFirst, projectLabel } from "../../services/projectPreview";
 import Notice from "../molecules/Notice";
 import { PROJECTS_PAGE } from "../../theme/styles";
 import type { Agency } from "../../types";
@@ -24,6 +24,7 @@ const toAgency = (a: Awaited<ReturnType<typeof agencyApi.getAll>>[number]): Agen
     ...(a.agency_phone && { phone: { value: a.agency_phone } }),
     ...(a.agency_fare_url && { fareUrl: { value: a.agency_fare_url } }),
     ...(a.agency_email && { email: { value: a.agency_email } }),
+    ...(a.project_name && { projectName: { value: a.project_name } }),
 });
 
 /**
@@ -87,7 +88,7 @@ export default function Dashboard() {
             onChanged={() => { void loadPreviews(); }}
             notices={<>
                 <Notice className="mb-6">
-                    {deleteFailure && `Couldn't delete ${undeleted ? `"${undeleted.name.value}"` : 'the project'}: ${deleteFailure.reason}. The project is still here.`}
+                    {deleteFailure && `Couldn't delete ${undeleted ? `"${projectLabel(undeleted)}"` : 'the project'}: ${deleteFailure.reason}. The project is still here.`}
                 </Notice>
                 <Notice className="mb-6">
                     {typeof listState === 'object' && `Couldn't load your projects: ${listState.error}. Reload the page to try again.`}

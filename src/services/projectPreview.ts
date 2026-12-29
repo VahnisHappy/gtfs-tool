@@ -6,6 +6,9 @@ import type { Agency } from '../types';
 import type { AgencyPreviewPayload, PreviewPoint } from './api';
 import { roundCorners } from './roundCorners';
 
+/** What a project is called in the app: its project name, or its agency name when it has none */
+export const projectLabel = (agency: Agency): string => agency.projectName?.value.trim() || agency.name.value;
+
 /**
  * The project opened last in this browser: the editor's own choice, kept by the
  * dashboard layout under this key (no time is stored with a project)

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../../store';
 import Tooltip from '../atoms/Tooltip';
+import { projectLabel } from '../../services/projectPreview';
 
 export type ProjectBackButtonProps = {
     /** Leave the editor for the dashboard */
@@ -12,7 +13,8 @@ export type ProjectBackButtonProps = {
 export default function ProjectBackButton({ onBack }: ProjectBackButtonProps) {
     const projectName = useSelector((state: RootState) => {
         const { data, activeAgencyId } = state.agencyState;
-        return data.find(a => a.id.value === activeAgencyId)?.name.value ?? '';
+        const agency = data.find(a => a.id.value === activeAgencyId);
+        return agency ? projectLabel(agency) : '';
     });
     const nameRef = useRef<HTMLSpanElement>(null);
     const [truncated, setTruncated] = useState(false);

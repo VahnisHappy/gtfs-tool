@@ -35,8 +35,8 @@ const CITY_LINES: AgencyPreviewPayload['routes'] = [
 const preview = (id: string, routes: AgencyPreviewPayload['routes'], routeCount: number, stopCount: number, tripCount: number): AgencyPreviewPayload =>
     ({ agency_id: id, route_count: routeCount, stop_count: stopCount, trip_count: tripCount, routes });
 
-const agency = (id: string, name: string, url: string, timezone = 'Europe/Helsinki'): Agency =>
-    ({ id: { value: id }, name: { value: name }, url: { value: url }, timezone: { value: timezone } });
+const agency = (id: string, name: string, url: string, timezone = 'Europe/Helsinki', projectName?: string): Agency =>
+    ({ id: { value: id }, name: { value: name }, url: { value: url }, timezone: { value: timezone }, ...(projectName && { projectName: { value: projectName } }) });
 
 const PROJECTS: { agency: Agency; preview: TilePreview }[] = [
     { agency: agency('hsl', 'HSL', 'https://www.hsl.fi/en'), preview: preview('hsl', CITY_LINES, 8, 106, 1) },
@@ -44,8 +44,8 @@ const PROJECTS: { agency: Agency; preview: TilePreview }[] = [
     { agency: agency('tram', 'Tram study', ''), preview: preview('tram', CITY_LINES.slice(2, 4), 2, 31, 24) },
     // A long url, cut; no timezone
     { agency: agency('night', 'Night buses, a long project name that does not fit', 'https://www.example.com/transit/night-bus-network-2027', ''), preview: preview('night', [CITY_LINES[4], CITY_LINES[5]], 12, 1, 0) },
-    // Not a web address: plain text, no link
-    { agency: agency('draft', 'Feeder lines', 'feeder lines site'), preview: preview('draft', [], 12, 40, 0) },
+    // Not a web address: plain text, no link; a project name, shown instead of the agency name (Feeder lines)
+    { agency: agency('draft', 'Feeder lines', 'feeder lines site', 'Europe/Helsinki', 'Feeder plan 2027'), preview: preview('draft', [], 12, 40, 0) },
     { agency: agency('new', 'Empty draft', 'https://example.com/'), preview: preview('new', [], 0, 0, 0) },
 ];
 
@@ -131,6 +131,25 @@ function Imported({ file, children }: { file: string; children: ReactNode }) {
     return <div ref={ref} className="flex flex-1">{children}</div>;
 }
 
+/** Types into the open dialog's fields once, by label, as the user would (each changed and left) */
+function Typed({ values, children }: { values: Record<string, string>; children: ReactNode }) {
+    const done = useRef(false);
+    useEffect(() => {
+        if (done.current) return;
+        done.current = true;
+        const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+        for (const [label, value] of Object.entries(values)) {
+            const forId = [...document.querySelectorAll('label')].find(l => l.textContent?.trim() === label)?.htmlFor;
+            const input = forId ? document.getElementById(forId) as HTMLInputElement | null : null;
+            if (!input) continue;
+            setValue.call(input, value);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+        }
+    }, [values]);
+    return <>{children}</>;
+}
+
 /** Opens the "…" menu once, as a click would */
 function MenuOpen({ children }: { children: ReactNode }) {
     const ref = useRef<HTMLDivElement>(null);
@@ -177,10 +196,30 @@ const samples: GalleryGroupSamples = {
         <Tile label="imported with notes: what was skipped and why, agencies merged; stays until dismissed">
             <Imported file="notes.zip">{tile(PROJECTS[1])}</Imported>
         </Tile>
+        <Tile label="a project name: shown instead of the agency name">{tile(PROJECTS[3])}</Tile>
     </>,
     ProjectModal: () => <>
         <State label="new project (opens over the page; one at a time)">
             <StoreState><ProjectModal isOpen onClose={noop} /></StoreState>
+        </State>
+    </>,
+    'ProjectModal, id from the agency name': () => <>
+        <State label="the agency id follows the agency name until the user types their own">
+            <StoreState setup={d => d(AgencyActions.setAgencies(PROJECTS.map(p => p.agency)))}>
+                <Typed values={{ 'project name': 'Night network study', 'agency name': 'Chiang Mai Bus' }}><ProjectModal isOpen onClose={noop} /></Typed>
+            </StoreState>
+        </State>
+    </>,
+    'ProjectModal, id already used': () => <>
+        <State label="an agency id the user already has: said under the field as they type">
+            <StoreState setup={d => d(AgencyActions.setAgencies(PROJECTS.map(p => p.agency)))}>
+                <Typed values={{ 'agency id': 'hsl', 'agency name': 'Helsinki night buses' }}><ProjectModal isOpen onClose={noop} /></Typed>
+            </StoreState>
+        </State>
+    </>,
+    'ProjectModal, edit with a project name': () => <>
+        <State label="edit project: the project name first; the agency id can't be changed">
+            <StoreState><ProjectModal isOpen onClose={noop} agency={PROJECTS[3].agency} /></StoreState>
         </State>
     </>,
 };

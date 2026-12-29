@@ -160,9 +160,12 @@ export type Agency = {
     phone?: Field<string>,
     fareUrl?: Field<string>,
     email?: Field<string>,
+    /** Only used in this app (the cards, the editor header), not exported; when empty, the agency name is shown */
+    projectName?: Field<string>,
 }
 
 export type AgencyFormData = {
+    project_name: string,
     agency_id: string,
     agency_name: string,
     agency_url: string,

@@ -1,10 +1,9 @@
 /**
  * IDs that don't collide with the project's existing ones.
  *
- * Saving a route or a calendar with an ID that already exists replaces it
- * (the backend creates are upserts), and a stop with an existing ID fails to
- * save; new IDs are therefore generated to be free, and saving under a used
- * route ID or service ID asks first.
+ * The backend refuses to create an item with an ID the project already has
+ * (409); new IDs are therefore generated to be free, and saving a planned
+ * route under a used route ID asks first and then updates that route.
  */
 
 import { ApiError } from './api';
@@ -54,6 +53,24 @@ export function suggestId(existingIds: Iterable<string>, fallbackPrefix: string)
     for (let n = max + 1; ; n++) {
         const id = `${prefix}${String(n).padStart(width, '0')}`;
         if (!taken.has(id)) return id;
+    }
+}
+
+/** Under a new project's agency id that the user already has */
+export const PROJECT_ID_TAKEN = 'You already have a project with this id.';
+
+/**
+ * A new project's agency id from its agency name: lower case, words joined by
+ * "-" ("Chiang Mai Bus" → "chiang-mai-bus", accents dropped), then "-2", "-3",
+ * … when the user has a project with it. Empty for a name without latin
+ * letters or digits.
+ */
+export function suggestProjectId(agencyName: string, taken: readonly string[]): string {
+    const base = agencyName.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (!base || !taken.includes(base)) return base;
+    for (let n = 2; ; n++) {
+        if (!taken.includes(`${base}-${n}`)) return `${base}-${n}`;
     }
 }
 

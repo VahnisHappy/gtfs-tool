@@ -29,6 +29,7 @@ export default function DashboardLayout() {
                     ...(a.agency_phone && { phone: { value: a.agency_phone } }),
                     ...(a.agency_fare_url && { fareUrl: { value: a.agency_fare_url } }),
                     ...(a.agency_email && { email: { value: a.agency_email } }),
+                    ...(a.project_name && { projectName: { value: a.project_name } }),
                 }));
                 dispatch(AgencyActions.setAgencies(formattedAgencies));
 

@@ -4,7 +4,7 @@ import { useDispatch } from 'react-redux';
 import type { Agency } from '../../types';
 import { AppActions, AgencyActions } from '../../store/actions';
 import { agencyApi, ApiError, errorReason, gtfsApi, type AgencyPreviewPayload } from '../../services/api';
-import { count, countsText, previewDrawing, shownUrl, webUrl, type PreviewDrawing } from '../../services/projectPreview';
+import { count, countsText, previewDrawing, projectLabel, shownUrl, webUrl, type PreviewDrawing } from '../../services/projectPreview';
 import { useMenuPopover } from '../../hooks/useMenuPopover';
 import ConfirmDialog from '../molecules/ConfirmDialog';
 import Notice from '../molecules/Notice';
@@ -66,7 +66,7 @@ function importFailure(error: unknown): ImportOutcome {
 /**
  * A project card on the projects page: its route map on top (a light tint, 8rem: about 45 % of
  * a card at its least height; the card grows below it for an import's messages), then on white
- * the agency name with the "…" button, "8 routes, 106 stops, 1 trip",
+ * the project's name with the "…" button, "8 routes, 106 stops, 1 trip",
  * and the url and timezone. The whole card opens the project (mouse and keyboard, the shared
  * focus ring round the card; hover darkens the map). The "…" menu (edit, import, delete) and
  * the url link sit above it and never open the project. An import's progress, result and
@@ -75,7 +75,7 @@ function importFailure(error: unknown): ImportOutcome {
 export default function ProjectTile({ agency, preview, onEdit, onChanged }: ProjectTileProps) {
     const navigate = useNavigate();
     const dispatch = useDispatch();
-    const name = agency.name.value;
+    const name = projectLabel(agency);
     const menu = useMenuPopover({ itemCount: MENU_ITEMS.length });
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [importing, setImporting] = useState(false);

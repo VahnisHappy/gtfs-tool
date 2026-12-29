@@ -631,6 +631,8 @@ export interface CreateAgencyPayload {
   agency_phone?: string;
   agency_fare_url?: string;
   agency_email?: string;
+  /** Only used in this app, not exported; null clears it */
+  project_name?: string | null;
 }
 
 export interface UpdateAgencyPayload extends Partial<CreateAgencyPayload> { }

@@ -19,7 +19,9 @@ import { AgencyActions } from '../../store/actions';
 import Dashboard from '../pages/Dashboard';
 import { agencyApi, ApiError, gtfsApi, type AgencyPreviewPayload, type CreateAgencyPayload } from '../../services/api';
 import { LAST_OPENED_KEY } from '../../services/projectPreview';
-import { AGENCY_NAME_HINT, AGENCY_TIMEZONE_HINT } from '../organisms/ProjectModal';
+import { AGENCY_NAME_HINT, AGENCY_TIMEZONE_HINT, PROJECT_NAME_HINT } from '../organisms/ProjectModal';
+import ProjectBackButton from '../molecules/ProjectBackButton';
+import { PROJECT_ID_TAKEN } from '../../services/uniqueIds';
 
 const AGENCIES: CreateAgencyPayload[] = [
     { agency_id: 'hsl', agency_name: 'HSL', agency_url: 'https://hsl.fi', agency_timezone: 'Europe/Helsinki', agency_phone: '+358 9 4766 4000' },
@@ -245,6 +247,7 @@ describe('the … menu', () => {
         expect(update).toHaveBeenCalledWith('hsl', {
             agency_id: 'hsl', agency_name: 'HSL', agency_url: 'https://hsl.fi', agency_timezone: 'Europe/Helsinki',
             agency_lang: undefined, agency_phone: '+358 9 4766 4000', agency_fare_url: undefined, agency_email: undefined,
+            project_name: null,
         });
         await waitFor(() => expect(getPreviews).toHaveBeenCalledTimes(1));
     });
@@ -343,7 +346,7 @@ describe('the project form', () => {
         expect(within(dialog).getByLabelText('agency url')).toBeTruthy();
         expect(within(dialog).getByText('agency timezone')).toBeTruthy();
         expect(document.getElementById(name.getAttribute('aria-describedby')!)!.textContent).toBe(AGENCY_NAME_HINT);
-        expect(AGENCY_NAME_HINT).toBe('The transit operator, such as HSL. Also used as the project name.');
+        expect(AGENCY_NAME_HINT).toBe('The transit operator, such as HSL.');
         expect(within(dialog).getByText(AGENCY_TIMEZONE_HINT)).toBeTruthy();
         expect(AGENCY_TIMEZONE_HINT).toBe('Used for all times in this project.');
         await user.click(within(dialog).getByRole('button', { name: 'optional fields' }));
@@ -361,8 +364,93 @@ describe('the project form', () => {
         expect(create).toHaveBeenCalledWith({
             agency_id: 'tram2', agency_name: 'Tram 2', agency_url: 'https://example.com', agency_timezone: 'Europe/Helsinki',
             agency_lang: undefined, agency_phone: undefined, agency_fare_url: undefined, agency_email: undefined,
+            project_name: null,
         });
         await waitFor(() => expect(getPreviews).toHaveBeenCalledTimes(1));
         expect(tile('Tram 2')).toBeTruthy();
+    });
+
+    it('project name: the first field, optional, only for this app; the card and the editor header show it', async () => {
+        const create = vi.spyOn(agencyApi, 'create').mockResolvedValue(AGENCIES[1]);
+        const user = show();
+        await loaded();
+        await user.click(screen.getByRole('button', { name: 'new project' }));
+        const dialog = screen.getByRole('dialog', { name: 'new project' });
+        const fields = [...dialog.querySelectorAll('input')];
+        const projectName = within(dialog).getByLabelText('project name');
+        expect(fields[0]).toBe(projectName);
+        expect(projectName.getAttribute('aria-required')).not.toBe('true');
+        expect(document.getElementById(projectName.getAttribute('aria-describedby')!)!.textContent).toBe(PROJECT_NAME_HINT);
+        expect(PROJECT_NAME_HINT).toBe('Only used in this app. Not exported.');
+
+        await user.type(projectName, 'Tram plan 2027');
+        await user.type(within(dialog).getByLabelText('agency name'), 'Tram 2');
+        await user.type(within(dialog).getByLabelText('agency url'), 'https://example.com');
+        await user.click(within(dialog).getByRole('button', { name: /select/ }));
+        await user.type(within(dialog).getByPlaceholderText('search…'), 'Helsinki');
+        await user.click(within(dialog).getAllByText(/Europe\/Helsinki/).find(el => el.tagName === 'LI')!);
+        await user.click(within(dialog).getByRole('button', { name: 'save' }));
+        await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({
+            agency_id: 'tram-2', agency_name: 'Tram 2', project_name: 'Tram plan 2027',
+        })));
+        // The card shows the project name; the editor header too
+        await waitFor(() => expect(tile('Tram plan 2027')).toBeTruthy());
+        store.dispatch(AgencyActions.setActiveAgency('tram-2'));
+        render(<Provider store={store}><ProjectBackButton onBack={() => undefined} /></Provider>);
+        expect(screen.getByRole('button', { name: 'Back to the dashboard (project Tram plan 2027)' })).toBeTruthy();
+    });
+
+    it('without a project name, the card shows the agency name', async () => {
+        vi.mocked(agencyApi.getAll).mockResolvedValue([{ ...AGENCIES[0], project_name: null }, { ...AGENCIES[1], project_name: 'Tram plan' }]);
+        show();
+        await loaded();
+        expect(tile('HSL')).toBeTruthy();
+        expect(tile('Tram plan')).toBeTruthy();
+        expect(tile('Tram study')).toBeUndefined();
+    });
+
+    it('a new project\'s agency id follows the agency name until the user types their own', async () => {
+        const user = show();
+        await loaded();
+        await user.click(screen.getByRole('button', { name: 'new project' }));
+        const dialog = screen.getByRole('dialog', { name: 'new project' });
+        const id = within(dialog).getByLabelText('agency id') as HTMLInputElement;
+        const name = within(dialog).getByLabelText('agency name');
+        await user.type(name, 'Chiang Mai Bus');
+        expect(id.value).toBe('chiang-mai-bus');
+        // One the user has already: the next free one
+        await user.clear(name);
+        await user.type(name, 'HSL');
+        expect(id.value).toBe('hsl-2');
+        // Typed by the user: it stays
+        await user.clear(id);
+        await user.type(id, 'cm-bus');
+        await user.type(name, ' night');
+        expect(id.value).toBe('cm-bus');
+    });
+
+    it('an id the user already has says so under the field, without a browser alert', async () => {
+        const alert = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+        const create = vi.spyOn(agencyApi, 'create').mockRejectedValue(new ApiError(409, 'Agency with id "tram3" already exists'));
+        const user = show();
+        await loaded();
+        await user.click(screen.getByRole('button', { name: 'new project' }));
+        const dialog = screen.getByRole('dialog', { name: 'new project' });
+        const id = within(dialog).getByLabelText('agency id');
+        await user.type(id, 'tram');
+        expect(document.getElementById(id.getAttribute('aria-describedby')!.split(' ').at(-1)!)!.textContent).toBe(PROJECT_ID_TAKEN);
+        expect(PROJECT_ID_TAKEN).toBe('You already have a project with this id.');
+
+        // Taken on the server since the list loaded (another tab): the same message
+        await user.type(id, '3');
+        await user.type(within(dialog).getByLabelText('agency name'), 'Tram 3');
+        await user.type(within(dialog).getByLabelText('agency url'), 'https://example.com');
+        await user.click(within(dialog).getByRole('button', { name: /select/ }));
+        await user.type(within(dialog).getByPlaceholderText('search…'), 'Helsinki');
+        await user.click(within(dialog).getAllByText(/Europe\/Helsinki/).find(el => el.tagName === 'LI')!);
+        await user.click(within(dialog).getByRole('button', { name: 'save' }));
+        await waitFor(() => expect(create).toHaveBeenCalled());
+        await waitFor(() => expect(within(dialog).getByText(PROJECT_ID_TAKEN)).toBeTruthy());
+        expect(alert).not.toHaveBeenCalled();
     });
 });
