@@ -3,13 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import type { Agency } from '../../types';
 import { AppActions, AgencyActions } from '../../store/actions';
-import { agencyApi, errorReason, gtfsApi, type AgencyPreviewPayload } from '../../services/api';
-import { countsText, previewDrawing, shownUrl, webUrl, type PreviewDrawing } from '../../services/projectPreview';
+import { agencyApi, ApiError, errorReason, gtfsApi, type AgencyPreviewPayload } from '../../services/api';
+import { count, countsText, previewDrawing, shownUrl, webUrl, type PreviewDrawing } from '../../services/projectPreview';
 import { useMenuPopover } from '../../hooks/useMenuPopover';
 import ConfirmDialog from '../molecules/ConfirmDialog';
 import Notice from '../molecules/Notice';
 import Tooltip from '../atoms/Tooltip';
-import { CARD_OPEN, FOCUS_RING, PAGE_POPOVER, POPOVER_MOTION, navItemClass } from '../../theme/styles';
+import { CARD_OPEN, FOCUS_RING, LINK_BUTTON, NOTE_BOX, PAGE_POPOVER, POPOVER_MOTION, navItemClass } from '../../theme/styles';
 
 /** A tile's preview: loading, failed, or the project's counts and route lines */
 export type TilePreview = 'loading' | 'failed' | AgencyPreviewPayload;
@@ -51,9 +51,22 @@ function NotSet() {
     return <span className="text-ink-muted">not set</span>;
 }
 
+/** What an import said: a success with its notes, or why it failed (lines: one per problem) */
+type ImportOutcome = { status: 'success' | 'error'; message: string; lines: string[] };
+
+/** A refused file (400) lists its problems; anything else failed on the way, and the import saves all or nothing */
+function importFailure(error: unknown): ImportOutcome {
+    const problems = error instanceof ApiError ? (error.details as { problems?: unknown } | undefined)?.problems : undefined;
+    if (Array.isArray(problems) && problems.every(p => typeof p === 'string') && problems.length > 0) {
+        return { status: 'error', message: "Couldn't import the file. Nothing was changed.", lines: problems };
+    }
+    return { status: 'error', message: `Couldn't import the file: ${errorReason(error)}. Nothing was changed.`, lines: [] };
+}
+
 /**
- * A project card on the projects page: its route map on top (a light tint, about 45 % of the
- * card), then on white the agency name with the "…" button, "8 routes, 106 stops, 1 trip",
+ * A project card on the projects page: its route map on top (a light tint, 8rem: about 45 % of
+ * a card at its least height; the card grows below it for an import's messages), then on white
+ * the agency name with the "…" button, "8 routes, 106 stops, 1 trip",
  * and the url and timezone. The whole card opens the project (mouse and keyboard, the shared
  * focus ring round the card; hover darkens the map). The "…" menu (edit, import, delete) and
  * the url link sit above it and never open the project. An import's progress, result and
@@ -66,7 +79,7 @@ export default function ProjectTile({ agency, preview, onEdit, onChanged }: Proj
     const menu = useMenuPopover({ itemCount: MENU_ITEMS.length });
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [importing, setImporting] = useState(false);
-    const [importResult, setImportResult] = useState<{ status: 'success' | 'error'; message: string } | null>(null);
+    const [importResult, setImportResult] = useState<ImportOutcome | null>(null);
     const [askDelete, setAskDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
 
@@ -100,18 +113,19 @@ export default function ProjectTile({ agency, preview, onEdit, onChanged }: Proj
         try {
             const { imported } = await gtfsApi.importZip(file, agency.id.value);
             const parts: string[] = [];
-            if (imported.stops > 0) parts.push(`${imported.stops} stops`);
-            if (imported.routes > 0) parts.push(`${imported.routes} routes`);
-            if (imported.calendars > 0) parts.push(`${imported.calendars} calendars`);
-            if (imported.trips > 0) parts.push(`${imported.trips} trips`);
-            if (imported.stopTimes > 0) parts.push(`${imported.stopTimes} stop times`);
-            if (imported.shapes > 0) parts.push(`${imported.shapes} shapes`);
-            setImportResult({ status: 'success', message: parts.length > 0 ? `Imported ${parts.join(', ')}.` : 'Imported. The file had nothing to add.' });
-            // A success goes after a while; an error stays until the next import
-            setTimeout(() => setImportResult(r => (r?.status === 'success' ? null : r)), 5000);
+            if (imported.stops > 0) parts.push(count(imported.stops, 'stop', 'stops'));
+            if (imported.routes > 0) parts.push(count(imported.routes, 'route', 'routes'));
+            if (imported.calendars > 0) parts.push(count(imported.calendars, 'calendar', 'calendars'));
+            if (imported.trips > 0) parts.push(count(imported.trips, 'trip', 'trips'));
+            if (imported.stopTimes > 0) parts.push(count(imported.stopTimes, 'stop time', 'stop times'));
+            if (imported.shapes > 0) parts.push(count(imported.shapes, 'shape', 'shapes'));
+            const notes = imported.notes ?? [];
+            setImportResult({ status: 'success', message: parts.length > 0 ? `Imported ${parts.join(', ')}.` : 'Imported. The file had nothing to add.', lines: notes });
+            // A plain success goes after a while; one with notes, and an error, stay until dismissed or the next import
+            if (notes.length === 0) setTimeout(() => setImportResult(r => (r?.status === 'success' && r.lines.length === 0 ? null : r)), 5000);
         } catch (error) {
             console.error('Failed to import GTFS:', error);
-            setImportResult({ status: 'error', message: `Couldn't import the file: ${errorReason(error)}.` });
+            setImportResult(importFailure(error));
         } finally {
             setImporting(false);
             // The same file can be chosen again
@@ -138,7 +152,7 @@ export default function ProjectTile({ agency, preview, onEdit, onChanged }: Proj
     return (
         <div className="group/card relative flex min-w-0 flex-1 flex-col rounded-xl bg-panel-solid">
             {/* The map's room is there while loading too, so nothing moves when it arrives */}
-            <div className="relative shrink-0 basis-[45%] rounded-t-xl bg-tile transition-colors group-has-[[data-open-project]:hover]/card:bg-tile-hover" aria-hidden="true">
+            <div className="relative h-32 shrink-0 rounded-t-xl bg-tile transition-colors group-has-[[data-open-project]:hover]/card:bg-tile-hover" aria-hidden="true">
                 {drawing ? <RouteMap drawing={drawing} /> : loaded && loaded.route_count > 0 && <NoLines />}
             </div>
 
@@ -216,7 +230,20 @@ export default function ProjectTile({ agency, preview, onEdit, onChanged }: Proj
                 <div className="relative z-10 mt-2" role="status">
                     {importing && <p className="text-sm text-ink">Importing the GTFS file…</p>}
                     {importResult?.status === 'success' && <p className="text-sm text-ink">{importResult.message}</p>}
-                    {importResult?.status === 'error' && <Notice>{importResult.message}</Notice>}
+                    {importResult?.status === 'success' && importResult.lines.length > 0 && (
+                        <div className={`mt-1.5 ${NOTE_BOX}`}>
+                            {importResult.lines.map(line => <p key={line}>{line}</p>)}
+                        </div>
+                    )}
+                    {importResult?.status === 'error' && (
+                        <Notice>
+                            {importResult.message}
+                            {importResult.lines.map(line => <span key={line} className="mt-1 block">{line}</span>)}
+                        </Notice>
+                    )}
+                    {importResult && importResult.lines.length > 0 && (
+                        <button type="button" onClick={() => setImportResult(null)} className={`mt-1 ${LINK_BUTTON}`}>dismiss</button>
+                    )}
                 </div>
             )}
 

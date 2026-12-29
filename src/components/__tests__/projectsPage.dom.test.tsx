@@ -119,7 +119,8 @@ describe('the page', () => {
             .toEqual(['Feeder lines', 'HSL', 'Tram study', 'Empty draft']);
         expect(new Set(tiles().map(li => li.className)).size).toBe(1);
         expect(tiles()[0].className).not.toMatch(/span/);
-        expect(tiles().every(li => li.querySelector('.bg-tile.basis-\\[45\\%\\]'))).toBe(true);
+        // The map: the same height on every card (8rem); an import's messages make the card taller below it
+        expect(tiles().every(li => li.querySelector('.bg-tile.h-32'))).toBe(true);
     });
 
     it('the route maps: each route in its colour on a white casing, the same widths on every card; hidden from screen readers', async () => {
@@ -263,7 +264,7 @@ describe('the … menu', () => {
         expect(importZip).toHaveBeenCalledWith(file, 'tram');
         expect(within(tiles()[1]).getByRole('status').textContent).toBe('Importing the GTFS file…');
         getPreviews.mockClear();
-        finish({ message: 'ok', imported: { stops: 12, routes: 3, calendars: 0, calendarDates: 0, trips: 0, stopTimes: 0, shapes: 0, skipped: [] } } as never);
+        finish({ message: 'ok', imported: { stops: 12, routes: 3, calendars: 0, calendarDates: 0, trips: 0, stopTimes: 0, shapes: 0, notes: [] } } as never);
         await waitFor(() => expect(within(tiles()[1]).getByRole('status').textContent).toBe('Imported 12 stops, 3 routes.'));
         expect(getPreviews).toHaveBeenCalledTimes(1);
     });
@@ -274,7 +275,39 @@ describe('the … menu', () => {
         const user = show();
         await loaded();
         await user.upload(tiles()[1].querySelector<HTMLInputElement>('input[type="file"]')!, new File(['zip'], 'bad.zip'));
-        expect((await within(tiles()[1]).findByRole('alert')).textContent).toContain("Couldn't import the file: stops.txt is missing.");
+        expect((await within(tiles()[1]).findByRole('alert')).textContent).toBe("Couldn't import the file: stops.txt is missing. Nothing was changed.");
+    });
+
+    it('a refused file: each problem on its own line, until dismissed', async () => {
+        const problems = [
+            'stops.txt is missing from the file.',
+            '393 trips in stop_times.txt are missing from trips.txt, such as SaIGDLEL0830.',
+        ];
+        vi.spyOn(gtfsApi, 'importZip').mockRejectedValue(new ApiError(400, `The file was not imported. ${problems.join(' ')}`, undefined, { problems }));
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const user = show();
+        await loaded();
+        await user.upload(tiles()[1].querySelector<HTMLInputElement>('input[type="file"]')!, new File(['zip'], 'bad.zip'));
+        const alert = await within(tiles()[1]).findByRole('alert');
+        expect([...alert.querySelectorAll('p, span')].map(e => e.childNodes[0].textContent)).toEqual([
+            "Couldn't import the file. Nothing was changed.", ...problems,
+        ]);
+        await user.click(within(tiles()[1]).getByRole('button', { name: 'dismiss' }));
+        expect(within(tiles()[1]).queryByRole('alert')).toBeNull();
+    });
+
+    it('an import with notes: they stay with the result, until dismissed', async () => {
+        const notes = ['12 stops without a name were skipped.', 'The file has 3 agencies (A, B, C). They were merged into this project.'];
+        vi.spyOn(gtfsApi, 'importZip').mockResolvedValue({ message: 'ok', imported: { stops: 40, routes: 3, calendars: 1, calendarDates: 0, trips: 9, stopTimes: 90, shapes: 3, notes } });
+        const user = show();
+        await loaded();
+        await user.upload(tiles()[1].querySelector<HTMLInputElement>('input[type="file"]')!, new File(['zip'], 'gtfs.zip'));
+        const status = await within(tiles()[1]).findByRole('status');
+        await waitFor(() => expect([...status.querySelectorAll('p')].map(p => p.textContent)).toEqual([
+            'Imported 40 stops, 3 routes, 1 calendar, 9 trips, 90 stop times, 3 shapes.', ...notes,
+        ]));
+        await user.click(within(status).getByRole('button', { name: 'dismiss' }));
+        expect(within(tiles()[1]).queryByRole('status')).toBeNull();
     });
 
     it('delete: asks first (cancel focused), then deletes and reloads the previews', async () => {

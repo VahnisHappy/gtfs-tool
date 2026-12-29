@@ -749,7 +749,8 @@ export const gtfsApi = {
       trips: number;
       stopTimes: number;
       shapes: number;
-      skipped: string[];
+      /** What else the import did: rows it skipped and why, agencies merged, files not used */
+      notes: string[];
     };
   }> {
     const token = getToken();
@@ -770,13 +771,16 @@ export const gtfsApi = {
 
     if (!response.ok) {
       let errorMessage = `HTTP ${response.status}`;
+      // A refused file (400) carries its problems: { message, problems: string[] }
+      let errorData: unknown;
       try {
-        const errorData = await response.json();
-        errorMessage = errorData.message || JSON.stringify(errorData);
+        errorData = await response.json();
+        const body = errorData as { message?: unknown };
+        errorMessage = typeof body.message === 'string' ? body.message : JSON.stringify(errorData);
       } catch {
         errorMessage = await response.text();
       }
-      throw new ApiError(response.status, errorMessage);
+      throw new ApiError(response.status, errorMessage, undefined, errorData);
     }
 
     return response.json();

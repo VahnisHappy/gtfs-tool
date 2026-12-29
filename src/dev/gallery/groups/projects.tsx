@@ -83,21 +83,37 @@ const pages = (count: number, heights: [number, number, number]) => <>
     ))}
 </>;
 
-/** One card, the size of a card on a wide page, in the page's colours */
+/** One card, the size of a card on a wide page, in the page's colours; taller when its content needs it, as the page's rows grow */
 function Tile({ label, children }: { label: string; children: ReactNode }) {
     return (
         <State label={label}>
-            <div className="flex bg-surface p-4" style={{ width: 380, height: 320 }}>
+            <div className="flex bg-surface p-4" style={{ width: 380, minHeight: 320 }}>
                 <MemoryRouter><StoreState>{children}</StoreState></MemoryRouter>
             </div>
         </State>
     );
 }
 
-// The import as the tile would see it: never finishing, or refused
-gtfsApi.importZip = (file: File) => file.name === 'pending.zip'
-    ? new Promise(() => undefined)
-    : Promise.reject(new ApiError(400, 'stops.txt is missing'));
+// What the server says about a refused file, and about one imported with notes (as the backend words them)
+const REFUSED = [
+    'trips.txt is missing from the file.',
+    '393 trips in stop_times.txt are missing from trips.txt, such as WK_0815, WK_0830 and WK_0845.',
+    '1 stop in stop_times.txt is missing from stops.txt: S_1042.',
+];
+const NOTES = [
+    '12 stops without a name were skipped.',
+    '2 stops without a name (a node or boarding area) use their id as the name.',
+    'The file has 3 agencies (City Bus, Harbour Ferry, Commuter Rail). They were merged into this project.',
+    "Not imported, as this app doesn't use it: frequencies.txt.",
+];
+
+// The import as the tile would see it: never finishing, refused (with or without problems), or done with notes
+gtfsApi.importZip = (file: File) => {
+    if (file.name === 'pending.zip') return new Promise(() => undefined);
+    if (file.name === 'refused.zip') return Promise.reject(new ApiError(400, `The file was not imported. ${REFUSED.join(' ')}`, undefined, { problems: REFUSED }));
+    if (file.name === 'notes.zip') return Promise.resolve({ message: 'ok', imported: { stops: 94, routes: 6, calendars: 2, calendarDates: 0, trips: 48, stopTimes: 1210, shapes: 6, notes: NOTES } });
+    return Promise.reject(new ApiError(500, 'Internal server error'));
+};
 
 /** Chooses a file in the tile's import, as the file picker would */
 function Imported({ file, children }: { file: string; children: ReactNode }) {
@@ -152,8 +168,14 @@ const samples: GalleryGroupSamples = {
         <Tile label="importing">
             <Imported file="pending.zip">{tile(PROJECTS[1])}</Imported>
         </Tile>
-        <Tile label="import failed: the error stays on the card">
+        <Tile label="import failed on the server: the error stays on the card">
             <Imported file="bad.zip">{tile(PROJECTS[1])}</Imported>
+        </Tile>
+        <Tile label="a file refused: each problem on its own line; nothing changed">
+            <Imported file="refused.zip">{tile(PROJECTS[1])}</Imported>
+        </Tile>
+        <Tile label="imported with notes: what was skipped and why, agencies merged; stays until dismissed">
+            <Imported file="notes.zip">{tile(PROJECTS[1])}</Imported>
         </Tile>
     </>,
     ProjectModal: () => <>

@@ -19,7 +19,8 @@ export function latestFirst(agencies: readonly Agency[], lastOpenedId: string | 
     return [agencies[latest], ...agencies.slice(0, latest), ...agencies.slice(latest + 1)];
 }
 
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** "1 stop", "12 stops" */
+export const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Under the name: "8 routes, 106 stops, 1 trip", "12 routes, no lines drawn" or "no routes yet" */
 export function countsText(preview: AgencyPreviewPayload): string {
