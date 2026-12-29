@@ -1,14 +1,18 @@
 /* eslint-disable react-refresh/only-export-components -- the default export is the group's
    lazy-loaded map of samples, not a component; the gallery needs no fast refresh */
 import RouteContent from '../../../components/templates/RouteContent';
+import RouteContentDetail from '../../../components/organisms/RouteContentDetail';
+import UnsavedChangesProvider from '../../../components/organisms/UnsavedChangesProvider';
+import RouteTripsUpdate from '../../../components/organisms/RouteTripsUpdate';
 import { RouteActions, StopActions } from '../../../store/actions';
-import { openRouteDetail } from '../../../store/slices/appSlice';
+import { offerTripsUpdate, openRouteDetail } from '../../../store/slices/appSlice';
 import tripSlice from '../../../store/slices/tripSlice';
 import { roundCorners } from '../../../services/roundCorners';
-import type { Point, Route, Stop, Trip } from '../../../types';
+import type { Point, Route, Stop, Time, Trip } from '../../../types';
+import type { TripsUpdateOffer } from '../../../store/states';
 import type { GalleryGroupSamples } from '../galleryContext';
 import type { GalleryDispatch } from '../galleryStore';
-import { LeftPanelState, State } from '../Frame';
+import { ClickedOnce, DialogPanelState, LeftPanelState, ScreenState, State, StoreState } from '../Frame';
 
 // ---- the routes list -----------------------------------------------------------------------
 
@@ -78,6 +82,36 @@ function Corner({ line, stops = [] }: { line: Point[], stops?: Point[] }) {
 
 // ---- samples -------------------------------------------------------------------------------
 
+// ---- a route change and its trips ---------------------------------------------------------
+
+const atMinute = (minute: number): { value: Time } => ({ value: { hour: 8, minute, second: 0 } });
+/** A trip on route_001 along these stops, 10 minutes apart */
+const tripOn = (id: string, stopIds: string[], routeStopsChanged = false): Trip => ({
+    id: { value: id }, routeId: 'route_001', serviceId: 'wk',
+    stopTimes: stopIds.map((stopId, i) => ({ stopId, arrivalTime: atMinute(i * 10), departureTime: atMinute(i * 10) })),
+    ...(routeStopsChanged ? { routeStopsChanged } : {}),
+});
+/** route_001's trips: 3 on its whole old list, a short run and a loop */
+const CHANGED_TRIPS = [
+    tripOn('M1-0800', ['S1', 'S2', 'S3']), tripOn('M1-0830', ['S1', 'S2', 'S3']), tripOn('M1-0900', ['S1', 'S2', 'S3']),
+    tripOn('M1-short', ['S2', 'S3'], true), tripOn('M1-loop', ['S1', 'S2', 'S3', 'S1'], true),
+];
+/** The routes list after route_001 lost stop S3, with this offer */
+const offered = (offer: TripsUpdateOffer) => (d: GalleryDispatch) => {
+    d(StopActions.setStops(STOPS));
+    d(RouteActions.setRoutes([{ ...ROUTES[0], stopIds: ['S1', 'S2'] }, ...ROUTES.slice(1, 3)]));
+    d(tripSlice.actions.setTrips(CHANGED_TRIPS));
+    d(offerTripsUpdate(offer));
+};
+/** route_001 open in its panel with S3 removed, not saved yet */
+const editing = (d: GalleryDispatch) => {
+    d(StopActions.setStops(STOPS));
+    d(RouteActions.setRoutes([{ ...ROUTES[0], stopIds: ['S1', 'S2'], edit: true }, ...ROUTES.slice(1, 3)]));
+    d(tripSlice.actions.setTrips(CHANGED_TRIPS.map(t => ({ ...t, routeStopsChanged: false }))));
+    d(offerTripsUpdate(null));
+    d(openRouteDetail({ mode: 'edit', ...ROUTES[0], routeIndex: 0 }));
+};
+
 const samples: GalleryGroupSamples = {
     RouteContent: () => <>
         <LeftPanelState label="routes: colour bar, name with its id below, no name, no line drawn (right, in place of the trips), a pale colour, a long name (hover or Tab: brings it forward on the map, tooltip when cut)" setup={fill(ROUTES)}>
@@ -87,6 +121,25 @@ const samples: GalleryGroupSamples = {
             <RouteContent />
         </LeftPanelState>
         <LeftPanelState label="empty" setup={fill([])}>
+            <RouteContent />
+        </LeftPanelState>
+    </>,
+    'route change and its trips': () => <>
+        <ScreenState label="route panel, a stop removed: before saving, how many trips keep their old stops (those on the old list, and the short run and loop that visit S3)" width={420} height={760}>
+            <StoreState setup={editing}><UnsavedChangesProvider><RouteContentDetail /></UnsavedChangesProvider></StoreState>
+        </ScreenState>
+        <LeftPanelState label="saved: update the trips on exactly the old stops; the short run and loop stay marked" setup={offered({ routeId: 'route_001', tripIds: ['M1-0800', 'M1-0830', 'M1-0900'], ownStops: 2 })}>
+            <RouteContent />
+        </LeftPanelState>
+        <DialogPanelState label="update 3 trips?: says what changes (as in the planner, over its panel; from the routes list it covers the page)" height={480}>
+            <StoreState setup={offered({ routeId: 'route_001', tripIds: ['M1-0800', 'M1-0830', 'M1-0900'], ownStops: 2 })}>
+                <ClickedOnce selector="[role=status] button"><RouteTripsUpdate contained /></ClickedOnce>
+            </StoreState>
+        </DialogPanelState>
+        <LeftPanelState label="updated" setup={offered({ routeId: 'route_001', tripIds: ['M1-0800', 'M1-0830', 'M1-0900'], ownStops: 2, updated: 3 })}>
+            <RouteContent />
+        </LeftPanelState>
+        <LeftPanelState label="saved: only trips with their own stops (nothing to update)" setup={offered({ routeId: 'route_001', tripIds: [], ownStops: 1 })}>
             <RouteContent />
         </LeftPanelState>
     </>,

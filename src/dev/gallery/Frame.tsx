@@ -121,17 +121,26 @@ export function Elapsed({ seconds, children }: { seconds: number; children: (sta
 
 /**
  * A state reached by one click (a section that starts collapsed): clicks the
- * first element matching `selector` inside, once, after mounting, as a user would
+ * first element matching `selector` inside, once, after mounting, as a user would.
+ * `delay` (ms): after a panel that loads its values on opening has settled
  */
-export function ClickedOnce({ selector, children }: { selector: string; children: ReactNode }) {
+export function ClickedOnce({ selector, delay = 0, children }: { selector: string; delay?: number; children: ReactNode }) {
     const ref = useRef<HTMLDivElement>(null);
     // Once only: StrictMode runs effects twice in development, and a second click would undo the first
     const clicked = useRef(false);
     useEffect(() => {
         if (clicked.current) return;
-        clicked.current = true;
-        ref.current?.querySelector<HTMLElement>(selector)?.click();
-    }, [selector]);
+        const click = () => {
+            clicked.current = true;
+            ref.current?.querySelector<HTMLElement>(selector)?.click();
+        };
+        if (delay === 0) {
+            click();
+            return;
+        }
+        const timer = setTimeout(click, delay);
+        return () => clearTimeout(timer);
+    }, [selector, delay]);
     return <div ref={ref}>{children}</div>;
 }
 

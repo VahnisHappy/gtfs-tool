@@ -10,7 +10,7 @@ import tripSlice from '../../../store/slices/tripSlice';
 import type { Calendar, Route, Stop, Time, Trip } from '../../../types';
 import type { GalleryGroupSamples } from '../galleryContext';
 import type { GalleryDispatch } from '../galleryStore';
-import { LeftPanelState, ScreenState, StoreState } from '../Frame';
+import { ClickedOnce, LeftPanelState, ScreenState, StoreState } from '../Frame';
 
 // ---- mock data -----------------------------------------------------------------------------
 
@@ -27,8 +27,8 @@ const time = (text: string | null): { value: Time | null } => {
     return { value: { hour, minute, second: 0 } };
 };
 /** A trip along `stopIds`, `times` one "HH:MM" (or null) per stop */
-const trip = (id: string, routeId: string | null, serviceId: string | null, stopIds: string[], times: (string | null)[], shortName?: string): Trip => ({
-    id: { value: id }, routeId, serviceId, ...(shortName ? { shortName } : {}),
+const trip = (id: string, routeId: string | null, serviceId: string | null, stopIds: string[], times: (string | null)[], shortName?: string, extra: Partial<Trip> = {}): Trip => ({
+    id: { value: id }, routeId, serviceId, ...(shortName ? { shortName } : {}), ...extra,
     stopTimes: stopIds.map((stopId, i) => ({ stopId, arrivalTime: time(times[i]), departureTime: time(times[i]) })),
 });
 
@@ -63,6 +63,20 @@ const fill = (trips: Trip[], routes: Route[] = ROUTES, calendars: Calendar[] = C
 const ListState = ({ label, setup }: { label: string; setup: (d: GalleryDispatch) => void }) =>
     <LeftPanelState label={label} setup={setup}><TripContent /></LeftPanelState>;
 
+/** A new stop on the way from Friedrichstraße to Alexanderplatz */
+const NEW_STOP = stop('S05', 'Museumsinsel', 52.5200, 13.3990);
+/** route_001 now runs S01, S02, S05 (new), S04: S03 dropped; trip_001 still has the old stops */
+const CHANGED_ROUTE: Route = {
+    ...route('route_001', 'M1', '#bf0603', ['S01', 'S02', 'S05', 'S04']),
+    path: [STOPS[0], STOPS[1], NEW_STOP, STOPS[3]].map(s => ({ lat: s.lat, lng: s.lng })),
+};
+const changedRoute = (d: GalleryDispatch) => {
+    const trips = [trip('trip_001', 'route_001', 'service_001', LINE, ['07:30', '07:36', '07:42', '07:48'], 'Morning run', { routeStopsChanged: true })];
+    fill(trips, [CHANGED_ROUTE])(d);
+    d(StopActions.setStops([...STOPS, NEW_STOP]));
+    d(openTripDetail({ mode: 'edit', ...trips[0], tripIndex: 0 }));
+};
+
 // ---- samples -------------------------------------------------------------------------------
 
 const samples: GalleryGroupSamples = {
@@ -89,6 +103,10 @@ const samples: GalleryGroupSamples = {
             [trip('trip_with_a_very_long_identifier_0001', 'route_lng', 'service_001', LINE, ['07:30', null, null, '07:48'], 'Express via the old town and the university hospital')],
             [route('route_lng', 'Airport express via the old town, the university hospital and the trade fair', '#2e7d32', LINE)],
         )} />
+        <ListState label="its route's stops changed in the app: said under the row, as plain text" setup={fill([
+            trip('trip_001', 'route_001', 'service_001', LINE, ['07:30', null, null, '07:48']),
+            trip('trip_002', 'route_001', 'service_001', LINE.slice(0, 3), ['08:00', null, '08:12'], 'Short run', { routeStopsChanged: true }),
+        ])} />
         <ListState label="empty: no routes or services yet" setup={fill([], [], [])} />
         <ListState label="empty: a route, no service yet" setup={fill([], ROUTES, [])} />
         <ListState label="empty: routes and services" setup={fill([])} />
@@ -101,6 +119,21 @@ const samples: GalleryGroupSamples = {
                 d(openTripDetail({ mode: 'edit', ...trips[0], tripIndex: 0 }));
             }}>
                 <UnsavedChangesProvider><TripContentDetail /></UnsavedChangesProvider>
+            </StoreState>
+        </ScreenState>
+        <ScreenState label="its route's stops changed: use the route's stops (in the form only) or keep these stops" width={420} height={760}>
+            <StoreState setup={changedRoute}>
+                <UnsavedChangesProvider><TripContentDetail /></UnsavedChangesProvider>
+            </StoreState>
+        </ScreenState>
+        <ScreenState label="after use the route's stops: the first and last times and those of stops that stay are kept, the new stop's times by distance; nothing saved yet" width={420} height={760}>
+            <StoreState setup={changedRoute}>
+                <ClickedOnce selector="[role=status] button" delay={300}><UnsavedChangesProvider><TripContentDetail /></UnsavedChangesProvider></ClickedOnce>
+            </StoreState>
+        </ScreenState>
+        <ScreenState label="the route's stops can't be used (its route has no line to measure along)" width={420} height={560}>
+            <StoreState setup={d => { changedRoute(d); d(RouteActions.setRoutes([{ ...CHANGED_ROUTE, path: [] }])); }}>
+                <ClickedOnce selector="[role=status] button" delay={300}><UnsavedChangesProvider><TripContentDetail /></UnsavedChangesProvider></ClickedOnce>
             </StoreState>
         </ScreenState>
         <ScreenState label="a new trip" width={420} height={560}>

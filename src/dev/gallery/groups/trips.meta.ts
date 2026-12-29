@@ -11,7 +11,7 @@ const meta: GalleryGroupMeta = {
         },
         {
             name: 'TripContentDetail',
-            files: ['src/components/organisms/TripContentDetail.tsx', 'src/components/molecules/TripStopSequence.tsx', 'src/components/molecules/StopTimeItem.tsx', 'src/components/atoms/Range.tsx', 'src/components/atoms/SelectInput.tsx', 'src/components/molecules/AutoCalculateSection.tsx'],
+            files: ['src/components/organisms/TripContentDetail.tsx', 'src/components/molecules/TripStopSequence.tsx', 'src/components/molecules/StopTimeItem.tsx', 'src/components/atoms/Range.tsx', 'src/components/atoms/SelectInput.tsx', 'src/components/molecules/AutoCalculateSection.tsx', 'src/services/routeStopChange.ts'],
         },
     ],
 };
