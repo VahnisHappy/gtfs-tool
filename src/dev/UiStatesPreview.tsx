@@ -23,11 +23,16 @@ blockApiCalls();
 
 const BASE = '#/dev/ui-states';
 
-/** The menu's groups, in order; one without files yet shows as coming later */
+/** The menu's groups, in order; one without files yet shows as coming later (a group with files that isn't listed here comes last) */
 const GROUPS: { id: string; title: string }[] = [
     { id: 'foundations', title: 'theme colours and text styles' },
     { id: 'map', title: 'map' },
     { id: 'planner', title: 'planner' },
+    // The editor, in the app's order: the projects page, then its tabs
+    { id: 'projects', title: 'projects' },
+    { id: 'routes', title: 'routes' },
+    { id: 'calendars', title: 'calendars' },
+    { id: 'trips', title: 'trips' },
     { id: 'atoms', title: 'atoms' },
     { id: 'molecules', title: 'molecules' },
     { id: 'panels', title: 'panels' },
@@ -92,7 +97,10 @@ export default function UiStatesPreview() {
     const shown = meta?.entries.filter(e => !route.component || e.name === route.component) ?? [];
 
     const query = search.trim().toLowerCase();
-    const menu = useMemo(() => GROUPS.map(g => ({
+    const menu = useMemo(() => [
+        ...GROUPS,
+        ...Object.values(METAS).filter(m => !GROUPS.some(g => g.id === m.id)).map(m => ({ id: m.id, title: m.title })),
+    ].map(g => ({
         ...g,
         entries: (METAS[g.id]?.entries ?? []).filter(e => !query || e.name.toLowerCase().includes(query)),
         available: !!METAS[g.id],
