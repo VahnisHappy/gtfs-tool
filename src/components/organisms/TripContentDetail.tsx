@@ -282,7 +282,13 @@ export default function TripContentDetail() {
             
             // The panel stays open with the user's values, so saving can be retried
             const reason = error?.data?.message || error?.message || 'unknown error';
-            setSaveError(`Couldn't save the trip: ${reason}. Your changes are still here — try saving again.`);
+            if (error?.status === 400 && typeof reason === 'string') {
+                // The server refused the trip itself (e.g. a stop deleted in another tab): it says
+                // what to change, and saving again as it is won't help
+                setSaveError(`Couldn't save the trip. ${/[.!?]$/.test(reason) ? reason : `${reason}.`} Your changes are still here.`);
+            } else {
+                setSaveError(`Couldn't save the trip: ${reason}. Your changes are still here — try saving again.`);
+            }
             return false;
         }
     };

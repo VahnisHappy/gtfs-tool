@@ -290,6 +290,30 @@ it('times past 24:00:00 are saved as typed', async () => {
     expect(store.getState().tripState.data[0].stopTimes[2].departureTime.value).toEqual({ hour: 25, minute: 11, second: 8 });
 });
 
+describe('a save the server refuses', () => {
+    it("says what the server named (a stop deleted in another tab); the panel keeps the trip", async () => {
+        updateTrip.mockImplementationOnce(() => ({
+            unwrap: () => Promise.reject({ status: 400, data: { statusCode: 400, message: 'Stop "b" is not in this project.' } }),
+        }));
+        const user = openTrip();
+        await retype(user, inputs('departure')[2], '08:20:00');
+        await user.click(save());
+        expect(await screen.findByText('Couldn\'t save the trip. Stop "b" is not in this project. Your changes are still here.')).toBeTruthy();
+        expect(store.getState().appState.isTripDetailOpen).toBe(true);
+        expect(values('departure')[2]).toBe('08:20:00');
+    });
+
+    it('other failures can be retried', async () => {
+        updateTrip.mockImplementationOnce(() => ({
+            unwrap: () => Promise.reject({ status: 'FETCH_ERROR', error: 'TypeError: Failed to fetch' }),
+        }));
+        const user = openTrip();
+        await retype(user, inputs('departure')[2], '08:20:00');
+        await user.click(save());
+        expect(await screen.findByText(/^Couldn't save the trip: .*try saving again\.$/)).toBeTruthy();
+    });
+});
+
 describe('GTFS field names', () => {
     it('the pickers are "route id" and "service id", still showing the route name and the running days', () => {
         openTrip();
