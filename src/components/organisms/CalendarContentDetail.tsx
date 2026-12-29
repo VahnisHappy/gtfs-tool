@@ -83,9 +83,12 @@ export default function CalendarContentDetail() {
     const typedId = (watch('service_id') ?? '').trim();
     /** A typed service id another calendar has: shown under the field, and save is off */
     const serviceIdTaken = isNew && typedId !== '' && knownServiceIds.includes(typedId);
+    /** A new calendar that a failed save already created on the server: saving again updates it */
+    const [createdId, setCreatedId] = useState<string | null>(null);
 
     useEffect(() => {
         setTouchedExceptions(new Set());
+        setCreatedId(null);
         if (selectedCalendar && selectedCalendar.mode === 'edit') {
             // Convert date values to string format for date inputs
             const startDateStr = typeof selectedCalendar.startDate.value === 'string'
@@ -219,7 +222,7 @@ export default function CalendarContentDetail() {
         if (!serviceId) return false;
         try {
             // A new calendar's service id must be free, also on the server (one that failed to load)
-            if (isNew && await idInUse(serviceId, knownServiceIds, calendarsApi.getById)) {
+            if (isNew && serviceId !== createdId && await idInUse(serviceId, knownServiceIds, calendarsApi.getById)) {
                 setError('service_id', { type: 'taken', message: duplicateIdMessage('service', serviceId) }, { shouldFocus: true });
                 return false;
             }
@@ -241,23 +244,32 @@ export default function CalendarContentDetail() {
                 end_date: formatDate(data.end_date)
             };
 
+            // A failed save created the calendar under an id the user has since changed: remove it
+            if (isNew && createdId !== null && createdId !== serviceId) {
+                await calendarDatesApi.deleteByServiceId(createdId);
+                await calendarsApi.delete(createdId);
+                setCreatedId(null);
+            }
+            // The calendar to update: the one being edited, or the one a failed save created
+            const savedId = selectedCalendar?.mode === 'edit' ? selectedCalendar.id.value
+                : createdId === serviceId ? createdId : null;
+
             // Save to database
-            if (selectedCalendar?.mode === 'edit') {
-                // Use original service_id for API update (in case user changed it)
-                const originalServiceId = selectedCalendar.id.value;
-                await calendarsApi.update(originalServiceId, calendarApiData);
+            if (savedId !== null) {
+                await calendarsApi.update(savedId, calendarApiData);
 
                 // Delete all existing exception dates for this service and recreate. Having none is
                 // not an error for the API, so any error stops the save: going on would bring
                 // removed exceptions back
                 try {
-                    await calendarDatesApi.deleteByServiceId(originalServiceId);
+                    await calendarDatesApi.deleteByServiceId(savedId);
                 } catch (err) {
                     throw new Error(`its old exception dates couldn't be cleared (${errorReason(err)})`, { cause: err });
                 }
             } else {
                 // Create new calendar
                 await calendarsApi.create(calendarApiData);
+                setCreatedId(serviceId);
             }
 
             // Save exception dates to calendar_dates table
@@ -308,7 +320,7 @@ export default function CalendarContentDetail() {
             return true;
         } catch (error) {
             console.error('Failed to save calendar:', error);
-            // The panel stays open with the user's values; saving again is safe (the API replaces what was saved)
+            // The panel stays open with the user's values; saving again updates what was saved
             setSaveError(`Couldn't save the calendar: ${errorReason(error)}. Your changes are still here — try saving again.`);
             return false;
         }

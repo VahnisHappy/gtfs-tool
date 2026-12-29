@@ -447,8 +447,8 @@ export default function PolygonResultsPanel() {
 
         try {
             // Saving under an existing route id replaces that route: ask first, before anything is saved
-            if (withRoute
-                && await idInUse(routeId, existingRouteIds, routesApi.getById)
+            const replaceRoute = withRoute && await idInUse(routeId, existingRouteIds, routesApi.getById);
+            if (replaceRoute
                 && !window.confirm(`A route with ID "${routeId}" already exists in this project. Saving will replace it. Continue?`)) {
                 return;
             }
@@ -460,9 +460,10 @@ export default function PolygonResultsPanel() {
                     routePath: stationPlanRoutePath,
                     stopLabels,
                     route,
+                    replaceRoute,
                     alreadySaved,
                 },
-                { createStop: stopsApi.create, createRoute: routesApi.create },
+                { createStop: stopsApi.create, createRoute: routesApi.create, updateRoute: routesApi.update },
                 stop => {
                     dispatch(StopActions.addStop(stop));
                     savedNow++;

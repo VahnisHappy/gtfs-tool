@@ -17,7 +17,7 @@ import { closeCalendarDetail, openCalendarDetail } from '../../store/slices/appS
 import calendarSlice from '../../store/slices/calendarSlice';
 import CalendarContentDetail from '../organisms/CalendarContentDetail';
 import UnsavedChangesProvider from '../organisms/UnsavedChangesProvider';
-import { calendarDatesApi, calendarsApi } from '../../services/api';
+import { ApiError, calendarDatesApi, calendarsApi } from '../../services/api';
 import type { Calendar } from '../../types';
 
 const NO_TYPE = 'choose runs or does not run';
@@ -324,5 +324,54 @@ describe('GTFS field names', () => {
             expect(tip.className).toContain('group-hover/tip:visible');
             expect(tip.className).toContain('group-has-[:focus-visible]/tip:visible');
         }
+    });
+});
+
+describe('a new calendar whose save failed after it was created', () => {
+    const create = vi.spyOn(calendarsApi, 'create');
+    const getById = vi.spyOn(calendarsApi, 'getById');
+    const remove = vi.spyOn(calendarsApi, 'delete');
+
+    /** A new calendar, saved once with its exception date failing */
+    async function failOnce() {
+        for (const call of [create, remove]) call.mockReset().mockResolvedValue({} as never);
+        getById.mockReset().mockRejectedValue(new ApiError(404, 'Calendar not found'));
+        createDate.mockRejectedValueOnce(new ApiError(500, 'the server is offline'));
+        store.dispatch(openCalendarDetail({ mode: 'new' }));
+        const user = userEvent.setup();
+        render(<Provider store={store}><UnsavedChangesProvider><CalendarContentDetail /></UnsavedChangesProvider></Provider>);
+        await user.type(screen.getByLabelText('service id'), 'nightly');
+        await user.click(screen.getByRole('button', { name: 'monday' }));
+        await pickDay(user, screen.getByRole('button', { name: 'select start date' }), 10);
+        await pickDay(user, screen.getByRole('button', { name: 'select end date' }), 20);
+        await addRow(user);
+        await pickDay(user, rows()[0].date(), 15);
+        await user.click(rows()[0].type('runs'));
+        await user.click(save());
+        await screen.findByText(/Couldn't save the calendar/);
+        expect(create).toHaveBeenCalledTimes(1);
+        return user;
+    }
+
+    it('saving again updates it and replaces its dates, instead of creating it twice', async () => {
+        const user = await failOnce();
+        await user.click(save());
+        await waitFor(() => expect(store.getState().calendarState.data.map(c => c.id.value)).toEqual(['weekday', 'nightly']));
+        expect(create).toHaveBeenCalledTimes(1);
+        expect(update).toHaveBeenCalledWith('nightly', expect.objectContaining({ service_id: 'nightly', monday: 1 }));
+        expect(removeDates).toHaveBeenCalledWith('nightly');
+        expect(createDate).toHaveBeenCalledTimes(2);
+    });
+
+    it('saving again under another id removes the half-saved one first', async () => {
+        const user = await failOnce();
+        await user.clear(screen.getByLabelText('service id'));
+        await user.type(screen.getByLabelText('service id'), 'night');
+        await user.click(save());
+        await waitFor(() => expect(store.getState().calendarState.data.map(c => c.id.value)).toEqual(['weekday', 'night']));
+        expect(removeDates).toHaveBeenCalledWith('nightly');
+        expect(remove).toHaveBeenCalledWith('nightly');
+        expect(update).not.toHaveBeenCalled();
+        expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ service_id: 'night' }));
     });
 });

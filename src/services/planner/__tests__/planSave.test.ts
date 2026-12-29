@@ -27,7 +27,15 @@ function fakeBackend(existingStops: CreateStopPayload[] = []) {
     const db = { stops: [...existingStops], routes: [] as CreateRoutePayload[] };
     const api: PlanSaveApi = {
         createStop: async payload => { db.stops.push(payload); },
-        createRoute: async payload => { db.routes.push(payload); },
+        createRoute: async payload => {
+            if (db.routes.some(r => r.route_id === payload.route_id)) throw new Error('HTTP 409');
+            db.routes.push(payload);
+        },
+        updateRoute: async (id, payload) => {
+            const i = db.routes.findIndex(r => r.route_id === id);
+            if (i < 0) throw new Error('HTTP 404');
+            db.routes[i] = { ...db.routes[i], ...payload };
+        },
     };
     return { db, api };
 }
@@ -96,6 +104,22 @@ describe('planner save → reload → trip', () => {
         expect(planHasRoute({ stations: stations.slice(0, 1), routePath: path, route })).toBe(false);
         expect(planHasRoute({ stations, routePath: path.slice(0, 1), route })).toBe(false);
         expect(planHasRoute({ stations, routePath: path, route })).toBe(true);
+    });
+
+    it('replacing an existing route updates it instead of creating a second one', async () => {
+        const { db, api } = fakeBackend();
+        db.routes.push({ route_id: 'route_007', route_short_name: 'Old', route_long_name: 'Kept', route_type: 3 });
+        const route = { id: 'route_007', name: 'Route 7', color: '#5856D6' };
+
+        await expect(savePlan({ stations, routePath: path, stopLabels: labels, route }, api)).rejects.toThrow('HTTP 409');
+        await savePlan({ stations, routePath: path, stopLabels: labels, route, replaceRoute: true, alreadySaved: 3 }, api);
+
+        expect(db.routes).toHaveLength(1);
+        expect(db.routes[0]).toMatchObject({
+            route_short_name: 'Route 7',
+            route_long_name: 'Kept',
+            route_stop_ids: ['station_002', 'station_003', 'station_004'],
+        });
     });
 
     it('a failing request rejects with its error', async () => {

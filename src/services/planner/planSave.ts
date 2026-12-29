@@ -117,6 +117,8 @@ export type PlanSaveInput = {
     stopLabels: readonly PlanStopLabel[];
     /** null: save the stops only. color: #rrggbb (newRouteColor, or the replaced route's) */
     route: { id: string; name: string; color: string } | null;
+    /** The project already has a route with route.id and the user chose to replace it */
+    replaceRoute?: boolean;
     /**
      * Resuming a save that failed part-way: the first `alreadySaved` stops
      * (with these same labels) were saved before, and are not sent again.
@@ -127,6 +129,8 @@ export type PlanSaveInput = {
 export type PlanSaveApi = {
     createStop: (payload: CreateStopPayload) => Promise<unknown>;
     createRoute: (payload: CreateRoutePayload) => Promise<unknown>;
+    /** Replaces the route with this id (the API refuses to create one that exists) */
+    updateRoute: (id: string, payload: CreateRoutePayload) => Promise<unknown>;
 };
 
 export type PlanSaveResult = {
@@ -201,7 +205,8 @@ export async function savePlan(
     let route: CreateRoutePayload | null = null;
     if (input.route && planHasRoute(input)) {
         route = planRoutePayload(input.route, stops.map(s => s.id.value), stationRoutePath(input.stations, input.routePath));
-        await api.createRoute(route);
+        if (input.replaceRoute) await api.updateRoute(route.route_id, route);
+        else await api.createRoute(route);
     }
     return { stops, route };
 }
