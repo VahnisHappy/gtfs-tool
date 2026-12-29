@@ -146,6 +146,18 @@ const samples: GalleryGroupSamples = {
                 <ClickedOnce selector="[role=status] button" delay={300}><UnsavedChangesProvider><TripContentDetail /></UnsavedChangesProvider></ClickedOnce>
             </StoreState>
         </ScreenState>
+        <ScreenState label="every optional field as saved or imported, shown again: headsign, block id, direction (with its help line), access; no shape id (the app chooses the shape)" width={420} height={900}>
+            <StoreState setup={d => {
+                const trips = [trip('trip_001', 'route_001', 'service_001', LINE, ['07:30', '07:36', null, '07:48'], 'Morning run', {
+                    directionId: 1,
+                    fields: { trip_headsign: 'Hauptbahnhof', block_id: 'B12', wheelchair_accessible: '1', bikes_allowed: '2', cars_allowed: '2' },
+                })];
+                fill(trips)(d);
+                d(openTripDetail({ mode: 'edit', ...trips[0], tripIndex: 0 }));
+            }}>
+                <ClickedOnce selector="button[aria-expanded]" delay={300}><UnsavedChangesProvider><TripContentDetail /></UnsavedChangesProvider></ClickedOnce>
+            </StoreState>
+        </ScreenState>
         <ScreenState label="a new trip" width={420} height={560}>
             <StoreState setup={d => { fill([])(d); d(openTripDetail({ mode: 'new' })); }}>
                 <UnsavedChangesProvider><TripContentDetail /></UnsavedChangesProvider>

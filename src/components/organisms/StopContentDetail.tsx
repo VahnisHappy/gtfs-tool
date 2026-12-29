@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { STOP_FIELDS, fieldsPayload, savedFields, type StopField } from '../../services/optionalFields';
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState } from '../../store';
 import { closeStopDetail } from '../../store/slices/appSlice';
@@ -9,7 +10,7 @@ import StopOptional from '../molecules/StopOptional';
 import CancelSaveButton from '../molecules/CancelSaveButton';
 import { stopMissing } from '../../services/saveRequirements';
 import FieldError from '../atoms/FieldError';
-import { errorReason, routesApi, stopsApi } from '../../services/api';
+import { errorReason, routesApi, stopsApi, type CreateStopPayload } from '../../services/api';
 import { reshapeRoutesForMovedStop } from '../../services/routeShape';
 import RouteShapeWarning from '../molecules/RouteShapeWarning';
 import { ID_RULES, duplicateIdMessage, idInUse } from '../../services/uniqueIds';
@@ -40,13 +41,14 @@ interface StopFormData {
   stop_desc?: string,
   zone_id?: string,
   stop_url?: string,
-  location_type?: number,
+  /** Selects: the option's value as text */
+  location_type?: string,
   parent_station?: string,
   stop_timezone?: string
-  wheelchair_boarding?: number,
+  wheelchair_boarding?: string,
   level_id?: string,
   platform_code?: string,
-  stop_access?: number
+  stop_access?: string
 }
 
 export default function StopContentDetail() {
@@ -110,9 +112,8 @@ export default function StopContentDetail() {
           // As saved (a typed value keeps all its decimals)
           stop_lat: selectedStop.lat,
           stop_lon: selectedStop.lng,
-          stop_code: selectedStop.code?.value,
-          stop_desc: selectedStop.description?.value,
-          // ... map the rest
+          // Every optional field as saved or imported, so a save sends it back unchanged
+          ...selectedStop.fields,
         });
       } else if (selectedStop.mode === 'new') {
         reset({
@@ -234,18 +235,8 @@ export default function StopContentDetail() {
         // As typed (map clicks and the arrows give 6 decimals already)
         stop_lat: Number(data.stop_lat),
         stop_lon: Number(data.stop_lon),
-        ...(data.tts_stop_name ? { tts_stop_name: data.tts_stop_name } : {}),
-        ...(data.stop_code ? { stop_code: data.stop_code } : {}),
-        ...(data.stop_desc ? { stop_desc: data.stop_desc } : {}),
-        ...(data.zone_id ? { zone_id: data.zone_id } : {}),
-        ...(data.stop_url ? { stop_url: data.stop_url } : {}),
-        ...(data.location_type != null && data.location_type !== '' as unknown ? { location_type: Number(data.location_type) } : {}),
-        ...(data.parent_station ? { parent_station: data.parent_station } : {}),
-        ...(data.stop_timezone ? { stop_timezone: data.stop_timezone } : {}),
-        ...(data.wheelchair_boarding != null && data.wheelchair_boarding !== '' as unknown ? { wheelchair_boarding: Number(data.wheelchair_boarding) } : {}),
-        ...(data.level_id ? { level_id: data.level_id } : {}),
-        ...(data.platform_code ? { platform_code: data.platform_code } : {}),
-        ...(data.stop_access != null && data.stop_access !== '' as unknown ? { stop_access: Number(data.stop_access) } : {}),
+        // Editing, a field emptied on purpose is cleared (null); a new stop leaves empty ones out
+        ...fieldsPayload<CreateStopPayload, StopField>(data, STOP_FIELDS, selectedStop?.mode === 'edit'),
       };
 
       if (selectedStop?.mode === 'new') {
@@ -261,8 +252,7 @@ export default function StopContentDetail() {
           name: { value: data.stop_name, error: undefined },
           lat: cleanData.stop_lat,
           lng: cleanData.stop_lon,
-          ...(data.stop_code && { code: { value: data.stop_code, error: undefined } }),
-          ...(data.stop_desc && { description: { value: data.stop_desc, error: undefined } }),
+          fields: savedFields(data, STOP_FIELDS),
         };
         // Saved: the new stop joins the list (until now it was only the panel's draft)
         dispatch(StopActions.addStop(savedStop));
@@ -277,8 +267,7 @@ export default function StopContentDetail() {
             name: { value: data.stop_name, error: undefined },
             lat: cleanData.stop_lat,
             lng: cleanData.stop_lon,
-            ...(data.stop_code && { code: { value: data.stop_code, error: undefined } }),
-            ...(data.stop_desc && { description: { value: data.stop_desc, error: undefined } }),
+            fields: savedFields(data, STOP_FIELDS),
           };
           dispatch(StopActions.updateStop({ index: stopIndex, stop: updatedStop }));
         }

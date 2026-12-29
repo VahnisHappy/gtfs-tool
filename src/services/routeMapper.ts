@@ -1,5 +1,6 @@
 import type { Point, Route, RouteFormData } from "../types";
 import type { CreateRoutePayload, UpdateRoutePayload } from "./api";
+import { ROUTE_FIELDS, storedFields } from "./optionalFields";
 
 export function routeToCreatePayload(route: RouteFormData, path?: Point[]): CreateRoutePayload {
     const payload: CreateRoutePayload = {
@@ -31,16 +32,16 @@ export interface BackendRoute {
   route_id: string;
   route_short_name: string;
   route_type: number;
-  route_long_name?: string;
-  route_desc?: string;
-  route_url?: string;
-  route_color?: string;
-  route_text_color?: string;
-  route_sort_order?: number;
-  continuous_pickup?: string;
-  continuous_drop_off?: string;
-  network_id?: string;
-  cemv_support?: string;
+  route_long_name?: string | null;
+  route_desc?: string | null;
+  route_url?: string | null;
+  route_color?: string | null;
+  route_text_color?: string | null;
+  route_sort_order?: number | null;
+  continuous_pickup?: string | null;
+  continuous_drop_off?: string | null;
+  network_id?: string | null;
+  cemv_support?: string | null;
   route_path?: { lat: number; lng: number }[];
   route_stop_ids?: string[];
   route_variants?: {
@@ -70,6 +71,8 @@ export function backendRouteToRoute(backendRoute: BackendRoute): Route {
     routeType: backendRoute.route_type,
     color,
     stopIds: backendRoute.route_stop_ids || [],
+    // Every optional routes.txt field that is set, so the route form shows and sends it back
+    fields: storedFields(backendRoute, ROUTE_FIELDS),
     path: backendRoute.route_path || [],
     edit: false,
     isNew: false,

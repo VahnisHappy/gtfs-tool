@@ -30,6 +30,7 @@ const GROUPS: { id: string; title: string }[] = [
     { id: 'planner', title: 'planner' },
     // The editor, in the app's order: the projects page, then its tabs
     { id: 'projects', title: 'projects' },
+    { id: 'stops', title: 'stops' },
     { id: 'routes', title: 'routes' },
     { id: 'calendars', title: 'calendars' },
     { id: 'trips', title: 'trips' },

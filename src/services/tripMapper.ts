@@ -4,18 +4,19 @@
  * stop_sequence order, trip_short_name as the trip's name.
  */
 import type { Trip, StopTime, StopTimeOptions, Time } from '../types';
+import { TRIP_FIELDS, storedFields } from './optionalFields';
 
 export interface BackendTrip {
   trip_id: string;
   route_id: string;
   service_id: string;
-  trip_headsign?: string;
-  trip_short_name?: string;
-  direction_id?: number;
-  block_id?: string;
-  wheelchair_accessible?: number;
-  bikes_allowed?: number;
-  cars_allowed?:number;
+  trip_headsign?: string | null;
+  trip_short_name?: string | null;
+  direction_id?: number | null;
+  block_id?: string | null;
+  wheelchair_accessible?: number | null;
+  bikes_allowed?: number | null;
+  cars_allowed?: number | null;
   route_stops_changed?: boolean;
   stop_times?: Array<{
     stop_sequence: number;
@@ -72,5 +73,7 @@ export function backendTripToTrip(backendTrip: BackendTrip): Trip {
     ...(backendTrip.trip_short_name ? { shortName: backendTrip.trip_short_name } : {}),
     ...(backendTrip.direction_id !== undefined && backendTrip.direction_id !== null ? { directionId: backendTrip.direction_id } : {}),
     ...(backendTrip.route_stops_changed ? { routeStopsChanged: true } : {}),
+    // Every optional trips.txt field that is set, so the trip form shows and sends it back
+    fields: storedFields(backendTrip, TRIP_FIELDS),
   };
 }

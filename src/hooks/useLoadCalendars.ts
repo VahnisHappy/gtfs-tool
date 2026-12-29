@@ -30,7 +30,8 @@ function formatDateForInput(dateStr: string): string {
   return `${dateStr.slice(0, 4)}-${dateStr.slice(4, 6)}-${dateStr.slice(6, 8)}`;
 }
 
-async function fetchCalendars(): Promise<Calendar[]> {
+/** The project's calendars with their exception dates, from the API */
+export async function fetchCalendars(): Promise<Calendar[]> {
   const backendCalendars = await calendarsApi.getAll() as BackendCalendar[];
   const backendCalendarDates = await calendarDatesApi.getAll() as BackendCalendarDate[];
 

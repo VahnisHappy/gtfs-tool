@@ -463,40 +463,40 @@ export interface OsrmWaypoint {
   name?: string;
 }
 
-// Type definitions for API payloads
+// Type definitions for API payloads (an optional field sent as null is cleared: services/optionalFields)
 export interface CreateStopPayload {
   stop_id: string;
   stop_name: string;
   stop_lat: number;
   stop_lon: number;
-  tts_stop_name?: string;
-  stop_code?: string;
-  stop_desc?: string;
-  zone_id?: string;
-  stop_url?: string;
-  location_type?: number;
-  parent_station?: string;
-  stop_timezone?: string;
-  wheelchair_boarding?: number;
-  level_id?: string;
-  platform_code?: string;
-  stop_access?: number;
+  tts_stop_name?: string | null;
+  stop_code?: string | null;
+  stop_desc?: string | null;
+  zone_id?: string | null;
+  stop_url?: string | null;
+  location_type?: number | null;
+  parent_station?: string | null;
+  stop_timezone?: string | null;
+  wheelchair_boarding?: number | null;
+  level_id?: string | null;
+  platform_code?: string | null;
+  stop_access?: number | null;
 }
 
 export interface CreateRoutePayload {
   route_id: string;
   route_short_name: string;
   route_type: number;
-  route_long_name?: string;
-  route_desc?: string;
-  route_url?: string;
-  route_color?: string;
-  route_text_color?: string;
-  route_sort_order?: number;
-  continuous_pickup?: string;
-  continuous_drop_off?: string;
-  network_id?: string;
-  cemv_support?: string;
+  route_long_name?: string | null;
+  route_desc?: string | null;
+  route_url?: string | null;
+  route_color?: string | null;
+  route_text_color?: string | null;
+  route_sort_order?: number | null;
+  continuous_pickup?: string | null;
+  continuous_drop_off?: string | null;
+  network_id?: string | null;
+  cemv_support?: string | null;
   route_path?: { lat: number; lng: number }[];
   /** The stops the route serves, in order (rebuilds the route's stop sequence on load) */
   route_stop_ids?: string[];

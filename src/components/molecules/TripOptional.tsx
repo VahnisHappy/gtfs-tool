@@ -7,25 +7,24 @@ export default function TripOptional() {
         <OptionalFieldsPanel>
             <div className="grid grid-cols-2 gap-3">
                 <FormInput name="trip_headsign" label="trip headsign" placeholder="trip headsign" />
-                <FormSelectInput
-                    name="direction"
-                    label="direction"
-                    options={[
-                        { value: '0', label: 'outbound' },
-                        { value: '1', label: 'inbound' }
-                    ]}
-                    placeholder="select direction"
-                />
+                <FormInput name="block_id" label="block id" placeholder="block id" />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-                <FormInput name="block id" label="block id" placeholder="block id"/>
-                <FormInput name="shape id" label="shape id" placeholder="shape id"/>
-            </div>
+            {/* No shape id: the app chooses the trip's shape (its route's line, or its imported one) */}
+            <FormSelectInput
+                name="direction"
+                label="direction"
+                options={[
+                    { value: '0', label: 'outbound' },
+                    { value: '1', label: 'inbound' }
+                ]}
+                placeholder="select direction"
+                hint="Stops follow the route's order. For a return trip, make a route with the stops in the other order."
+            />
 
             <div>
                 <FormSelectInput
-                    name="wheelchairAccessible"
+                    name="wheelchair_accessible"
                     label="wheelchair accessible"
                     options={[
                         { value: '0', label: 'No information' },
@@ -37,7 +36,7 @@ export default function TripOptional() {
             </div>
             <div>
                 <FormSelectInput
-                    name="bikesAllowed"
+                    name="bikes_allowed"
                     label="bikes allowed"
                     options={[
                         { value: '0', label: 'No information' },
@@ -49,7 +48,7 @@ export default function TripOptional() {
             </div>
             <div>
                 <FormSelectInput
-                    name="carsAllowed"
+                    name="cars_allowed"
                     label="cars allowed"
                     options={[
                         { value: '0', label: 'No information' },

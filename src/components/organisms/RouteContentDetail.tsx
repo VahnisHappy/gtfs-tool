@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ROUTE_FIELDS, fieldsPayload, savedFields, type RouteField } from "../../services/optionalFields";
 import { useDispatch, useSelector } from "react-redux";
 import { useForm, FormProvider } from "react-hook-form";
 import type { RootState } from "../../store";
@@ -6,7 +7,7 @@ import { closeRouteDetail, offerTripsUpdate } from "../../store/slices/appSlice"
 import { RouteActions } from "../../store/actions";
 import { selectEditedRoute } from "../../store/slices/routeSlice";
 import { detailTitle } from "../../services/panelTitle";
-import { routesApi, errorReason } from "../../services/api";
+import { routesApi, errorReason, type CreateRoutePayload } from "../../services/api";
 import Notice from "../molecules/Notice";
 import { ID_FALLBACK_PREFIX, ID_LOCKED_HINT, ID_RULES, duplicateIdMessage, idInUse, suggestId } from "../../services/uniqueIds";
 import { routeTypeOptions } from "../../data";
@@ -37,16 +38,16 @@ interface RouteFormData {
     route_short_name: string;
     route_type: number;
     route_color: string;
+    /** The optional routes.txt fields (RouteOptional), as text by their GTFS names */
     route_desc?: string;
     route_long_name?: string;
     route_url?: string;
     route_text_color?: string;
-    route_sort_order?: number;
+    route_sort_order?: string;
     continuous_pickup?: string;
     continuous_drop_off?: string;
     network_id?: string;
     cemv_support?: string;
-    agent_id?: string;
 }
 
 export default function RouteContentDetail() {
@@ -112,6 +113,8 @@ export default function RouteContentDetail() {
             route_short_name: editingRoute.name.value,
             route_type: editingRoute.routeType,
             route_color: editingRoute.color || '#00a8e8',
+            // Every optional field as saved or imported, so a save sends it back unchanged
+            ...editingRoute.fields,
         });
         // Allow color sync after the form has loaded
         setTimeout(() => {
@@ -164,6 +167,7 @@ export default function RouteContentDetail() {
                 route: {
                     id: r.id, name: r.name, routeType: r.routeType, color: r.color,
                     stopIds: r.stopIds, path: r.path, variants: r.variants, edit: false, isNew: false,
+                    ...(r.fields ? { fields: r.fields } : {}),
                 },
             }));
         }
@@ -223,13 +227,16 @@ export default function RouteContentDetail() {
             // Include route_path and route_stop_ids from editingRoute
             // Remove "#" from color for backend storage
             const apiData = {
-                ...data,
                 route_id: routeId,
+                route_short_name: data.route_short_name,
                 route_type: Number(data.route_type),
                 route_color: data.route_color.replace('#', ''),
+                // Editing, a field emptied on purpose is cleared (null); a new route leaves empty ones out
+                ...fieldsPayload<CreateRoutePayload, RouteField>(data, ROUTE_FIELDS, selectedRoute?.mode === 'edit'),
                 route_path: editingRoute.path,
                 route_stop_ids: stopIds,
             };
+            const fields = savedFields(data, ROUTE_FIELDS);
 
             if (selectedRoute?.mode === 'new') {
                 await routesApi.create(apiData);
@@ -241,6 +248,7 @@ export default function RouteContentDetail() {
                     color: data.route_color,
                     stopIds: stopIds,
                     path: editingRoute.path,
+                    fields,
                     edit: false,
                     isNew: false
                 };
@@ -260,6 +268,7 @@ export default function RouteContentDetail() {
                             stopIds: stopIds,
                             path: editingRoute.path,
                             variants: selectedRoute.variants,
+                            fields,
                             edit: false,
                             isNew: false
                         }

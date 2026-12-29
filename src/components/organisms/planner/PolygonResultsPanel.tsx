@@ -496,6 +496,8 @@ export default function PolygonResultsPanel() {
                     path: saved.route.route_path ?? [],
                     // The server keeps an imported route's direction lines, not their stop lists
                     ...(replaced?.variants ? { variants: withoutDirectionStops(replaced).variants } : {}),
+                    // and its optional fields (the plan doesn't send them)
+                    ...(replaced?.fields ? { fields: replaced.fields } : {}),
                     edit: false,
                     isNew: false,
                 };

@@ -12,7 +12,7 @@ export default function RouteOptional() {
 
       <div className="grid grid-cols-2 gap-4">
         <FormSelectInput
-          name="continuousPickup"
+          name="continuous_pickup"
           label="continuous pickup"
           options={[
             { value: "0", label: "Continuous stopping pickup" },
@@ -23,7 +23,7 @@ export default function RouteOptional() {
           placeholder="select continuous pickup"
         />
         <FormSelectInput
-          name="continuousDropOff"
+          name="continuous_drop_off"
           label="continuous drop off"
           options={[
             { value: "0", label: "Continuous stopping drop off" },
@@ -37,12 +37,12 @@ export default function RouteOptional() {
 
       <div className="grid grid-cols-2 gap-4">
         <FormInput
-          name="networkId"
+          name="network_id"
           label="network id"
           placeholder="network id"
         />
         <FormSelectInput
-          name="cemvSupport"
+          name="cemv_support"
           label="cemv support"
           options={[
             { value: "0", label: "No support" },
@@ -53,13 +53,13 @@ export default function RouteOptional() {
       </div>
 
       <FormInput
-        name="routeSortOrder"
+        name="route_sort_order"
         label="route sort order"
         placeholder="route sort order"
       />
 
       <FormInput
-        name="routeDesc"
+        name="route_desc"
         label="route desc"
         placeholder="route desc"
       />

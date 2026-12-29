@@ -1,5 +1,6 @@
 import type { Field, UnwrapType } from "./Field";
 import { sidebarContent, modes } from "../data";
+import type { RouteField, StopField, TripField } from "../services/optionalFields";
 
 export type Content = typeof sidebarContent[number]
 
@@ -19,18 +20,8 @@ export type Stop = {
     name: Field<string>,
     lat: number,
     lng: number,
-    code?: Field<string>,
-    tlsName?: Field<string>,
-    zoneId?: Field<string>,
-    locationType?: Field<string>,
-    url?: Field<string>,
-    parentStation?: Field<string>,
-    timezone?: Field<string>,
-    wheelchairBoarding?: Field<string>,
-    levelId?: Field<string>,
-    platformCode?: Field<string>,
-    access?: Field<string>,
-    description?: Field<string>,
+    /** Its optional stops.txt fields that are set, as text by GTFS name (services/optionalFields) */
+    fields?: Partial<Record<StopField, string>>,
     /** Created in the app and not saved yet (its id is already a free stop_id, so routes can use it) */
     isNew?: boolean,
 }
@@ -68,6 +59,8 @@ export type Route = {
     edit: boolean,
     isNew?: boolean,
     variants?: RouteVariant[], // per direction, from GTFS import
+    /** Its optional routes.txt fields that are set, as text by GTFS name (services/optionalFields) */
+    fields?: Partial<Record<RouteField, string>>,
 }
 
 export type RouteFormData = {
@@ -149,6 +142,8 @@ export type Trip = {
     directionId?: number | null,
     /** Its route's stops changed in the app and it still has the old ones (services/routeStopChange) */
     routeStopsChanged?: boolean,
+    /** Its optional trips.txt fields that are set, as text by GTFS name (services/optionalFields) */
+    fields?: Partial<Record<TripField, string>>,
 }
 
 export type TripIndex = number

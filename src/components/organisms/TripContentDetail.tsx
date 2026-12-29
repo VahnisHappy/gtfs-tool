@@ -12,6 +12,7 @@ import { useForm, FormProvider } from "react-hook-form";
 import type { Trip, StopTime, Time } from "../../types";
 import { useAddTripMutation, useDeleteTripMutation, useKeepTripStopsMutation, useUpdateTripMutation } from "../../services/gtfsApi";
 import { refitTripStops, routeStopsFor, runsOtherDirection } from "../../services/routeStopChange";
+import { TRIP_FIELDS, fieldsPayload, savedFields, type TripField } from "../../services/optionalFields";
 import { LINK_BUTTON, NOTE_BOX } from "../../theme/styles";
 import FormInput from "../molecules/FormInput";
 import { routeStopSequence, tripStopSequence, tripStopTimesPayload } from "../../services/tripStopTimes";
@@ -37,12 +38,18 @@ interface TripFormData {
     /** GTFS trip_short_name (optional) */
     tripName: string;
     stopSequence: TripStopSequenceItem[];
-    headsign: string;
+    /** GTFS direction_id as text ('' = not set) */
     direction: string;
-    blockId: string;
-    wheelchairAccessible: string;
-    bikesAllowed: string;
+    /** The optional trips.txt fields (TripOptional), as text by their GTFS names */
+    trip_headsign: string;
+    block_id: string;
+    wheelchair_accessible: string;
+    bikes_allowed: string;
+    cars_allowed: string;
 }
+
+/** The optional trips.txt fields as the trips API takes them */
+type TripFieldsPayload = { trip_headsign: string, block_id: string, wheelchair_accessible: number, bikes_allowed: number, cars_allowed: number };
 
 const EMPTY_TRIP_FORM: TripFormData = {
     routeId: '',
@@ -50,11 +57,12 @@ const EMPTY_TRIP_FORM: TripFormData = {
     tripId: '',
     tripName: '',
     stopSequence: [],
-    headsign: '',
     direction: '',
-    blockId: '',
-    wheelchairAccessible: '',
-    bikesAllowed: ''
+    trip_headsign: '',
+    block_id: '',
+    wheelchair_accessible: '',
+    bikes_allowed: '',
+    cars_allowed: '',
 };
 
 export default function TripContentDetail() {
@@ -135,14 +143,15 @@ export default function TripContentDetail() {
         if (formKey === lastFormKey.current) return;
         lastFormKey.current = formKey;
         if (isOpen && isEditMode && selectedTrip) {
-            // Optional fields are not stored in Trip type, so we leave them empty for edit
-            // They would need to be fetched from the backend if we want to populate them
+            // Every field as saved or imported, so a save sends it back unchanged
             reset({
                 ...EMPTY_TRIP_FORM,
+                ...selectedTrip.fields,
                 tripId: selectedTrip.id?.value || '',
                 tripName: selectedTrip.shortName ?? '',
                 routeId: selectedTrip.routeId ?? '',
                 serviceId: selectedTrip.serviceId ?? '',
+                direction: selectedTrip.directionId != null ? String(selectedTrip.directionId) : '',
                 stopSequence: tripStopSequence(selectedTrip, stops),
             });
         } else if (isOpen) {
@@ -220,20 +229,21 @@ export default function TripContentDetail() {
         const tripIdToSave = isEditMode ? data.tripId : data.tripId.trim();
         if (!tripIdToSave) return false;
         const shortName = data.tripName?.trim() || undefined;
+        const directionId = data.direction ? parseInt(data.direction) : undefined;
+        // Editing, a field emptied on purpose is cleared (null); a new trip leaves empty ones out
+        const cleared = isEditMode ? null : undefined;
         try {
             // Convert to API format
             const apiData = {
                 trip_id: tripIdToSave,
                 route_id: data.routeId,
                 service_id: data.serviceId,
-                trip_headsign: data.headsign?.trim() || undefined,
-                trip_short_name: shortName,
-                direction_id: data.direction ? parseInt(data.direction) : undefined,
-                block_id: data.blockId?.trim() || undefined,
-                wheelchair_accessible: data.wheelchairAccessible ? parseInt(data.wheelchairAccessible) : undefined,
-                bikes_allowed: data.bikesAllowed ? parseInt(data.bikesAllowed) : undefined,
+                trip_short_name: shortName ?? cleared,
+                direction_id: directionId ?? cleared,
+                ...fieldsPayload<TripFieldsPayload, TripField>(data, TRIP_FIELDS, isEditMode),
                 stop_times: tripStopTimesPayload(data.stopSequence)
             };
+            const fields = savedFields(data, TRIP_FIELDS);
 
             // Validate that we have stop times
             if (apiData.stop_times.length === 0) {
@@ -255,7 +265,7 @@ export default function TripContentDetail() {
                     const stopTimesData: StopTime[] = data.stopSequence.map(toStopTime);
                     // Still marked unless it now has its route's current stops (as the server decides)
                     const savedRoute = routes.find(r => r.id.value === data.routeId);
-                    const routeStops = savedRoute ? routeStopsFor(savedRoute, selectedTrip.directionId) : [];
+                    const routeStops = savedRoute ? routeStopsFor(savedRoute, directionId) : [];
                     const onRoute = routeStops.join('\n') === stopTimesData.map(st => st.stopId).join('\n');
                     const tripData: Trip = {
                         id: { value: tripIdToSave },
@@ -263,8 +273,9 @@ export default function TripContentDetail() {
                         serviceId: data.serviceId || null,
                         stopTimes: stopTimesData,
                         ...(shortName ? { shortName } : {}),
-                        ...(selectedTrip.directionId !== undefined ? { directionId: selectedTrip.directionId } : {}),
+                        ...(directionId !== undefined ? { directionId } : {}),
                         ...(selectedTrip.routeStopsChanged && !onRoute ? { routeStopsChanged: true } : {}),
+                        fields,
                     };
                     dispatch(tripSlice.actions.updateTrip({ index: tripIndex, trip: tripData }));
                 }
@@ -281,6 +292,8 @@ export default function TripContentDetail() {
                     serviceId: data.serviceId || null,
                     stopTimes: stopTimesData,
                     ...(shortName ? { shortName } : {}),
+                    ...(directionId !== undefined ? { directionId } : {}),
+                    fields,
                 };
                 
                 // Add to Redux store

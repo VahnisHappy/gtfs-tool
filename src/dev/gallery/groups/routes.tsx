@@ -149,6 +149,26 @@ const samples: GalleryGroupSamples = {
             <RouteContent />
         </LeftPanelState>
     </>,
+    RouteContentDetail: () => <>
+        <ScreenState label="every optional field as saved or imported, shown again (the text colour has no field: it is kept as stored)" width={420} height={900}>
+            <StoreState setup={d => {
+                const route = {
+                    ...ROUTES[0],
+                    fields: {
+                        route_long_name: 'Hauptbahnhof – Alexanderplatz', route_url: 'https://example.com/m1', continuous_pickup: '1', continuous_drop_off: '1',
+                        network_id: 'tram', cemv_support: '1', route_sort_order: '4', route_desc: 'Every 10 minutes', route_text_color: 'FFFFFF',
+                    },
+                };
+                d(StopActions.setStops(STOPS));
+                d(RouteActions.setRoutes([{ ...route, edit: true }, ...ROUTES.slice(1, 3)]));
+                d(tripSlice.actions.setTrips([]));
+                d(offerTripsUpdate(null));
+                d(openRouteDetail({ mode: 'edit', ...route, routeIndex: 0 }));
+            }}>
+                <ClickedOnce selector="button[aria-expanded]" delay={300}><UnsavedChangesProvider><RouteContentDetail /></UnsavedChangesProvider></ClickedOnce>
+            </StoreState>
+        </ScreenState>
+    </>,
     'route corners': () => <>
         {CORNERS.map(c => (
             <State key={c.label} label={c.label}><Corner line={c.line} stops={c.stops} /></State>
