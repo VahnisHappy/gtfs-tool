@@ -131,6 +131,16 @@ const samples: GalleryGroupSamples = {
                 <ClickedOnce selector="[role=status] button" delay={300}><UnsavedChangesProvider><TripContentDetail /></UnsavedChangesProvider></ClickedOnce>
             </StoreState>
         </ScreenState>
+        <ScreenState label="a return trip (direction 1) whose route's stops changed: before using them, the note says they would follow the route's order" width={420} height={760}>
+            <StoreState setup={d => {
+                const trips = [trip('trip_001', 'route_001', 'service_001', [...LINE].reverse(), ['17:30', '17:36', '17:42', '17:48'], 'Evening return', { routeStopsChanged: true, directionId: 1 })];
+                fill(trips, [CHANGED_ROUTE])(d);
+                d(StopActions.setStops([...STOPS, NEW_STOP]));
+                d(openTripDetail({ mode: 'edit', ...trips[0], tripIndex: 0 }));
+            }}>
+                <UnsavedChangesProvider><TripContentDetail /></UnsavedChangesProvider>
+            </StoreState>
+        </ScreenState>
         <ScreenState label="the route's stops can't be used (its route has no line to measure along)" width={420} height={560}>
             <StoreState setup={d => { changedRoute(d); d(RouteActions.setRoutes([{ ...CHANGED_ROUTE, path: [] }])); }}>
                 <ClickedOnce selector="[role=status] button" delay={300}><UnsavedChangesProvider><TripContentDetail /></UnsavedChangesProvider></ClickedOnce>

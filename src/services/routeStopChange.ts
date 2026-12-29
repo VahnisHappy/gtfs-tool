@@ -12,49 +12,78 @@ import { secondsToTime, timeToSeconds } from './gtfsTime';
 import { tripStopSequence, type TripStopSequenceItem } from './tripStopTimes';
 
 type RouteStops = Pick<Route, 'stopIds' | 'variants'>;
+type RouteVariant = NonNullable<Route['variants']>[number];
 
 const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
 
+/** The imported directions that still have their own stop list (a planner replace empties them; their lines stay) */
+function stopLists(route: Pick<Route, 'variants'>): RouteVariant[] {
+    return (route.variants ?? []).filter(v => v.stopIds.length > 0);
+}
+
 /**
  * Whether the route's own stop list (what the app edits) describes trips in
- * this direction: every trip on a route built in the app; on an imported
- * route only the first direction, which its own list mirrors.
+ * this direction: every trip on a route built in the app or replaced by the
+ * planner; on an imported route only the first direction, which its own list
+ * mirrors.
  */
 export function runsOwnList(route: Pick<Route, 'variants'>, direction: number | null | undefined): boolean {
-    const first = route.variants?.[0];
+    const first = stopLists(route)[0];
     return !first || (direction ?? null) === (first.directionId ?? null);
 }
 
 /** The route's current stops for a trip in this direction */
 export function routeStopsFor(route: RouteStops, direction: number | null | undefined): string[] {
     if (runsOwnList(route, direction)) return route.stopIds;
-    return route.variants?.find(v => (v.directionId ?? null) === (direction ?? null))?.stopIds ?? route.stopIds;
+    return stopLists(route).find(v => (v.directionId ?? null) === (direction ?? null))?.stopIds ?? route.stopIds;
 }
 
 /**
- * The trips a new stop list affects, in the changed direction: those whose
- * stops were exactly the old list (`updatable`: "update trips" gives them the
- * new list), and those that visit a stop the new list dropped (a short run or
- * a loop: checked one by one). The same list: none.
+ * Whether a trip runs the other way from the route's own stop list: the
+ * route's first imported direction, or direction 0 on a route built in the
+ * app. Its stops in the route's order would turn it around.
  */
-export function stopChangeImpact(before: RouteStops, newStopIds: readonly string[], trips: readonly Trip[]): { affected: Trip[], updatable: Trip[] } {
-    const old = before.stopIds;
-    if (same(old, newStopIds)) return { affected: [], updatable: [] };
-    const kept = new Set(newStopIds);
-    const removed = new Set(old.filter(id => !kept.has(id)));
+export function runsOtherDirection(route: Pick<Route, 'variants'>, direction: number | null | undefined): boolean {
+    const variants = route.variants ?? [];
+    const first = variants.length > 0 ? variants[0].directionId : 0;
+    return direction != null && first != null && direction !== first;
+}
+
+/** The route as a planner replace leaves it: the imported directions' stop lists emptied, their lines kept */
+export function withoutDirectionStops<R extends Pick<Route, 'variants'>>(route: R): R {
+    return route.variants ? { ...route, variants: route.variants.map(v => ({ ...v, stopIds: [] })) } : route;
+}
+
+/**
+ * The trips a change of the route's stops affects, direction by direction:
+ * those whose stops were exactly the old list of their direction, and those
+ * that visit a stop the new list dropped (a short run or a loop: checked one
+ * by one). `updatable`: those on exactly the old list that run the route's
+ * own way ("update trips" gives them the new list); `otherDirection`:
+ * affected trips that run the other way (never updated together: the
+ * route's order would turn them around). The same lists: none.
+ */
+export function stopChangeImpact(
+    before: RouteStops,
+    after: RouteStops,
+    trips: readonly Trip[],
+): { affected: Trip[], updatable: Trip[], otherDirection: Trip[] } {
     const affected: Trip[] = [];
     const updatable: Trip[] = [];
+    const otherDirection: Trip[] = [];
     for (const trip of trips) {
         const stops = trip.stopTimes.map(st => st.stopId);
-        if (stops.length === 0 || !runsOwnList(before, trip.directionId)) continue;
-        if (same(stops, old)) {
-            affected.push(trip);
-            updatable.push(trip);
-        } else if (stops.some(id => removed.has(id))) {
-            affected.push(trip);
-        }
+        const old = routeStopsFor(before, trip.directionId);
+        const now = routeStopsFor(after, trip.directionId);
+        if (stops.length === 0 || same(old, now)) continue;
+        const kept = new Set(now);
+        const exact = same(stops, old);
+        if (!exact && !stops.some(id => old.includes(id) && !kept.has(id))) continue;
+        affected.push(trip);
+        if (runsOtherDirection(before, trip.directionId)) otherDirection.push(trip);
+        else if (exact) updatable.push(trip);
     }
-    return { affected, updatable };
+    return { affected, updatable, otherDirection };
 }
 
 /** "3 trips use this route. They keep their old stops until you update them." */

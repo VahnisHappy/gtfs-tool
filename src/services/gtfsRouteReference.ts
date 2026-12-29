@@ -89,8 +89,9 @@ export function existingRouteReference(
     const { shape, shapeSource, shapeId, variant } = chooseRouteShape(route);
 
     // Representative trip's stops in stop_sequence order, each stop_id once (the real stop set
-    // used for scoring); routes without variants use their stored stop list
-    const stopIds = uniqueStopIds(variant ? variant.stopIds : (route.stopIds ?? []));
+    // used for scoring); routes without variants, or replaced by the planner (no stop lists
+    // per direction), use their stored stop list
+    const stopIds = uniqueStopIds(variant && variant.stopIds.length > 0 ? variant.stopIds : (route.stopIds ?? []));
     const byId = new Map(stops.map(s => [s.id.value, s]));
     const found = stopIds
         .map(id => byId.get(id))

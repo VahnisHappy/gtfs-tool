@@ -80,6 +80,8 @@ export type TripsUpdateOffer = {
     tripIds: string[];
     /** The affected trips with their own stops (a short run, a loop): marked, to check one by one */
     ownStops: number;
+    /** The affected trips that run the other way: never updated together (the route's order would turn them around); marked, to check one by one */
+    otherDirection?: number;
     /** Set once the update is done (how many trips it updated) */
     updated?: number;
 };

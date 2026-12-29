@@ -150,7 +150,7 @@ export default function RouteContentDetail() {
     const stopImpact = selectedRoute?.mode === 'edit' && stopsChanged
         ? stopChangeImpact(
             { stopIds: originalStopIds, variants: selectedRoute.variants },
-            (editingRoute?.stopIds ?? []).filter(id => !!id),
+            { stopIds: (editingRoute?.stopIds ?? []).filter(id => !!id), variants: selectedRoute.variants },
             trips.filter(t => t.routeId === selectedRoute.id.value),
         )
         : null;
@@ -271,7 +271,8 @@ export default function RouteContentDetail() {
                     dispatch(offerTripsUpdate({
                         routeId: data.route_id,
                         tripIds: stopImpact.updatable.map(t => t.id.value),
-                        ownStops: stopImpact.affected.length - stopImpact.updatable.length,
+                        ownStops: stopImpact.affected.length - stopImpact.updatable.length - stopImpact.otherDirection.length,
+                        otherDirection: stopImpact.otherDirection.length,
                     }));
                 }
             }

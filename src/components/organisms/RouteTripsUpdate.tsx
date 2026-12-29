@@ -23,7 +23,8 @@ function someIds(ids: readonly string[]): string {
  * gives the trips that had exactly the old stops the route's new ones, all in
  * one request (all or none), after a confirm that says what changes. Trips
  * with their own stops stay marked in the trip list, and the note says how
- * many. `className` places the note (the routes list, the planner); `contained`: the
+ * many, and so do trips in the other direction (the route's order would
+ * turn them around). `className` places the note (the routes list, the planner); `contained`: the
  * confirm covers only the right panel it was opened from (the planner).
  */
 export default function RouteTripsUpdate({ className = '', contained = false }: { className?: string, contained?: boolean }) {
@@ -48,6 +49,13 @@ export default function RouteTripsUpdate({ className = '', contained = false }: 
             {offer.ownStops === 1
                 ? '1 more trip has its own stops. It is marked in the trip list, to check on its own.'
                 : `${offer.ownStops} more trips have their own stops. They are marked in the trip list, to check one by one.`}
+        </p>
+    );
+    const otherDirection = (offer.otherDirection ?? 0) > 0 && (
+        <p className="mt-1">
+            {offer.otherDirection === 1
+                ? '1 trip runs in the other direction. Check it on its own.'
+                : `${offer.otherDirection} trips run in the other direction. Check them one by one.`}
         </p>
     );
 
@@ -98,6 +106,7 @@ export default function RouteTripsUpdate({ className = '', contained = false }: 
                     <p>Route {routeName} was saved.</p>
                 )}
                 {ownStops}
+                {otherDirection}
                 <div className="mt-2 flex flex-wrap gap-4">
                     {offer.updated === undefined && count > 0 && (
                         <button type="button" className={LINK_BUTTON} onClick={() => setConfirming(true)}>

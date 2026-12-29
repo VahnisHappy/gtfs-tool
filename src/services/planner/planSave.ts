@@ -7,7 +7,7 @@
  * into stop indexes and the route can be used to build trips (stop_times).
  */
 
-import type { CreateRoutePayload, CreateStopPayload } from '../api';
+import type { CreateRoutePayload, CreateStopPayload, UpdateRoutePayload } from '../api';
 import { roundCoord } from '../../factory';
 import type { PlannedStation, Point, Stop } from '../../types';
 import { freeNumbers, numberedId } from '../uniqueIds';
@@ -130,7 +130,7 @@ export type PlanSaveApi = {
     createStop: (payload: CreateStopPayload) => Promise<unknown>;
     createRoute: (payload: CreateRoutePayload) => Promise<unknown>;
     /** Replaces the route with this id (the API refuses to create one that exists) */
-    updateRoute: (id: string, payload: CreateRoutePayload) => Promise<unknown>;
+    updateRoute: (id: string, payload: UpdateRoutePayload) => Promise<unknown>;
 };
 
 export type PlanSaveResult = {
@@ -205,7 +205,8 @@ export async function savePlan(
     let route: CreateRoutePayload | null = null;
     if (input.route && planHasRoute(input)) {
         route = planRoutePayload(input.route, stops.map(s => s.id.value), stationRoutePath(input.stations, input.routePath));
-        if (input.replaceRoute) await api.updateRoute(route.route_id, route);
+        // A replaced route's stops hold for every direction: an imported route's per-direction lists go
+        if (input.replaceRoute) await api.updateRoute(route.route_id, { ...route, drop_direction_stops: true });
         else await api.createRoute(route);
     }
     return { stops, route };

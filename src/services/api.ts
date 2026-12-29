@@ -503,7 +503,10 @@ export interface CreateRoutePayload {
 }
 
 export interface UpdateStopPayload extends Partial<CreateStopPayload> { }
-export interface UpdateRoutePayload extends Partial<CreateRoutePayload> { }
+export interface UpdateRoutePayload extends Partial<CreateRoutePayload> {
+  /** The planner replacing the route: its stop list holds for every direction (the imported directions' lists are emptied, their lines stay) */
+  drop_direction_stops?: boolean;
+}
 
 // Calendar API payloads
 export interface CreateCalendarPayload {

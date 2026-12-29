@@ -216,6 +216,15 @@ describe('a marked trip', () => {
         expect(updateTrip).not.toHaveBeenCalled();
     });
 
+    it("a trip in the other direction: the note says the route's stops would follow the route's order", async () => {
+        openTrip(trip('BACK', ['c', 'b', 'a'], { routeStopsChanged: true, directionId: 1 }));
+        expect(note("This trip runs in the other direction. The route's stops would follow the route's order, not this trip's.")).toBeTruthy();
+        expect(screen.getByRole('button', { name: "use the route's stops" })).toBeTruthy();
+        cleanup();
+        openTrip(trip('OUT', ['a', 'b', 'c'], { routeStopsChanged: true, directionId: 0 }));
+        expect(screen.queryByText(/runs in the other direction/)).toBeNull();
+    });
+
     it('an unmarked trip has no note', () => {
         openTrip(trip('SHORT', ['a', 'b']));
         expect(screen.queryByText("The route's stops changed.")).toBeNull();
@@ -249,5 +258,41 @@ describe('the planner replacing a route', () => {
         expect(await screen.findByText(/^Route .* was saved\. 1 trip still has its old stops\.$/)).toBeTruthy();
         expect(screen.getByText('3 more trips have their own stops. They are marked in the trip list, to check one by one.')).toBeTruthy();
         expect(screen.getByRole('button', { name: 'update 1 trip' })).toBeTruthy();
+    });
+
+    it("an imported route: trips in both directions keep their old stops; the update leaves out the return trips, and its direction lists go", async () => {
+        vi.spyOn(console, 'log').mockImplementation(() => {});
+        vi.spyOn(stopsApi, 'create').mockResolvedValue({} as never);
+        const update = vi.spyOn(routesApi, 'update').mockResolvedValue({} as never);
+        vi.spyOn(window, 'confirm').mockReturnValue(true);
+        const line = ROUTE.path;
+        const variant = (directionId: number, stopIds: string[]) => ({ directionId, shapeId: `S${directionId}`, tripId: 'x', tripCount: 1, headsign: null, path: line, stopIds });
+        store.dispatch(RouteActions.setRoutes([{ ...ROUTE, variants: [variant(0, ['a', 'b', 'c']), variant(1, ['c', 'b', 'a'])] }]));
+        store.dispatch(tripSlice.actions.setTrips([
+            trip('OUT', ['a', 'b', 'c'], { directionId: 0 }),
+            trip('BACK', ['c', 'b', 'a'], { directionId: 1 }),
+            trip('BACK2', ['c', 'b', 'a'], { directionId: 1 }),
+        ]));
+        store.dispatch(openPlanner());
+        store.dispatch(setStationPlanRoutePath([{ lat: 60.17, lng: 24.90 }, { lat: 60.17, lng: 24.96 }]));
+        store.dispatch(setPlannedStations([
+            { position: { lat: 60.17, lng: 24.90 }, index: 0, nearbyPOIs: [] },
+            { position: { lat: 60.17, lng: 24.96 }, index: 1, nearbyPOIs: [] },
+        ]));
+        const user = userEvent.setup();
+        render(<Provider store={store}><PolygonResultsPanel /></Provider>);
+        const id = screen.getByLabelText('route ID');
+        await user.clear(id);
+        await user.type(id, 'R1');
+        expect(screen.getByText(/saving will replace it\. 3 trips use this route\./)).toBeTruthy();
+        await user.click(screen.getByRole('button', { name: 'save stops & route' }));
+        expect(update.mock.calls[0][1]).toMatchObject({ drop_direction_stops: true });
+        expect(await screen.findByText(/^Route .* was saved\. 1 trip still has its old stops\.$/)).toBeTruthy();
+        expect(screen.getByText('2 trips run in the other direction. Check them one by one.')).toBeTruthy();
+        expect(screen.queryByText(/have their own stops/)).toBeNull();
+        expect(store.getState().appState.tripsUpdateOffer?.tripIds).toEqual(['OUT']);
+        // The lines stay for the trips still on them; the stop lists go
+        const saved = store.getState().routeState.data.find(r => r.id.value === 'R1');
+        expect(saved?.variants?.map(v => [v.directionId, v.shapeId, v.stopIds])).toEqual([[0, 'S0', []], [1, 'S1', []]]);
     });
 });

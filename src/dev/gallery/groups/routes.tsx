@@ -142,6 +142,12 @@ const samples: GalleryGroupSamples = {
         <LeftPanelState label="saved: only trips with their own stops (nothing to update)" setup={offered({ routeId: 'route_001', tripIds: [], ownStops: 1 })}>
             <RouteContent />
         </LeftPanelState>
+        <LeftPanelState label="the planner replaced an imported route: the return trips are left out of the update (the route's order would turn them around) and stay marked" setup={offered({ routeId: 'route_001', tripIds: ['M1-0800', 'M1-0830', 'M1-0900'], ownStops: 0, otherDirection: 5 })}>
+            <RouteContent />
+        </LeftPanelState>
+        <LeftPanelState label="the same with a short run too, and one return trip" setup={offered({ routeId: 'route_001', tripIds: ['M1-0800', 'M1-0830', 'M1-0900'], ownStops: 1, otherDirection: 1 })}>
+            <RouteContent />
+        </LeftPanelState>
     </>,
     'route corners': () => <>
         {CORNERS.map(c => (

@@ -4,7 +4,7 @@
  * trips" may change, and a trip's stops refitted to the route's current list.
  */
 import { describe, expect, it } from 'vitest';
-import { keepOldStopsNote, refitTripStops, routeStopsFor, stopChangeImpact } from '../routeStopChange';
+import { keepOldStopsNote, refitTripStops, routeStopsFor, runsOtherDirection, stopChangeImpact, withoutDirectionStops } from '../routeStopChange';
 import { cumulativeDistances } from '../../factory';
 import type { Route, RouteVariant, Stop, Time, Trip } from '../../types';
 
@@ -15,6 +15,7 @@ const trip = (id: string, stopIds: string[], directionId?: number): Trip => ({
     ...(directionId !== undefined ? { directionId } : {}),
 });
 const ids = (trips: Trip[]) => trips.map(t => t.id.value);
+const list = (stopIds: string[]) => ({ stopIds });
 
 describe('which trips a new stop list affects', () => {
     const route = { stopIds: ['a', 'b', 'c', 'd'] };
@@ -27,32 +28,58 @@ describe('which trips a new stop list affects', () => {
     ];
 
     it('the same list (only the line changed): none', () => {
-        expect(stopChangeImpact(route, ['a', 'b', 'c', 'd'], trips)).toEqual({ affected: [], updatable: [] });
+        expect(stopChangeImpact(route, list(['a', 'b', 'c', 'd']), trips)).toEqual({ affected: [], updatable: [], otherDirection: [] });
     });
 
     it('a trip on exactly the old list can be updated; a short run or loop on a dropped stop is only marked', () => {
-        const { affected, updatable } = stopChangeImpact(route, ['a', 'b', 'e', 'd'], trips);
+        const { affected, updatable } = stopChangeImpact(route, list(['a', 'b', 'e', 'd']), trips);
         expect(ids(affected)).toEqual(['FULL', 'SHORT_C', 'LOOP']);
         expect(ids(updatable)).toEqual(['FULL']);
     });
 
     it('a stop added only: trips on the old list, not a short run or loop', () => {
-        const { affected, updatable } = stopChangeImpact(route, ['a', 'b', 'x', 'c', 'd'], trips);
+        const { affected, updatable } = stopChangeImpact(route, list(['a', 'b', 'x', 'c', 'd']), trips);
         expect(ids(affected)).toEqual(['FULL']);
         expect(ids(updatable)).toEqual(['FULL']);
     });
 
     it('the stops in another order: trips on the old list', () => {
-        expect(ids(stopChangeImpact(route, ['a', 'c', 'b', 'd'], trips).affected)).toEqual(['FULL']);
+        expect(ids(stopChangeImpact(route, list(['a', 'c', 'b', 'd']), trips).affected)).toEqual(['FULL']);
     });
 
     it('an imported route: only trips in the direction its own list mirrors', () => {
         const variant = (directionId: number, stopIds: string[]) => ({ directionId, stopIds } as RouteVariant);
         const imported = { stopIds: ['a', 'b', 'c'], variants: [variant(0, ['a', 'b', 'c']), variant(1, ['c', 'b', 'a'])] };
         const both = [trip('OUT', ['a', 'b', 'c'], 0), trip('BACK', ['c', 'b', 'a'], 1)];
-        expect(ids(stopChangeImpact(imported, ['a', 'c'], both).affected)).toEqual(['OUT']);
+        expect(ids(stopChangeImpact(imported, { ...imported, stopIds: ['a', 'c'] }, both).affected)).toEqual(['OUT']);
         expect(routeStopsFor({ ...imported, stopIds: ['a', 'c'] }, 1)).toEqual(['c', 'b', 'a']);
         expect(routeStopsFor({ ...imported, stopIds: ['a', 'c'] }, 0)).toEqual(['a', 'c']);
+    });
+
+    it('the planner replacing an imported route: trips in both directions, the return trips never updated together', () => {
+        const variant = (directionId: number, stopIds: string[]) => ({ directionId, stopIds, path: [] } as unknown as RouteVariant);
+        const imported = { stopIds: ['a', 'b', 'c'], variants: [variant(0, ['a', 'b', 'c']), variant(1, ['c', 'b', 'a'])] };
+        const both = [trip('OUT', ['a', 'b', 'c'], 0), trip('BACK', ['c', 'b', 'a'], 1), trip('BACK_SHORT', ['c', 'b'], 1)];
+        const replaced = withoutDirectionStops({ stopIds: ['p1', 'p2', 'p3'], variants: imported.variants });
+        const { affected, updatable, otherDirection } = stopChangeImpact(imported, replaced, both);
+        expect(ids(affected)).toEqual(['OUT', 'BACK', 'BACK_SHORT']);
+        expect(ids(updatable)).toEqual(['OUT']);
+        expect(ids(otherDirection)).toEqual(['BACK', 'BACK_SHORT']);
+        // Afterwards the route's stops hold for every direction; the directions' lines stay
+        expect(routeStopsFor(replaced, 1)).toEqual(['p1', 'p2', 'p3']);
+        expect(replaced.variants.map(v => v.stopIds)).toEqual([[], []]);
+    });
+
+    it('a route built in the app: a trip in direction 1 on the old list runs the other way, so it is not updated with the rest', () => {
+        const app = { stopIds: ['a', 'b', 'c'] };
+        const trips = [trip('OUT', ['a', 'b', 'c'], 0), trip('NONE', ['a', 'b', 'c']), trip('BACK', ['a', 'b', 'c'], 1)];
+        const { affected, updatable, otherDirection } = stopChangeImpact(app, list(['a', 'c']), trips);
+        expect(ids(affected)).toEqual(['OUT', 'NONE', 'BACK']);
+        expect(ids(updatable)).toEqual(['OUT', 'NONE']);
+        expect(ids(otherDirection)).toEqual(['BACK']);
+        expect(runsOtherDirection({}, 1)).toBe(true);
+        expect(runsOtherDirection({}, null)).toBe(false);
+        expect(runsOtherDirection({ variants: [{ directionId: 1 } as RouteVariant] }, 1)).toBe(false);
     });
 
     it('the note before saving', () => {

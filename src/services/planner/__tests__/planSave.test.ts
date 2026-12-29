@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { CreateRoutePayload, CreateStopPayload } from '../../api';
+import type { CreateRoutePayload, CreateStopPayload, UpdateRoutePayload } from '../../api';
 import { planHasRoute, savePlan, splitRouteAtStations, stationRoutePath } from '../planSave';
 import type { PlanSaveApi } from '../planSave';
 import { backendRouteToRoute } from '../../routeMapper';
@@ -24,7 +24,7 @@ const stations = [station(1, 1), station(2, 4), station(3, 8)];
 
 /** The backend's stop and route rows, filled by the save */
 function fakeBackend(existingStops: CreateStopPayload[] = []) {
-    const db = { stops: [...existingStops], routes: [] as CreateRoutePayload[] };
+    const db = { stops: [...existingStops], routes: [] as (CreateRoutePayload & UpdateRoutePayload)[] };
     const api: PlanSaveApi = {
         createStop: async payload => { db.stops.push(payload); },
         createRoute: async payload => {
@@ -119,6 +119,8 @@ describe('planner save → reload → trip', () => {
             route_short_name: 'Route 7',
             route_long_name: 'Kept',
             route_stop_ids: ['station_002', 'station_003', 'station_004'],
+            // Its stops now hold for every direction (an imported route's per-direction lists go)
+            drop_direction_stops: true,
         });
     });
 

@@ -62,7 +62,7 @@ import { FOCUS_RING, SECONDARY_ACTION, fieldClass } from '../../../theme/styles'
 import { usePlanReady } from '../../../hooks/usePlanReady';
 import { boundsOf, userMovedMapAt } from '../../../services/mapFocus';
 import { newRouteColor } from '../../../theme/colors';
-import { keepOldStopsNote, stopChangeImpact } from '../../../services/routeStopChange';
+import { keepOldStopsNote, stopChangeImpact, withoutDirectionStops } from '../../../services/routeStopChange';
 import { gtfsApi } from '../../../services/gtfsApi';
 import { offerTripsUpdate } from '../../../store/slices/appSlice';
 import RouteTripsUpdate from '../RouteTripsUpdate';
@@ -441,7 +441,11 @@ export default function PolygonResultsPanel() {
     /** Replacing a route: the trips that keep its old stops (said before saving, offered an update after) */
     const replacedRoute = saveRoute && routeIdTaken ? routes.find(r => r.id.value === routeId) : undefined;
     const replaceImpact = replacedRoute
-        ? stopChangeImpact(replacedRoute, stopLabels.map(label => label.id), trips.filter(t => t.routeId === routeId))
+        ? stopChangeImpact(
+            replacedRoute,
+            withoutDirectionStops({ stopIds: stopLabels.map(label => label.id), variants: replacedRoute.variants }),
+            trips.filter(t => t.routeId === routeId),
+        )
         : null;
     const replaceNote = replaceImpact && replaceImpact.affected.length > 0 ? keepOldStopsNote(replaceImpact.affected.length) : null;
 
@@ -490,8 +494,8 @@ export default function PolygonResultsPanel() {
                     color,
                     stopIds: saved.route.route_stop_ids ?? [],
                     path: saved.route.route_path ?? [],
-                    // The server keeps an imported route's other directions
-                    ...(replaced?.variants ? { variants: replaced.variants } : {}),
+                    // The server keeps an imported route's direction lines, not their stop lists
+                    ...(replaced?.variants ? { variants: withoutDirectionStops(replaced).variants } : {}),
                     edit: false,
                     isNew: false,
                 };
@@ -502,12 +506,13 @@ export default function PolygonResultsPanel() {
                 if (replaceRoute && replaced) {
                     // The server marked the trips the new stops affect: reload them, and offer the update
                     dispatch(gtfsApi.util.invalidateTags(['Trips']));
-                    const impact = stopChangeImpact(replaced, route.stopIds, trips.filter(t => t.routeId === route.id.value));
+                    const impact = stopChangeImpact(replaced, route, trips.filter(t => t.routeId === route.id.value));
                     if (impact.affected.length > 0) {
                         dispatch(offerTripsUpdate({
                             routeId: route.id.value,
                             tripIds: impact.updatable.map(t => t.id.value),
-                            ownStops: impact.affected.length - impact.updatable.length,
+                            ownStops: impact.affected.length - impact.updatable.length - impact.otherDirection.length,
+                            otherDirection: impact.otherDirection.length,
                         }));
                     }
                 }

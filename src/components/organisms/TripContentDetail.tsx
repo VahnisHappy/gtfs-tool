@@ -11,7 +11,7 @@ import TripOptional from "../molecules/TripOptional";
 import { useForm, FormProvider } from "react-hook-form";
 import type { Trip, StopTime, Time } from "../../types";
 import { useAddTripMutation, useDeleteTripMutation, useKeepTripStopsMutation, useUpdateTripMutation } from "../../services/gtfsApi";
-import { refitTripStops, routeStopsFor } from "../../services/routeStopChange";
+import { refitTripStops, routeStopsFor, runsOtherDirection } from "../../services/routeStopChange";
 import { LINK_BUTTON, NOTE_BOX } from "../../theme/styles";
 import FormInput from "../molecules/FormInput";
 import { routeStopSequence, tripStopSequence, tripStopTimesPayload } from "../../services/tripStopTimes";
@@ -335,6 +335,9 @@ export default function TripContentDetail() {
             ) : (
                 <>
                     <p>The route's stops changed.</p>
+                    {runsOtherDirection(tripRoute, selectedTrip?.directionId) && (
+                        <p className="mt-1">This trip runs in the other direction. The route's stops would follow the route's order, not this trip's.</p>
+                    )}
                     {routeChange.step === 'error' && <p className="mt-1">{routeChange.message}</p>}
                     <div className="mt-2 flex flex-wrap gap-4">
                         <button type="button" className={LINK_BUTTON} onClick={applyRouteStops}>use the route's stops</button>
