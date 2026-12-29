@@ -10,7 +10,9 @@ import TripStopSequence from "../molecules/TripStopSequence";
 import TripOptional from "../molecules/TripOptional";
 import { useForm, FormProvider } from "react-hook-form";
 import type { Trip, StopTime, Time } from "../../types";
-import { useAddTripMutation, useDeleteTripMutation, useUpdateTripMutation } from "../../services/gtfsApi";
+import { useAddTripMutation, useDeleteTripMutation, useKeepTripStopsMutation, useUpdateTripMutation } from "../../services/gtfsApi";
+import { refitTripStops, routeStopsFor } from "../../services/routeStopChange";
+import { LINK_BUTTON, NOTE_BOX } from "../../theme/styles";
 import FormInput from "../molecules/FormInput";
 import { routeStopSequence, tripStopSequence, tripStopTimesPayload } from "../../services/tripStopTimes";
 import type { TripStopSequenceItem } from "../../services/tripStopTimes";
@@ -94,6 +96,10 @@ export default function TripContentDetail() {
     /** A save that failed (server or network, or no stop times); field errors show under their fields */
     const [saveError, setSaveError] = useState<string | null>(null);
     useEffect(() => { setSaveError(null); }, [isOpen, selectedTrip]);
+    /** The note on a trip whose route's stops changed: offered, the route's stops in the form, kept, or why not */
+    const [routeChange, setRouteChange] = useState<{ step: 'offer' | 'applied' | 'kept' } | { step: 'error', message: string }>({ step: 'offer' });
+    useEffect(() => { setRouteChange({ step: 'offer' }); }, [isOpen, selectedTrip]);
+    const [keepTripStops, { isLoading: keeping }] = useKeepTripStopsMutation();
 
     // Watch form values
     const routeId = watch('routeId');
@@ -247,12 +253,18 @@ export default function TripContentDetail() {
                 const tripIndex = selectedTrip.tripIndex;
                 if (tripIndex !== undefined) {
                     const stopTimesData: StopTime[] = data.stopSequence.map(toStopTime);
+                    // Still marked unless it now has its route's current stops (as the server decides)
+                    const savedRoute = routes.find(r => r.id.value === data.routeId);
+                    const routeStops = savedRoute ? routeStopsFor(savedRoute, selectedTrip.directionId) : [];
+                    const onRoute = routeStops.join('\n') === stopTimesData.map(st => st.stopId).join('\n');
                     const tripData: Trip = {
                         id: { value: tripIdToSave },
                         routeId: data.routeId || null,
                         serviceId: data.serviceId || null,
                         stopTimes: stopTimesData,
                         ...(shortName ? { shortName } : {}),
+                        ...(selectedTrip.directionId !== undefined ? { directionId: selectedTrip.directionId } : {}),
+                        ...(selectedTrip.routeStopsChanged && !onRoute ? { routeStopsChanged: true } : {}),
                     };
                     dispatch(tripSlice.actions.updateTrip({ index: tripIndex, trip: tripData }));
                 }
@@ -292,6 +304,46 @@ export default function TripContentDetail() {
             return false;
         }
     };
+
+    // Its route's stops changed in the app (routeStopChange): its own route chosen, the note offers
+    // the route's current stops (in the form only: nothing is saved until save) or keeping these
+    const tripRoute = isEditMode && selectedTrip?.routeStopsChanged && routeId === selectedTrip.routeId
+        ? routes.find(r => r.id.value === routeId)
+        : undefined;
+    const applyRouteStops = () => {
+        if (!tripRoute || !selectedTrip) return;
+        try {
+            const sequence = refitTripStops(methods.getValues('stopSequence') ?? [], tripRoute, routeStopsFor(tripRoute, selectedTrip.directionId), stops);
+            setValue('stopSequence', sequence, { shouldDirty: true });
+            setRouteChange({ step: 'applied' });
+        } catch (err) {
+            setRouteChange({ step: 'error', message: `Couldn't use the route's stops: ${err instanceof Error ? err.message : 'unknown error'}.` });
+        }
+    };
+    const keepStops = async () => {
+        try {
+            await keepTripStops(tripId).unwrap();
+            setRouteChange({ step: 'kept' });
+        } catch (err) {
+            setRouteChange({ step: 'error', message: `Couldn't keep these stops: ${(err as { data?: { message?: string } })?.data?.message ?? 'the server could not be reached'}. Try again.` });
+        }
+    };
+    const routeChangeNote = tripRoute && routeChange.step !== 'kept' && (
+        <div role="status" className={NOTE_BOX}>
+            {routeChange.step === 'applied' ? (
+                <p>These are the route's stops now. The first and last times and the times of stops that stay are kept; the new stops have times from their distance along the route. Check them, then save.</p>
+            ) : (
+                <>
+                    <p>The route's stops changed.</p>
+                    {routeChange.step === 'error' && <p className="mt-1">{routeChange.message}</p>}
+                    <div className="mt-2 flex flex-wrap gap-4">
+                        <button type="button" className={LINK_BUTTON} onClick={applyRouteStops}>use the route's stops</button>
+                        <button type="button" className={LINK_BUTTON} onClick={keepStops} disabled={keeping}>keep these stops</button>
+                    </div>
+                </>
+            )}
+        </div>
+    );
 
     const saveBlocked = missing.length > 0 || idTaken;
     /** Every way to save: blocked, it only shows every field's error */
@@ -354,6 +406,8 @@ export default function TripContentDetail() {
 
         
                     <TripOptional />
+
+                    {routeChangeNote}
 
                     {/* Another trip or route starts over: rows collapsed, no errors shown */}
                     <TripStopSequence key={`${formKey}:${routeId}`} routeId={routeId} error={timesError} />

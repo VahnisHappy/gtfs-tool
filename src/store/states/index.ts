@@ -70,7 +70,19 @@ export type AppState = {
     areaLoaded: boolean;
     /** The POI categories that count (selected chips; also the dots shown on the map) */
     areaCategories: string[];
+    /** A saved route change left trips on its old stops: what "update trips" offers (RouteTripsUpdate) */
+    tripsUpdateOffer: TripsUpdateOffer | null;
 }
+
+export type TripsUpdateOffer = {
+    routeId: string;
+    /** The trips that had exactly the old stops: "update trips" gives them the route's new ones */
+    tripIds: string[];
+    /** The affected trips with their own stops (a short run, a loop): marked, to check one by one */
+    ownStops: number;
+    /** Set once the update is done (how many trips it updated) */
+    updated?: number;
+};
 
 export type AreaStep = 'pending' | 'drawing' | 'drawn';
 

@@ -15,6 +15,7 @@ import { useUnsavedChanges } from "../../hooks/unsavedChanges"
 import { useOpenRoute } from "../../hooks/useRoutePanel"
 import { routeFocus } from "../../services/stopHighlight"
 import type { Route } from "../../types"
+import RouteTripsUpdate from "../organisms/RouteTripsUpdate";
 
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
@@ -114,6 +115,7 @@ export default function RouteContent() {
                     <ButtonAction label="new route" onClick={handleNewRoute} fullWidth />
                 </div>
                 <LoadFailed kind="routes" />
+                <RouteTripsUpdate className="pt-2" />
                 <ListCount count={routes.length} noun="route" />
                 <ScrollArea>
                     {displayOrder.length === 0 ? !loadFailed && (

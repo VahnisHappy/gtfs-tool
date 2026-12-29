@@ -36,6 +36,7 @@ const initialState: AppState = {
     areaPOIs: [],
     areaLoaded: false,
     areaCategories: [],
+    tripsUpdateOffer: null,
 }
 
 /** Forget the area and its POIs (the step itself is set by the caller) */
@@ -114,6 +115,10 @@ const appSlice = createSlice({
             if (action.payload?.mode === 'new') {
                 state.mode = 'draw';
             }
+        },
+        /** After a route save that left trips on its old stops (null: nothing to offer) */
+        offerTripsUpdate: (state, action: PayloadAction<AppState['tripsUpdateOffer']>) => {
+            state.tripsUpdateOffer = action.payload;
         },
         closeRouteDetail: (state) => {
             state.isRouteDetailOpen = false;
@@ -328,6 +333,7 @@ export const {
     updateStopCoordinates,
     setContent,
     openRouteDetail,
+    offerTripsUpdate,
     closeRouteDetail,
     openCalendarDetail,
     closeCalendarDetail,

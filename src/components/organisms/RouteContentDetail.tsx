@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useForm, FormProvider } from "react-hook-form";
 import type { RootState } from "../../store";
-import { closeRouteDetail } from "../../store/slices/appSlice";
+import { closeRouteDetail, offerTripsUpdate } from "../../store/slices/appSlice";
 import { RouteActions } from "../../store/actions";
 import { selectEditedRoute } from "../../store/slices/routeSlice";
 import { detailTitle } from "../../services/panelTitle";
@@ -28,6 +28,9 @@ import { routeDeleteImpact } from "../../services/deleteImpact";
 import { routeFocus } from "../../services/stopHighlight";
 import { routeBounds } from "../../services/mapFocus";
 import { MapActions } from "../../store/actions";
+import { gtfsApi } from "../../services/gtfsApi";
+import { keepOldStopsNote, stopChangeImpact } from "../../services/routeStopChange";
+import { NOTE_BOX } from "../../theme/styles";
 
 interface RouteFormData {
     route_id: string;
@@ -143,6 +146,15 @@ export default function RouteContentDetail() {
     const stopsChanged = JSON.stringify(editingRoute?.stopIds ?? []) !== JSON.stringify(originalStopIds);
     const isDirty = methods.formState.isDirty || stopsChanged;
 
+    /** A saved route's other stops: the trips that keep their old ones (said before saving, offered an update after) */
+    const stopImpact = selectedRoute?.mode === 'edit' && stopsChanged
+        ? stopChangeImpact(
+            { stopIds: originalStopIds, variants: selectedRoute.variants },
+            (editingRoute?.stopIds ?? []).filter(id => !!id),
+            trips.filter(t => t.routeId === selectedRoute.id.value),
+        )
+        : null;
+
     /** Close and drop the changes: a new route's draft goes (cancelEditingRoute), an edited one is restored as it was opened */
     const discard = () => {
         if (selectedRoute?.mode === 'edit' && selectedRoute.routeIndex !== undefined) {
@@ -247,9 +259,19 @@ export default function RouteContentDetail() {
                             color: data.route_color,
                             stopIds: stopIds,
                             path: editingRoute.path,
+                            variants: selectedRoute.variants,
                             edit: false,
                             isNew: false
                         }
+                    }));
+                }
+                // The server marked the affected trips and emptied distances along an old line: reload them
+                dispatch(gtfsApi.util.invalidateTags(['Trips']));
+                if (stopImpact && stopImpact.affected.length > 0) {
+                    dispatch(offerTripsUpdate({
+                        routeId: data.route_id,
+                        tripIds: stopImpact.updatable.map(t => t.id.value),
+                        ownStops: stopImpact.affected.length - stopImpact.updatable.length,
                     }));
                 }
             }
@@ -312,6 +334,9 @@ export default function RouteContentDetail() {
                                     <RouteOptional />
 
                                     <RouteStopsSection stopIds={editingRoute.stopIds} color={watchedColor || editingRoute.color} error={stopsError} />
+                                    {stopImpact && stopImpact.affected.length > 0 && (
+                                        <p className={NOTE_BOX}>{keepOldStopsNote(stopImpact.affected.length)}</p>
+                                    )}
                                     <RouteShapeWarning
                                         segments={shapeStatus.failed.map(f => ({ from: f.fromId, to: f.toId }))}
                                         routing={shapeStatus.routing}

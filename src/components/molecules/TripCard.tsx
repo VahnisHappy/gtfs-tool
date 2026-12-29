@@ -17,7 +17,8 @@ export type TripCardProps = {
 /**
  * A trip in the trips list: first departure – last arrival, its name (its id when it has
  * none; cut short with "…", in full in a tooltip), and on the right the days it runs and
- * its number of stops. A missing calendar is named in the danger colour.
+ * its number of stops. A missing calendar is named in the danger colour. Under it, "The
+ * route's stops changed" when its route got other stops in the app (services/routeStopChange).
  */
 function TripCard({ trip, index, days, isSelected, onSelect }: TripCardProps) {
     const span = tripTimeSpan(trip);
@@ -67,6 +68,10 @@ function TripCard({ trip, index, days, isSelected, onSelect }: TripCardProps) {
                     <span className="block tabular-nums text-ink-muted"><span className="sr-only">, </span>{stopCount} {stopCount === 1 ? 'stop' : 'stops'}</span>
                 </div>
             </div>
+            {/* Its route got other stops in the app; the trip panel offers the route's stops */}
+            {trip.routeStopsChanged && (
+                <span className="mt-1 block text-xs text-ink"><span className="sr-only">, </span>The route's stops changed</span>
+            )}
         </ListRow>
     );
 }

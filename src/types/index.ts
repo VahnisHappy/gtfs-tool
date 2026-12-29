@@ -145,6 +145,10 @@ export type Trip = {
     stopTimes: StopTime[],
     /** GTFS trip_short_name (the panel's "trip name"), optional */
     shortName?: string,
+    /** GTFS direction_id, when the trip has one */
+    directionId?: number | null,
+    /** Its route's stops changed in the app and it still has the old ones (services/routeStopChange) */
+    routeStopsChanged?: boolean,
 }
 
 export type TripIndex = number

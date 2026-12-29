@@ -57,6 +57,23 @@ export const gtfsApi = createApi({
       }),
       invalidatesTags: ['Trips'],
     }),
+    /** Several trips at once, all or none (PUT /trips: "update trips" after a route change) */
+    updateTrips: builder.mutation<Trip[], { trips: object[] }>({
+      query: (body) => ({
+        url: 'trips',
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: ['Trips'],
+    }),
+    /** "keep these stops": the trip is no longer marked after its route's stops changed */
+    keepTripStops: builder.mutation<void, string>({
+      query: (id) => ({
+        url: `trips/${encodeURIComponent(id)}/keep-stops`,
+        method: 'PUT',
+      }),
+      invalidatesTags: ['Trips'],
+    }),
     deleteTrip: builder.mutation<void, string>({
       query: (id) => ({
         url: `trips/${id}`,
@@ -73,5 +90,7 @@ export const {
   useGetTripsQuery, 
   useAddTripMutation, 
   useUpdateTripMutation, 
+  useUpdateTripsMutation,
+  useKeepTripStopsMutation,
   useDeleteTripMutation 
 } = gtfsApi;

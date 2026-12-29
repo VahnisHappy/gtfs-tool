@@ -62,6 +62,10 @@ import { FOCUS_RING, SECONDARY_ACTION, fieldClass } from '../../../theme/styles'
 import { usePlanReady } from '../../../hooks/usePlanReady';
 import { boundsOf, userMovedMapAt } from '../../../services/mapFocus';
 import { newRouteColor } from '../../../theme/colors';
+import { keepOldStopsNote, stopChangeImpact } from '../../../services/routeStopChange';
+import { gtfsApi } from '../../../services/gtfsApi';
+import { offerTripsUpdate } from '../../../store/slices/appSlice';
+import RouteTripsUpdate from '../RouteTripsUpdate';
 
 /** The result of the last "plan" click, with the inputs needed to export it */
 type LastRun = {
@@ -153,6 +157,7 @@ export default function PolygonResultsPanel() {
     const coverageReport = useSelector((state: RootState) => state.appState.coverageReport);
     const stops = useSelector((state: RootState) => state.stopState.data);
     const routes = useSelector((state: RootState) => state.routeState.data);
+    const trips = useSelector((state: RootState) => state.tripState.data);
     const importedRoute = useSelector((state: RootState) => state.appState.importedRoute);
     const areaStep = useSelector((state: RootState) => state.appState.areaStep);
     const areaVertices = useSelector((state: RootState) => state.appState.areaVertices);
@@ -433,6 +438,13 @@ export default function PolygonResultsPanel() {
     }, [stopLabels]);
     useEffect(() => () => plannedStationNames.set(null), []);
 
+    /** Replacing a route: the trips that keep its old stops (said before saving, offered an update after) */
+    const replacedRoute = saveRoute && routeIdTaken ? routes.find(r => r.id.value === routeId) : undefined;
+    const replaceImpact = replacedRoute
+        ? stopChangeImpact(replacedRoute, stopLabels.map(label => label.id), trips.filter(t => t.routeId === routeId))
+        : null;
+    const replaceNote = replaceImpact && replaceImpact.affected.length > 0 ? keepOldStopsNote(replaceImpact.affected.length) : null;
+
     /** Step 4 boundary: save the planned stops (and the route) */
     const handleSaveAllStops = async () => {
         setSaving(true);
@@ -449,7 +461,7 @@ export default function PolygonResultsPanel() {
             // Saving under an existing route id replaces that route: ask first, before anything is saved
             const replaceRoute = withRoute && await idInUse(routeId, existingRouteIds, routesApi.getById);
             if (replaceRoute
-                && !window.confirm(`A route with ID "${routeId}" already exists in this project. Saving will replace it. Continue?`)) {
+                && !window.confirm(`A route with ID "${routeId}" already exists in this project. Saving will replace it.${replaceNote ? ` ${replaceNote}` : ''} Continue?`)) {
                 return;
             }
 
@@ -478,6 +490,8 @@ export default function PolygonResultsPanel() {
                     color,
                     stopIds: saved.route.route_stop_ids ?? [],
                     path: saved.route.route_path ?? [],
+                    // The server keeps an imported route's other directions
+                    ...(replaced?.variants ? { variants: replaced.variants } : {}),
                     edit: false,
                     isNew: false,
                 };
@@ -485,6 +499,18 @@ export default function PolygonResultsPanel() {
                 const replacedIndex = routes.findIndex(r => r.id.value === route.id.value);
                 if (replacedIndex >= 0) dispatch(RouteActions.updateRoute({ index: replacedIndex, route }));
                 else dispatch(RouteActions.addRoute(route));
+                if (replaceRoute && replaced) {
+                    // The server marked the trips the new stops affect: reload them, and offer the update
+                    dispatch(gtfsApi.util.invalidateTags(['Trips']));
+                    const impact = stopChangeImpact(replaced, route.stopIds, trips.filter(t => t.routeId === route.id.value));
+                    if (impact.affected.length > 0) {
+                        dispatch(offerTripsUpdate({
+                            routeId: route.id.value,
+                            tripIds: impact.updatable.map(t => t.id.value),
+                            ownStops: impact.affected.length - impact.updatable.length,
+                        }));
+                    }
+                }
             }
 
             // The next plan gets fresh defaults
@@ -550,6 +576,7 @@ export default function PolygonResultsPanel() {
             {/* Stays mounted, so "N stations ready" is announced when a plan finishes */}
             <p role="status" className="sr-only">{planReady.announcement}</p>
             <PlannerSavedNotice notice={savedNotice} onDismiss={dismissSavedNotice} />
+            <RouteTripsUpdate className="px-4 pt-3" contained />
             <PlannerStepper statuses={steps} />
 
             <PlannerStep id="area" title="area & POIs">
@@ -703,6 +730,7 @@ export default function PolygonResultsPanel() {
                                     {routeIdTaken && (
                                         <p id="planner-route-id-taken" className="text-xs text-ink">
                                             A route with this ID already exists — saving will replace it.
+                                            {replaceNote && ` ${replaceNote}`}
                                         </p>
                                     )}
                                     <div className="flex items-center gap-2">

@@ -16,6 +16,7 @@ export interface BackendTrip {
   wheelchair_accessible?: number;
   bikes_allowed?: number;
   cars_allowed?:number;
+  route_stops_changed?: boolean;
   stop_times?: Array<{
     stop_sequence: number;
     stop_id: string;
@@ -69,5 +70,7 @@ export function backendTripToTrip(backendTrip: BackendTrip): Trip {
     serviceId: backendTrip.service_id || null,
     stopTimes,
     ...(backendTrip.trip_short_name ? { shortName: backendTrip.trip_short_name } : {}),
+    ...(backendTrip.direction_id !== undefined && backendTrip.direction_id !== null ? { directionId: backendTrip.direction_id } : {}),
+    ...(backendTrip.route_stops_changed ? { routeStopsChanged: true } : {}),
   };
 }
